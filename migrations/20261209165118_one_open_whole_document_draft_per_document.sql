@@ -1,0 +1,2 @@
+-- One open whole-document draft per document at a time, so two editors never write competing new versions
+create unique index revision_one_open_document_draft on public.revision (document_id) where kind = 'document' and status in ('draft', 'pending', 'changes_requested');

@@ -1,0 +1,64 @@
+import tailwindcss from '@tailwindcss/vite'
+import { THEME_BOOT_SCRIPT } from './app/config/theme'
+
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-01',
+  devtools: { enabled: false },
+  // A signed-in workspace: data loads in the browser under the user's session (row level
+  // security), so pages render on the client. API routes still run on the server.
+  ssr: false,
+  modules: ['@nuxt/fonts'],
+  css: ['~/assets/css/main.css'],
+
+  fonts: {
+    families: [
+      { name: 'Geist', provider: 'google', weights: [400, 500, 600, 700] },
+      { name: 'Geist Mono', provider: 'google', weights: [400, 500] },
+    ],
+  },
+
+  vite: {
+    plugins: [tailwindcss()],
+    build: {
+      // Two chunks are just over Vite's 500 kB default: ECharts (~538 kB) and Tiptap (~525 kB).
+      // Both load only on demand (the edit dialog; a rendered chart), never on first paint,
+      // so the default warning flags nothing actionable. Any new chunk past 560 kB still warns.
+      chunkSizeWarningLimit: 560,
+    },
+  },
+
+  // Amplify Gen 3 sets these for the build and the dev server; the browser
+  // only gets them through runtimeConfig.public. Both are safe client-side.
+  runtimeConfig: {
+    slackSigningSecret: '',
+    slackBotToken: '',
+    workerFunctionName: '',
+    approvalStateMachineArn: '',
+    // The demo entrance (server/api/demo/enter.post.ts): visitors use this account without signing in.
+    // NUXT_DEMO_PASSWORD is a secret; locally it's read from .secrets/demo-login.txt instead.
+    demoEmail: 'lotsueugene@gmail.com',
+    demoPassword: '',
+    demoOrg: 'VECINTI',
+    public: {
+      amplifyBackendUrl: process.env.AMPLIFY_BACKEND_URL ?? '',
+      amplifyBackendPublishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? '',
+      // NUXT_PUBLIC_DEMO=false turns the demo entrance off, so every visitor signs in again
+      demo: true,
+    },
+  },
+
+  nitro: {
+    preset: '@aws-amplifygen3/adapter-nuxt/nitro.config',
+  },
+
+  app: {
+    head: {
+      title: 'Sopee',
+      htmlAttrs: { lang: 'en' },
+      meta: [{ name: 'description', content: 'Turn workplace conversations into living business procedures.' }],
+      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      // Applies the saved theme before first paint, so there is no flash
+      script: [{ innerHTML: THEME_BOOT_SCRIPT, tagPosition: 'head' }],
+    },
+  },
+})

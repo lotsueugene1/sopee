@@ -1,0 +1,25 @@
+# Internal dev notes, not for the public repo
+/.dev/
+
+# Build output
+/.amplify/
+/.nuxt/
+/.output/
+
+# Dependencies
+/node_modules/
+
+# Local env + secrets
+.env
+.env.*
+!.env.example
+/.secrets/
+amplify.local.json
+
+# OS
+.DS_Store
+
+.secrets/
+/amplify.local.json
+/test-results/
+/playwright-report/

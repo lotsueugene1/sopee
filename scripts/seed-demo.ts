@@ -4,12 +4,15 @@
 //
 //   node scripts/seed-demo.ts            local stack (must be running)
 //   node scripts/seed-demo.ts --reset    delete the existing demo workspace first
+//   AWS_REGION=<region> AMPLIFY_BACKEND_URL=<url> node scripts/seed-demo.ts --allow-remote
+//                                        a deployed environment, with your own AWS credentials
 //
 // Runs as service_role (bypasses RLS), so it is server-side tooling only. The demo login is
 // DEMO_EMAIL (the workspace owner's own address); its password is read from DEMO_PASSWORD or generated once and kept in
 // .secrets/demo-login.txt (gitignored).
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
+import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fixturesAt } from '../app/fixtures/index.ts'
@@ -20,8 +23,12 @@ import { sectionize } from '../server/services/documents/sectionize.ts'
 
 const root = new URL('../', import.meta.url)
 const url = process.env.AMPLIFY_BACKEND_URL ?? JSON.parse(readFileSync(new URL('amplify.local.json', root), 'utf8')).local.endpoint
-if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(url) && !process.argv.includes('--allow-remote')) {
+const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)/.test(url)
+if (!LOCAL && !process.argv.includes('--allow-remote')) {
   throw new Error(`Refusing to seed a non-local backend (${url}) without --allow-remote`)
+}
+if (!LOCAL && !process.env.AWS_REGION && !process.env.AWS_DEFAULT_REGION) {
+  throw new Error('Set AWS_REGION to the deployed backend\'s region: requests to it are signed for that region')
 }
 const RESET = process.argv.includes('--reset')
 // SEED_ORG_NAME seeds a second, throwaway workspace (to try a seed change without touching the demo one)
@@ -30,8 +37,10 @@ const DOMAIN = 'example.com'
 // The demo account is the owner's own; everyone else in the workspace is made up
 const DEMO_EMAIL = process.env.DEMO_EMAIL?.trim() || 'lotsueugene@gmail.com'
 
-const admin = createServerAdmin({ baseUrl: `${url}/auth` })
-const db = createClient(url, { awsCredentialsProvider: async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) })
+// The local stack only checks that a request is signed; a deployed backend takes real AWS credentials
+const credentials = LOCAL ? async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) : fromNodeProviderChain()
+const admin = createServerAdmin({ baseUrl: `${url}/auth`, ...(LOCAL ? {} : { awsCredentialsProvider: credentials }) })
+const db = createClient(url, { awsCredentialsProvider: credentials })
 
 function must<T>(res: { data: T | null; error: unknown }, what: string): T {
   if (res.error) throw new Error(`${what}: ${JSON.stringify(res.error)}`)

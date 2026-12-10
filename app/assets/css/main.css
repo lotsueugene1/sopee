@@ -533,6 +533,9 @@
 
   /* Tables run edge to edge with hairline cell borders; inside a card or tray the last row loses its rule */
   .sp-table {
+    /* Anything positioned inside a cell (a hidden column label, say) stays with the table. Without
+       this, it escapes the table's own sideways scroller and the whole page scrolls sideways on a phone. */
+    position: relative;
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;

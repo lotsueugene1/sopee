@@ -1,0 +1,101 @@
+---
+import { Image } from 'astro:assets'
+import Shot from './Shot.astro'
+import { piece } from './shot'
+import signoff from '../assets/shots/signoff.png'
+import slack from '../assets/shots/signoff-slack.png'
+import library from '../assets/shots/library.png'
+import receipts from '../assets/shots/library-receipts.png'
+import assistant from '../assets/shots/assistant.png'
+import notetaker from '../assets/shots/notetaker.png'
+import speakers from '../assets/shots/notetaker-speakers.png'
+import audit from '../assets/shots/audit.png'
+
+/* What Sopee does once a decision is in: each with the real screen it happens on */
+const features = [
+  {
+    n: '(2)', title: 'Every change gets the right sign-off', muted: 'and nothing slips through.',
+    body: 'Approval rules route each change by department, type and risk. Approvers see the conversation it came from and the exact wording change, then sign with their name.',
+    points: ['Rules by department, change type and risk', 'The conversation attached as evidence', 'Every sign-off signed and timed'],
+    id: 'signoff',
+  },
+  {
+    n: '(3)', title: 'A library that keeps itself current', muted: 'without anyone chasing it.',
+    body: 'Every SOP has an owner, a review date and read receipts. When a decision affects a section, the document says so, right where people read it.',
+    points: ['Owners, review dates and read receipts', 'Pending changes shown on the section they affect', 'Dated versions and controlled PDF copies'],
+    id: 'library',
+  },
+  {
+    n: '(4)', title: 'Ask how things work here', muted: 'and get the passage, not a guess.',
+    body: 'The assistant answers from your own procedures and quotes the passages it relies on. It knows what’s pending and who approves what, and the changes it drafts go through approval like any other.',
+    points: ['Answers cite the exact passage', 'Knows open changes and approvers', 'Drafts go through approval'],
+    id: 'assistant',
+  },
+  {
+    n: '(5)', title: 'Send a notetaker, keep the decisions', muted: 'not just the transcript.',
+    body: 'Sopee joins your Zoom, Google Meet or Teams call, says that it’s recording, and turns what was decided into changes for review.',
+    points: ['Announces itself before recording', 'Searchable transcript by speaker', 'Decisions from calls follow the same review'],
+    id: 'notetaker',
+  },
+  {
+    n: '(6)', title: 'Everything on the record', muted: 'for the day someone asks.',
+    body: 'Who decided, who approved, what changed and when. Filter the history by person, area or date and export it for your auditors.',
+    points: ['A permanent history of every change', 'Filters by person, area, event and date', 'One-click CSV export'],
+    id: 'audit',
+  },
+]
+/* Every panel is the same shape, so the rows line up down the page. */
+const PANEL = 'aspect-square w-full sm:aspect-[5/4]'
+---
+
+<section id="features" class="relative py-24 sm:py-32" aria-label="Features">
+  <div class="mx-auto flex max-w-[1200px] flex-col gap-24 px-5 sm:gap-36 sm:px-8">
+    {features.map((f, i) => (
+      <article class="grid items-center gap-10 lg:grid-cols-12 lg:gap-x-10">
+        <div class:list={['lg:col-span-5', i % 2 === 1 && 'lg:order-2 lg:col-start-8']}>
+          <p data-reveal class="note">{f.n}</p>
+          <h2 data-lines class="heading mt-3 text-[32px] sm:text-[42px]">{f.title} <span class="text-ink-4">{f.muted}</span></h2>
+          <p data-reveal class="lede mt-5 max-w-[460px] text-[16.5px]/[1.65]">{f.body}</p>
+          <ul data-stagger class="mt-7 flex flex-col gap-3">
+            {f.points.map((p) => (
+              <li data-reveal class="flex items-center gap-3 text-[15px] text-ink-2">
+                <span class="grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div data-reveal data-reveal-scale class:list={['lg:col-span-7', i % 2 === 1 && 'lg:order-1']}>
+          {f.id === 'signoff' && (
+            <Shot src={slack} alt="The Slack conversation the change came from, with the messages cited as evidence" window="top-[5%] left-[6%] w-[72%] aspect-[340/205] sm:w-[53%]" width={680} fade="none" class={PANEL}>
+              <div data-parallax="-9" class:list={[piece, '-right-[10%] bottom-[4%] w-[98%] sm:right-[5%] sm:w-[72%] shadow-[0_28px_56px_-26px_rgb(30_34_60/0.5)]']}>
+                <Image src={signoff} alt="The approval chain for the change: a finance review, then the SOP owner, and the button to approve and publish" width={1020} loading="lazy" class="h-auto w-full" />
+              </div>
+            </Shot>
+          )}
+          {f.id === 'library' && (
+            <Shot src={library} alt="The Customer Refund Policy in Sopee’s library, with a pending review marked on each section a decision touches" window="top-[8%] left-[6%] w-[128%] sm:w-[80%]" width={1040} class={PANEL}>
+              <div data-parallax="-12" class:list={[piece, 'right-[4%] bottom-[5%] w-[58%] sm:w-[43%] shadow-[0_28px_56px_-26px_rgb(30_34_60/0.5)]']}>
+                <Image src={receipts} alt="Read receipts: five of nine people have confirmed they read this version" width={640} loading="lazy" class="h-auto w-full" />
+              </div>
+            </Shot>
+          )}
+          {f.id === 'assistant' && (
+            <Shot src={assistant} alt="Sopee’s assistant answering a question about the refund window and quoting the two sections it relied on" window="top-[8%] left-[6%] w-[150%] sm:w-[88%]" width={1160} class={PANEL} />
+          )}
+          {f.id === 'notetaker' && (
+            <Shot src={notetaker} alt="The transcript of a Google Meet call in Sopee, turn by turn, with each speaker named" window="top-[8%] left-[6%] w-[128%] sm:w-[80%]" width={1040} class={PANEL}>
+              <div data-parallax="-12" class:list={[piece, 'right-[4%] bottom-[5%] w-[58%] sm:w-[43%] shadow-[0_28px_56px_-26px_rgb(30_34_60/0.5)]']}>
+                <Image src={speakers} alt="Each speaker’s share of the words spoken in the call" width={640} loading="lazy" class="h-auto w-full" />
+              </div>
+            </Shot>
+          )}
+          {f.id === 'audit' && (
+            <Shot src={audit} alt="Sopee’s audit log, filtered to changes and approvals, with who did what and when" window="top-[8%] left-[6%] w-[190%] sm:w-[118%]" width={1520} fade="both" class={PANEL} />
+          )}
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

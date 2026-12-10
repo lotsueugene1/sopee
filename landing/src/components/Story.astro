@@ -1,0 +1,68 @@
+---
+/*
+ * How it works: one decision's journey. On wide screens the section stays in place while you
+ * scroll: the steps on the left light up in turn and the panel on the right becomes each moment.
+ * On phones, and with motion turned off, every step simply carries its own picture.
+ */
+import StoryScene from './StoryScene.astro'
+
+const steps = [
+  { n: '01', title: 'Someone decides in chat', body: 'Sarah and Michael agree in #operations to shorten the refund window. Nobody opens the policy.' },
+  { n: '02', title: 'Sopee notices', body: 'It recognises a decision that changes how work is done, how sure it is, and which procedure and section it touches.' },
+  { n: '03', title: 'It drafts the change', body: 'The exact wording change to the right section, with the conversation attached as evidence.' },
+  { n: '04', title: 'The right people sign off', body: 'Approval rules send it to the owners. Once signed, it’s published and everyone who must read it is asked to confirm.' },
+] as const
+---
+
+<section id="how" data-story class="relative scroll-mt-10" aria-labelledby="how-title">
+  <div data-story-pin class="relative mx-auto flex max-w-[1200px] flex-col justify-center px-5 py-24 sm:px-8">
+    <div class="story-grid grid items-center gap-12 lg:gap-x-10">
+      <div class="story-copy">
+        <p class="note">(1)</p>
+        <h2 id="how-title" data-lines class="heading mt-3 text-[34px] sm:text-[46px]">From a message <span class="text-ink-4">to a signed-off procedure.</span></h2>
+        <ol class="mt-10 flex flex-col gap-10 lg:gap-1">
+          {steps.map((s, i) => (
+            <li data-step={i} class="story-step rounded-[18px] lg:px-5 lg:py-4">
+              <div class="flex items-baseline gap-4">
+                <span class="font-mono text-[12.5px] text-accent-ink">{s.n}</span>
+                <div class="min-w-0 flex-1">
+                  <h3 class="text-[19px] font-semibold tracking-[-0.02em]">{s.title}</h3>
+                  <p class="mt-1.5 max-w-[420px] text-[15px]/[1.6] text-ink-3">{s.body}</p>
+                </div>
+              </div>
+              <div class="story-inline mt-6 grid place-items-center rounded-[24px] bg-panel p-5 sm:p-8">
+                <StoryScene id={i as 0 | 1 | 2 | 3} />
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <!-- The panel that becomes each moment (wide screens, while the section is held in place) -->
+      <div data-story-stage class="story-stage relative h-[min(560px,68vh)] overflow-hidden rounded-[28px] bg-panel" aria-hidden="true">
+        {steps.map((_, i) => (
+          <div data-scene={i} class="absolute inset-0 grid place-items-center p-10">
+            <StoryScene id={i as 0 | 1 | 2 | 3} />
+          </div>
+        ))}
+        <div class="absolute top-6 right-6 flex gap-1.5">
+          {steps.map((_, i) => <span data-story-dot={i} class="story-dot h-1 w-3 rounded-full bg-ink-1 opacity-20"></span>)}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Until the script holds the section in place, each step shows its own picture. */
+  .story-stage { display: none; }
+  .story-dot { transition: width 0.5s var(--ease-out-soft), opacity 0.5s; }
+  .story-dot[data-active] { width: 2rem; opacity: 1; }
+
+  [data-story][data-pinned] [data-story-pin] { min-height: 100dvh; padding-top: 0; padding-bottom: 0; }
+  [data-story][data-pinned] .story-grid { grid-template-columns: 5fr 7fr; }
+  [data-story][data-pinned] .story-stage { display: block; }
+  [data-story][data-pinned] .story-inline { display: none; }
+  [data-story][data-pinned] .story-step { opacity: 0.34; transition: opacity 0.5s, background-color 0.5s, box-shadow 0.5s; }
+  [data-story][data-pinned] .story-step[data-active] { opacity: 1; background: rgb(255 255 255 / 0.7); box-shadow: 0 0 0 1px rgb(20 20 20 / 0.05); }
+</style>

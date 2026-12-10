@@ -1,0 +1,105 @@
+---
+/**
+ * One moment of the story, drawn like the app and using the demo's own refund example:
+ * the conversation, the detected decision, the drafted change, the sign-off.
+ */
+interface Props { id: 0 | 1 | 2 | 3 }
+const { id } = Astro.props
+const card = 'w-full max-w-[460px] overflow-hidden rounded-[16px] bg-white text-left shadow-[0_22px_48px_-26px_rgb(30_34_60/0.42)] ring-1 ring-black/[0.07]'
+const head = 'flex items-center gap-2 border-b border-line px-4 py-3 text-[13px]'
+---
+
+{id === 0 && (
+  <div class={card}>
+    <div class={head}><img src="/logos/slack.svg" alt="" width="15" height="15" /><span class="font-medium">Slack conversation</span><span class="text-ink-4">#operations</span></div>
+    <div class="flex flex-col gap-4 p-4">
+      <div data-msg class="flex gap-3">
+        <span class="avatar mt-0.5 size-8! shrink-0 bg-[#fbf0cf] text-[#7a5a00]">SK</span>
+        <div class="min-w-0">
+          <p class="text-[13.5px]"><span class="font-semibold">Sarah</span> <span class="ml-1 text-[12px] text-ink-4">9:50 PM</span></p>
+          <p class="mt-1.5 rounded-[10px] bg-accent-soft px-3 py-2 text-[13.5px]/[1.5] text-ink-1">We’ve been having issues with customers requesting refunds after 30 days. I think we should reduce the refund window to 14 days.</p>
+          <p data-cited class="mt-1.5 text-[12px] font-medium text-accent-ink">Cited as evidence</p>
+        </div>
+      </div>
+      <div data-msg class="flex gap-3">
+        <span class="avatar mt-0.5 size-8! shrink-0 bg-[#fde2e4] text-[#9b2c3d]">MO</span>
+        <div class="min-w-0">
+          <p class="text-[13.5px]"><span class="font-semibold">Michael</span> <span class="ml-1 text-[12px] text-ink-4">9:57 PM</span></p>
+          <p class="mt-1.5 rounded-[10px] bg-accent-soft px-3 py-2 text-[13.5px]/[1.5] text-ink-1">Agreed. Let’s make that effective starting December 1.</p>
+          <p data-cited class="mt-1.5 text-[12px] font-medium text-accent-ink">Cited as evidence</p>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+{id === 1 && (
+  <div class={card}>
+    <div class={head}>
+      <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3M3.4 3.4l2.1 2.1M10.5 10.5l2.1 2.1M3.4 12.6l2.1-2.1M10.5 5.5l2.1-2.1" stroke="#3361ff" stroke-width="1.6" stroke-linecap="round" /></svg>
+      <span class="font-medium">Detected decision</span>
+      <span class="pill ml-auto bg-warn-soft text-warn">Pending review</span>
+    </div>
+    <div class="p-4">
+      <p class="text-[17px] font-semibold tracking-[-0.02em]">Update refund window to 14 days</p>
+      <p class="mt-2 rounded-[10px] bg-accent-soft px-3 py-2 text-[13.5px]/[1.5] text-ink-2">“Agreed. Let’s make that effective starting December 1.”</p>
+      <dl class="mt-4 grid grid-cols-[104px_1fr] gap-y-2.5 text-[13px]">
+        <dt class="text-ink-4">Changes</dt><dd><span class="font-mono text-[12px] text-ink-3">SUP-001</span> Customer Refund Policy</dd>
+        <dt class="text-ink-4">Section</dt><dd>3.2 Refund eligibility</dd>
+        <dt class="text-ink-4">Teams</dt><dd class="flex flex-wrap gap-1.5"><span class="pill bg-paper-2 text-ink-2">Support</span><span class="pill bg-paper-2 text-ink-2">Finance</span><span class="pill bg-paper-2 text-ink-2">Legal</span></dd>
+        <dt class="text-ink-4">Takes effect</dt><dd>Dec 1</dd>
+      </dl>
+      <div class="mt-4 flex items-center gap-3 border-t border-line pt-3.5 text-[13px]">
+        <span class="text-ink-3">Confidence</span>
+        <span class="h-1.5 flex-1 overflow-hidden rounded-full bg-paper-2"><span data-meter class="block h-full w-[91%] origin-left rounded-full bg-accent"></span></span>
+        <span class="pill bg-accent-soft font-mono text-accent-ink"><span data-count="91">91</span>%</span>
+      </div>
+    </div>
+  </div>
+)}
+
+{id === 2 && (
+  <div class={card}>
+    <div class={head}><span class="font-mono text-[12px] text-ink-3">SUP-001</span><span class="font-medium">Customer Refund Policy</span><span class="ml-auto font-mono text-[12px]"><span class="text-ok">+1</span> <span class="text-bad">−1</span></span></div>
+    <div class="flex flex-col gap-3 p-4">
+      <p class="text-[13px] font-semibold">3.2 Refund eligibility</p>
+      <div>
+        <span class="pill bg-paper-2 text-ink-3">Current version</span>
+        <p class="mt-2 rounded-[10px] bg-diff-del px-3 py-2.5 text-[13.5px]/[1.55] text-ink-2">Customers may request a refund within <span class="relative rounded-[4px] bg-diff-del-mark px-0.5">30<span data-strike-line class="absolute inset-x-0 top-1/2 h-px origin-left bg-bad"></span></span> days.</p>
+      </div>
+      <div data-proposed>
+        <span class="pill bg-ok-soft text-ok">Proposed version</span>
+        <p class="mt-2 rounded-[10px] bg-diff-add px-3 py-2.5 text-[13.5px]/[1.55] text-ink-1">Customers may request a refund within <span data-mark class="rounded-[4px] bg-diff-add-mark px-0.5">14</span> days<span data-mark class="rounded-[4px] bg-diff-add-mark px-0.5">, effective December 1</span>.</p>
+      </div>
+    </div>
+  </div>
+)}
+
+{id === 3 && (
+  <div class={card}>
+    <div class={head}><span class="font-medium">Approval chain</span><span class="ml-auto text-ink-4"><span data-approved-count>2</span>/2 approved</span></div>
+    <div class="flex flex-col gap-4 p-4">
+      {[
+        { n: 1, stage: 'Finance review', initials: 'PN', name: 'Priya Nair', role: 'Finance Controller', tone: 'bg-[#fbf0cf] text-[#7a5a00]' },
+        { n: 2, stage: 'SOP owner', initials: 'LP', name: 'Linda Park', role: 'Operations Manager', tone: 'bg-[#fde2e4] text-[#9b2c3d]' },
+      ].map((a) => (
+        <div>
+          <p class="flex items-center gap-2 text-[11px] font-medium tracking-[0.04em] text-ink-4 uppercase"><span class="grid size-4 place-items-center rounded-full bg-accent text-[10px] text-white">{a.n}</span>{a.stage}</p>
+          <div class="mt-2 flex items-center gap-3">
+            <span class:list={['avatar size-8! shrink-0', a.tone]}>{a.initials}</span>
+            <div class="min-w-0"><p class="text-[14px] font-medium">{a.name}</p><p class="text-[12.5px] text-ink-4">{a.role}</p></div>
+            <span class="relative ml-auto grid">
+              <span data-pending class="pill col-start-1 row-start-1 justify-self-end bg-warn-soft text-warn opacity-0">Pending</span>
+              <span data-signed class="pill col-start-1 row-start-1 justify-self-end bg-ok-soft text-ok"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" /></svg>Approved</span>
+            </span>
+          </div>
+        </div>
+      ))}
+    </div>
+    <div data-published class="flex items-center gap-2.5 border-t border-line bg-[#fafaf8] px-4 py-3 text-[13px]">
+      <span class="pill bg-ok-soft text-ok"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.6" /><path d="m5.6 8.2 1.7 1.7 3.2-3.6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>Published</span>
+      <span class="font-mono text-[12px] text-ink-2">2026-12-01</span>
+      <span class="ml-auto text-ink-4">9 people asked to read it</span>
+    </div>
+  </div>
+)}

@@ -1,0 +1,29 @@
+---
+import Wordmark from './Wordmark.astro'
+interface Props { appUrl: string }
+const { appUrl } = Astro.props
+---
+
+<header data-nav class="fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-500">
+  <nav class="mx-auto flex h-[68px] max-w-[1200px] items-center justify-between px-5 sm:px-8" aria-label="Main">
+    <a href="#top" class="rounded-md" aria-label="Sopee, back to top"><Wordmark size={26} /></a>
+    <div class="hidden items-center gap-8 text-[14.5px] text-ink-2 md:flex">
+      <a class="transition-colors hover:text-ink-1" href="#how">How it works</a>
+      <a class="transition-colors hover:text-ink-1" href="#features">Features</a>
+      <a class="transition-colors hover:text-ink-1" href="#tour">Tour</a>
+    </div>
+    <a class="btn btn-dark btn-sm" href={appUrl} data-press>
+      <span class="shine" aria-hidden="true"></span>
+      Open the demo
+    </a>
+  </nav>
+</header>
+
+<style>
+  header[data-scrolled] {
+    background: rgb(246 244 239 / 0.72);
+    backdrop-filter: saturate(1.4) blur(14px);
+    -webkit-backdrop-filter: saturate(1.4) blur(14px);
+    box-shadow: 0 1px 0 rgb(20 20 20 / 0.06);
+  }
+</style>

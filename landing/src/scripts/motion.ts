@@ -1,0 +1,394 @@
+/*
+ * All the page's movement, in one place, and kept quiet on purpose:
+ *  - Lenis: smooth scrolling, driven by GSAP's clock so ScrollTrigger stays in sync.
+ *  - GSAP (ScrollTrigger, SplitText, Flip): headlines rising line by line, the hero film growing
+ *    to the full width of the screen and gliding into its player, the "how it works" story held
+ *    in place, pieces of the app drifting in their panels, the statement filling in word by word.
+ *  - Motion: things appearing as they come into view, the nav, presses and hovers.
+ * With reduced motion, none of it runs: everything is simply shown.
+ */
+import Lenis from 'lenis'
+import { gsap } from 'gsap'
+import { Flip } from 'gsap/Flip'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { SplitText } from 'gsap/SplitText'
+import { animate, hover, inView, press, scroll } from 'motion'
+
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => root.querySelector<T>(s)
+const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => Array.from(root.querySelectorAll<T>(s))
+/** The curve everything settles on. */
+const SOFT = [0.22, 1, 0.36, 1] as const
+
+gsap.registerPlugin(ScrollTrigger, SplitText, Flip)
+let lenis: Lenis | null = null
+
+setupNav()
+if (reduced) {
+  // Nothing starts hidden, nothing moves
+  document.documentElement.classList.remove('js')
+} else {
+  smoothScroll()
+  lines()
+  phrases()
+  intro()
+  reveals()
+  film()
+  story()
+  parallax()
+  statement()
+  touches()
+  // Fonts change line breaks: measure again once they're in
+  document.fonts?.ready.then(() => ScrollTrigger.refresh())
+}
+reel()
+
+// ── smooth scroll ─────────────────────────────────────────────────────────────────────────────
+function smoothScroll() {
+  // In-page links stop where each target's own scroll margin says
+  lenis = new Lenis({ lerp: 0.1, anchors: true, autoRaf: false })
+  lenis.on('scroll', ScrollTrigger.update)
+  gsap.ticker.add((time) => lenis?.raf(time * 1000))
+  gsap.ticker.lagSmoothing(0)
+  ;(window as unknown as { lenis: Lenis }).lenis = lenis
+}
+
+function lockScroll(lock: boolean) {
+  if (lock) lenis?.stop()
+  else lenis?.start()
+  document.documentElement.style.overflow = lock ? 'hidden' : ''
+}
+
+// ── nav: a paper background once the page moves ──────────────────────────────────────────────
+function setupNav() {
+  const nav = $('[data-nav]')
+  if (!nav) return
+  scroll((_: number, info: { y: { current: number } }) => {
+    nav.toggleAttribute('data-scrolled', info.y.current > 24)
+  })
+}
+
+// ── headlines: lines rise out of a mask, one after another ──────────────────────────────────
+function lines() {
+  for (const el of $$('[data-lines]')) {
+    const onLoad = el.closest('#top') !== null
+    SplitText.create(el, {
+      type: 'lines',
+      mask: 'lines',
+      autoSplit: true,
+      // The heading's own text is what screen readers get
+      aria: 'none',
+      onSplit(self) {
+        el.setAttribute('data-revealed', '')
+        // Room for descenders, which a tight line height would otherwise clip
+        gsap.set(self.masks, { paddingBottom: '0.14em', marginBottom: '-0.14em' })
+        return gsap.from(self.lines, {
+          yPercent: 112,
+          duration: 1.1,
+          ease: 'expo.out',
+          stagger: 0.09,
+          delay: Number(el.dataset.linesDelay ?? 0),
+          scrollTrigger: onLoad ? undefined : { trigger: el, start: 'top 88%', once: true },
+        })
+      },
+    })
+  }
+}
+
+// ── hero: the second line rolls through what happens next ──────────────────────────────────
+function phrases() {
+  for (const root of $$('[data-phrases]')) {
+    const all = $$('[data-phrase]', root)
+    root.setAttribute('data-revealed', '')
+    if (all.length < 2) continue
+    // The letters of the phrase on show roll up and out, and the next rolls in from below
+    const letters = all.map((p) => SplitText.create(p, { type: 'chars', aria: 'none' }).chars)
+    gsap.set(all, { opacity: 1 })
+    for (const chars of letters) gsap.set(chars, { yPercent: 118 })
+
+    let index = 0
+    gsap.to(letters[0], { yPercent: 0, duration: 1, ease: 'expo.out', stagger: 0.028, delay: 0.42 })
+    const swap = () => {
+      if (document.hidden) return
+      const leaving = letters[index]
+      index = (index + 1) % all.length
+      gsap.to(leaving, { yPercent: -118, duration: 0.45, ease: 'power3.in', stagger: 0.016, overwrite: true })
+      gsap.fromTo(letters[index], { yPercent: 118 }, { yPercent: 0, duration: 0.85, ease: 'expo.out', stagger: 0.024, delay: 0.22, overwrite: true })
+    }
+    let timer: number | undefined
+    ScrollTrigger.create({
+      trigger: root,
+      start: 'top bottom',
+      end: 'bottom top',
+      onToggle: (self) => {
+        window.clearInterval(timer)
+        if (self.isActive) timer = window.setInterval(swap, 2600)
+      },
+    })
+  }
+}
+
+// ── hero: the rest of the opening arrives after the headline ────────────────────────────────
+function intro() {
+  for (const el of $$('[data-intro]')) {
+    animate(el, { opacity: [0, 1], y: [18, 0] }, { duration: 0.9, delay: Number(el.dataset.introDelay ?? 0), ease: SOFT })
+  }
+}
+
+// ── things appearing as they come into view ─────────────────────────────────────────────────
+function reveals() {
+  inView('[data-reveal]', (el) => {
+    const node = el as HTMLElement
+    // Items in a group arrive one after another
+    const group = node.closest('[data-stagger]')
+    const order = group ? $$('[data-reveal]', group).indexOf(node) : 0
+    const scale = node.hasAttribute('data-reveal-scale')
+    animate(
+      node,
+      scale ? { opacity: [0, 1], y: [28, 0], scale: [0.975, 1] } : { opacity: [0, 1], y: [16, 0] },
+      { duration: scale ? 0.9 : 0.6, delay: order * 0.07, ease: SOFT },
+    )
+  }, { margin: '0px 0px -10% 0px' })
+}
+
+// ── hero film: grows as it rises, until it runs the full width with square corners ────────
+function film() {
+  const frame = $('[data-reel]')
+  const video = $('[data-reel-video]')
+  if (frame && video) {
+    const radius = parseFloat(getComputedStyle(frame).borderTopLeftRadius) || 0
+    gsap.fromTo(frame, { scale: 0.9, borderRadius: radius }, {
+      scale: () => document.documentElement.clientWidth / frame.offsetWidth,
+      borderRadius: 0,
+      ease: 'none',
+      scrollTrigger: { trigger: frame, start: 'top 96%', end: 'top 10%', scrub: true, invalidateOnRefresh: true },
+    })
+    // Inside its frame the picture sits a little large and settles, so the two movements read as depth
+    gsap.fromTo(video, { scale: 1.04, yPercent: -1 }, {
+      scale: 1, yPercent: 1, ease: 'none',
+      scrollTrigger: { trigger: frame, start: 'top bottom', end: 'bottom top', scrub: true },
+    })
+  }
+  // The words above lift and fade as the film takes over the screen
+  const copy = $('[data-hero-copy]')
+  if (copy) {
+    gsap.to(copy, { yPercent: -14, opacity: 0, ease: 'none', scrollTrigger: { trigger: copy, start: 'top 12%', end: 'bottom top', scrub: true } })
+  }
+}
+
+// ── film: a "Play" pill follows the pointer, a click opens it large ────────────────────────
+function reel() {
+  const frame = $('[data-reel]')
+  if (!frame) return
+  const video = $<HTMLVideoElement>('video', frame)
+  const cursor = $('[data-reel-cursor]')
+  const overlay = $('[data-reel-overlay]')
+  const stage = $('[data-reel-stage]')
+  // The pill and the player cover the whole page, so they live on the body, above the nav
+  if (cursor) document.body.append(cursor)
+  if (overlay) document.body.append(overlay)
+
+  // The muted loop plays only while it is on screen
+  if (video && !reduced) {
+    inView(frame, () => {
+      video.play().catch(() => {})
+      return () => { if (!isOpen) video.pause() }
+    }, { amount: 0.15 })
+  }
+
+  if (cursor && finePointer && !reduced) {
+    frame.style.cursor = 'none'
+    gsap.set(cursor, { xPercent: -50, yPercent: -50, scale: 0 })
+    // The pill trails the pointer by a breath, which reads as weight
+    const toX = gsap.quickTo(cursor, 'x', { duration: 0.35, ease: 'power3.out' })
+    const toY = gsap.quickTo(cursor, 'y', { duration: 0.35, ease: 'power3.out' })
+    frame.addEventListener('pointermove', (e) => { toX(e.clientX); toY(e.clientY) })
+    frame.addEventListener('pointerenter', (e) => {
+      gsap.set(cursor, { x: e.clientX, y: e.clientY })
+      gsap.to(cursor, { scale: 1, opacity: 1, duration: 0.25, ease: 'power2.out' })
+    })
+    frame.addEventListener('pointerleave', () => gsap.to(cursor, { scale: 0, opacity: 0, duration: 0.2, ease: 'power2.in' }))
+  } else {
+    frame.style.cursor = 'pointer'
+  }
+
+  let isOpen = false
+  if (!overlay || !stage || !video) return
+  const closeBtn = $<HTMLButtonElement>('[data-reel-close]', overlay)
+  const tap = $('[data-reel-tap]', frame)
+  const inlineClass = video.className
+  // The player's box: most of the screen, never wider than the film's own pixels
+  const stageClass = 'block aspect-video h-auto w-[min(92vw,151.11vh,1920px)] cursor-default rounded-xl bg-black object-cover'
+  let release: (() => void) | null = null
+
+  // While the player is open, the rest of the page is out of reach of the keyboard and screen readers
+  const isolate = (...keep: (Element | null)[]) => {
+    const frozen = Array.from(document.body.children).filter((el): el is HTMLElement => el instanceof HTMLElement && !keep.includes(el) && !el.inert)
+    for (const el of frozen) el.inert = true
+    return () => { for (const el of frozen) el.inert = false }
+  }
+  const onScreen = () => { const r = frame.getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight }
+
+  // One video element moves between the page and the player, so it never restarts.
+  // Flip records where it was and glides it to where it is now.
+  const setOpen = (open: boolean) => {
+    if (open === isOpen) return
+    isOpen = open
+    // The scroll drift is the page's business; the player shows the film square on
+    gsap.set(video, { clearProps: 'transform' })
+    const state = reduced || !onScreen() ? null : Flip.getState(video)
+    video.controls = false
+    video.className = open ? stageClass : inlineClass
+    if (open) stage.append(video)
+    else frame.insertBefore(video, tap)
+    overlay.inert = !open
+    overlay.style.opacity = open ? '1' : ''
+    overlay.style.pointerEvents = open ? 'auto' : ''
+    release?.()
+    release = open ? isolate(overlay, cursor) : null
+    lockScroll(open)
+    const settled = () => {
+      if (open) video.controls = true
+      else ScrollTrigger.refresh()
+    }
+    if (state) Flip.from(state, { duration: 0.6, ease: 'power3.inOut', scale: true, onComplete: settled })
+    else settled()
+    if (open || !reduced) video.play().catch(() => {})
+    else video.pause()
+    if (open && cursor) gsap.to(cursor, { scale: 0, opacity: 0, duration: 0.2 })
+    ;(open ? closeBtn : frame)?.focus({ preventScroll: true })
+  }
+
+  frame.addEventListener('click', () => setOpen(true))
+  frame.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true) }
+  })
+  $$('[data-open-tour]').forEach((b) => b.addEventListener('click', () => setOpen(true)))
+  closeBtn?.addEventListener('click', () => setOpen(false))
+  overlay.addEventListener('click', (e) => { if (e.target === overlay || e.target === stage) setOpen(false) })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isOpen) setOpen(false) })
+}
+
+// ── how it works: held in place, one moment at a time ───────────────────────────────────────
+function story() {
+  const section = $('[data-story]')
+  const pin = $('[data-story-pin]')
+  const stage = $('[data-story-stage]')
+  if (!section || !pin || !stage) return
+  const mm = gsap.matchMedia()
+  mm.add('(min-width: 1024px) and (min-height: 640px)', () => {
+    section.setAttribute('data-pinned', '')
+    const steps = $$('[data-step]', section)
+    const dots = $$('[data-story-dot]', stage)
+    const scenes = [0, 1, 2, 3].map((n) => $(`[data-scene="${n}"]`, stage)!)
+    const q = (sel: string, n: number) => $$(sel, scenes[n])
+    let active = -1
+    const setActive = (n: number) => {
+      if (n === active) return
+      active = n
+      steps.forEach((s, i) => s.toggleAttribute('data-active', i === n))
+      dots.forEach((d, i) => d.toggleAttribute('data-active', i === n))
+    }
+    setActive(0)
+
+    // Where each moment starts
+    gsap.set(scenes.slice(1), { autoAlpha: 0, y: 30 })
+    gsap.set(q('[data-msg]', 0)[1], { autoAlpha: 0, y: 14 })
+    gsap.set(q('[data-cited]', 0), { autoAlpha: 0 })
+    gsap.set(q('[data-meter]', 1), { scaleX: 0 })
+    gsap.set(q('[data-strike-line]', 2), { scaleX: 0 })
+    gsap.set(q('[data-proposed]', 2), { autoAlpha: 0, y: 14 })
+    gsap.set(q('[data-mark]', 2), { backgroundColor: 'rgba(62, 196, 109, 0)' })
+    gsap.set(q('[data-pending]', 3), { opacity: 1 })
+    gsap.set(q('[data-signed]', 3), { opacity: 0, scale: 0.8 })
+    gsap.set(q('[data-published]', 3), { autoAlpha: 0, y: 10 })
+    const approved = q('[data-approved-count]', 3)[0]
+    if (approved) approved.textContent = '0'
+
+    const marks = [0]
+    // The lit step follows the timeline's own playhead, which trails the scroll by a breath
+    const tl = gsap.timeline({
+      defaults: { ease: 'power2.out', duration: 0.6 },
+      onUpdate: () => setActive(Math.max(0, marks.filter((m) => tl.time() >= m).length - 1)),
+      scrollTrigger: { trigger: pin, start: 'top top', end: '+=2800', pin: true, scrub: 0.7 },
+    })
+    const next = (from: number) => {
+      tl.to(scenes[from], { autoAlpha: 0, y: -30, duration: 0.45, ease: 'power2.in' })
+      marks.push(tl.duration())
+      tl.to(scenes[from + 1], { autoAlpha: 1, y: 0 })
+    }
+
+    // 1. The conversation
+    tl.to(q('[data-msg]', 0)[1], { autoAlpha: 1, y: 0 }, 0.25)
+      .to(q('[data-cited]', 0), { autoAlpha: 1, duration: 0.35, stagger: 0.2 })
+      .to({}, { duration: 0.5 })
+    // 2. Sopee notices
+    next(0)
+    tl.to(q('[data-meter]', 1), { scaleX: 1, duration: 0.9, ease: 'power1.inOut' }, '<0.15')
+      .fromTo(q('[data-count]', 1), { textContent: 0 }, { textContent: 91, snap: { textContent: 1 }, duration: 0.9, ease: 'power1.inOut' }, '<')
+      .to({}, { duration: 0.6 })
+    // 3. The drafted change
+    next(1)
+    tl.to(q('[data-strike-line]', 2), { scaleX: 1, duration: 0.4 })
+      .to(q('[data-proposed]', 2), { autoAlpha: 1, y: 0 })
+      .to(q('[data-mark]', 2), { backgroundColor: 'rgba(62, 196, 109, 0.28)', duration: 0.45, stagger: 0.25 })
+      .to({}, { duration: 0.6 })
+    // 4. The sign-off
+    next(2)
+    q('[data-signed]', 3).forEach((signed, i) => {
+      tl.to(q('[data-pending]', 3)[i], { opacity: 0, duration: 0.2 }, i ? '+=0.15' : '+=0.05')
+        .to(signed, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.2)' }, '<')
+      if (approved) tl.to(approved, { textContent: i + 1, snap: { textContent: 1 }, duration: 0.05 }, '<')
+    })
+    tl.to(q('[data-published]', 3), { autoAlpha: 1, y: 0 }, '+=0.1').to({}, { duration: 0.7 })
+
+    return () => {
+      section.removeAttribute('data-pinned')
+      steps.forEach((s) => s.removeAttribute('data-active'))
+      dots.forEach((d) => d.removeAttribute('data-active'))
+      if (approved) approved.textContent = '2'
+    }
+  })
+}
+
+// ── pieces of the app drift a little inside their panels ──────────────────────────────────
+function parallax() {
+  for (const el of $$('[data-parallax]')) {
+    gsap.fromTo(el, { yPercent: 0 }, {
+      yPercent: Number(el.dataset.parallax ?? 0),
+      ease: 'none',
+      scrollTrigger: { trigger: el.parentElement, start: 'top bottom', end: 'bottom top', scrub: true },
+    })
+  }
+}
+
+// ── the statement darkens word by word as the page scrolls past it ────────────────────────
+function statement() {
+  for (const el of $$('[data-statement]')) {
+    SplitText.create(el, {
+      type: 'words',
+      aria: 'none',
+      onSplit: (self) => gsap.fromTo(self.words, { opacity: 0.14 }, {
+        opacity: 1, ease: 'none', stagger: 0.6,
+        scrollTrigger: { trigger: el, start: 'top 82%', end: 'bottom 48%', scrub: true },
+      }),
+    })
+  }
+}
+
+// ── presses and hovers ─────────────────────────────────────────────────────────────────────
+function touches() {
+  press('[data-press]', (el) => {
+    animate(el, { scale: 0.97 }, { type: 'spring', stiffness: 500, damping: 30 })
+    return () => animate(el, { scale: 1 }, { type: 'spring', stiffness: 500, damping: 24 })
+  })
+  if (!finePointer) return
+  // A source tile lifts a little under the pointer
+  hover('[data-tile]', (el) => {
+    const icon = el.firstElementChild
+    if (!icon) return
+    animate(icon, { y: -5 }, { type: 'spring', stiffness: 320, damping: 20 })
+    return () => animate(icon, { y: 0 }, { type: 'spring', stiffness: 320, damping: 22 })
+  })
+}

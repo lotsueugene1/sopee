@@ -1,0 +1,37 @@
+---
+/**
+ * A piece of the real app hanging inside a tinted panel. Where the piece runs past the
+ * panel's edge it dissolves into the panel instead of being sliced.
+ */
+import type { ImageMetadata } from 'astro'
+import { Image } from 'astro:assets'
+import { piece } from './shot'
+
+interface Props {
+  src: ImageMetadata
+  alt: string
+  /** Where the piece sits inside the panel. */
+  window: string
+  /** Rendered pixel width: about twice the widest size it is shown at. */
+  width?: number
+  /** Which edges fade into the panel. */
+  fade?: 'bottom' | 'both' | 'none'
+  class?: string
+}
+
+const { src, alt, window, width = 1280, fade = 'bottom', class: className } = Astro.props
+const fades = {
+  bottom: 'bg-[linear-gradient(to_bottom,transparent_66%,var(--color-panel)_100%)]',
+  both: 'bg-[linear-gradient(to_bottom,transparent_66%,var(--color-panel)_100%),linear-gradient(to_right,transparent_80%,var(--color-panel)_100%)]',
+}
+---
+
+<div class:list={['relative overflow-hidden rounded-[28px] bg-panel', className]}>
+  <div data-parallax="-3" class:list={[piece, window]}>
+    <Image src={src} alt={alt} width={Math.min(width, src.width)} loading="lazy" class="block h-auto w-full max-w-none" />
+  </div>
+  {fade !== 'none' && <div class:list={['pointer-events-none absolute inset-0', fades[fade]]}></div>}
+  {/* On phones the piece is shown larger and runs off the right edge too */}
+  {fade === 'bottom' && <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,transparent_78%,var(--color-panel)_100%)] sm:hidden"></div>}
+  <slot />
+</div>

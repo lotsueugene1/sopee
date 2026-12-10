@@ -1,0 +1,165 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+@import "lenis/dist/lenis.css";
+
+/* Sopee's own colours (from the app), on warm paper */
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, monospace;
+
+  --color-paper: #f6f4ef;
+  --color-paper-2: #efece5;
+  /* The quiet tint behind pieces of the app */
+  --color-panel: #e8ecf6;
+  --color-ink-1: #141414;
+  --color-ink-2: #3a3a3a;
+  --color-ink-3: #66625c;
+  --color-ink-4: #98938b;
+  --color-ink-5: #bdb8af;
+  --color-line: rgb(20 20 20 / 0.08);
+  --color-line-strong: rgb(20 20 20 / 0.14);
+  --color-card: #ffffff;
+  --color-accent: #3361ff;
+  --color-accent-ink: #2c57f2;
+  --color-accent-soft: #eaf0ff;
+  --color-ok: #1f9d4f;
+  --color-ok-soft: #e7f6ec;
+  --color-warn: #c56a12;
+  --color-warn-soft: #fdf3e2;
+  --color-bad: #d6402f;
+  --color-diff-add: rgb(62 196 109 / 0.13);
+  --color-diff-add-mark: rgb(62 196 109 / 0.28);
+  --color-diff-del: rgb(240 105 90 / 0.12);
+  --color-diff-del-mark: rgb(240 105 90 / 0.26);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink-1);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection { background: rgb(51 97 255 / 0.18); }
+  :focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; border-radius: 6px; }
+  img, video { display: block; max-width: 100%; }
+}
+
+@layer components {
+  /* The wordmark: lowercase, the "ee" in Sopee blue */
+  .wordmark {
+    display: inline-block;
+    font-weight: 700;
+    letter-spacing: -0.055em;
+    line-height: 1;
+    padding-bottom: 0.08em;
+    white-space: nowrap;
+  }
+  .wordmark b { font-weight: inherit; color: var(--color-accent); }
+
+  .display {
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    line-height: 0.98;
+    text-wrap: balance;
+  }
+  .heading {
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  .lede { color: var(--color-ink-3); text-wrap: pretty; }
+  .note { font-family: var(--font-mono); font-size: 13px; color: var(--color-ink-4); letter-spacing: -0.01em; }
+
+  /* Buttons: a dark pill with a soft top light, and a paper one */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    will-change: transform;
+    transition: box-shadow 0.25s var(--ease-out-soft), background-color 0.25s;
+  }
+  .btn-dark {
+    color: #fff;
+    background: linear-gradient(180deg, #3a3a3a 0%, #161616 100%);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.16) inset, 0 0 0 1px #0d0d0d, 0 8px 20px -6px rgb(0 0 0 / 0.45), 0 2px 4px rgb(0 0 0 / 0.12);
+  }
+  .btn-dark:hover { box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.2) inset, 0 0 0 1px #0d0d0d, 0 14px 30px -8px rgb(0 0 0 / 0.5), 0 2px 4px rgb(0 0 0 / 0.12); }
+  .btn-light {
+    color: var(--color-ink-1);
+    background: linear-gradient(180deg, #ffffff 0%, #f3f1ec 100%);
+    box-shadow: 0 1px 0 0 #fff inset, 0 0 0 1px rgb(20 20 20 / 0.1), 0 6px 16px -8px rgb(0 0 0 / 0.18);
+  }
+  .btn-light:hover { box-shadow: 0 1px 0 0 #fff inset, 0 0 0 1px rgb(20 20 20 / 0.16), 0 10px 22px -10px rgb(0 0 0 / 0.24); }
+  .btn-sm { height: 38px; padding: 0 16px; font-size: 14px; }
+  .btn .shine {
+    position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none;
+  }
+  .btn .shine::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.22), transparent);
+    transform: skewX(-20deg); transition: left 0.7s var(--ease-out-soft);
+  }
+  .btn:hover .shine::after { left: 130%; }
+
+  /* A text link with a line under it that redraws on hover */
+  .line-link {
+    position: relative; display: inline-flex; align-items: center; gap: 8px; padding-bottom: 5px;
+    font-size: 15px; font-weight: 500; letter-spacing: -0.01em; color: var(--color-ink-1); cursor: pointer;
+  }
+  .line-link::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor;
+    transform-origin: left; transition: transform 0.45s var(--ease-out-soft);
+  }
+  .line-link:hover::after { transform: scaleX(0); transform-origin: right; }
+
+  /* Small product-style pieces, drawn like the app */
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 10px;
+    border-radius: 999px; background: #fff; font-size: 13px; color: var(--color-ink-2); white-space: nowrap;
+    box-shadow: 0 0 0 1px rgb(20 20 20 / 0.07), 0 10px 24px -10px rgb(30 34 60 / 0.25);
+  }
+  .avatar {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.01em;
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 7px;
+    font-size: 12px; font-weight: 500; white-space: nowrap;
+  }
+}
+
+/* Paper grain over everything, very faint */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Before the scripts run, things that animate in start hidden (only when motion is allowed) */
+@media (prefers-reduced-motion: no-preference) {
+  html.js [data-reveal],
+  html.js [data-intro] { opacity: 0; }
+  html.js [data-lines]:not([data-revealed]),
+  html.js [data-phrases]:not([data-revealed]) { visibility: hidden; }
+}

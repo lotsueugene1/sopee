@@ -1,0 +1,64 @@
+---
+/** The opening: the headline and actions on the left, the promise on the right, the film below. */
+import { Image } from 'astro:assets'
+import sky from '../assets/media/hero-sky.jpg'
+
+interface Props { appUrl: string }
+const { appUrl } = Astro.props
+
+const headline = 'Decided in chat.'
+/* The second line swaps through what happens next. */
+const phrases = ['Written into the SOP.', 'Signed by its owners.', 'Read by the team.']
+---
+
+<section id="top" class="relative isolate">
+  <!-- A photograph, not a gradient: hazy blue ridges under a pale sky. Paper at the top for the
+       words, and it dissolves back into the paper before the section ends. -->
+  <div class="pointer-events-none absolute inset-0 -z-10 overflow-clip [mask-image:linear-gradient(#000_56%,transparent_90%)]" aria-hidden="true">
+    <Image src={sky} alt="" widths={[828, 1440, 1920, 2880]} sizes="100vw" loading="eager" fetchpriority="high" class="absolute inset-0 size-full object-cover object-[50%_22%]" />
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,var(--color-paper)_0%,rgb(246_244_239/0.6)_16%,rgb(246_244_239/0)_40%)] max-lg:hidden"></div>
+    <!-- On narrow screens the words run further down the picture, so the paper does too -->
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,var(--color-paper)_0%,rgb(246_244_239/0.86)_28%,rgb(246_244_239/0.62)_50%,rgb(246_244_239/0)_76%)] lg:hidden"></div>
+  </div>
+
+  <div class="mx-auto max-w-[1200px] px-5 pt-[124px] pb-14 sm:px-8 md:pt-[150px] md:pb-20 lg:pt-[168px] lg:pb-24">
+    <div data-hero-copy class="grid gap-y-8 lg:grid-cols-12 lg:gap-x-10">
+      <div class="min-w-0 lg:col-span-7">
+        <h1 aria-label={`${headline} ${phrases.join(' ')}`} class="text-[clamp(26px,8.4vw,40px)] leading-[1.1] font-semibold tracking-[-0.04em] sm:text-[52px] lg:text-[60px]">
+          <span data-lines data-lines-delay="0.05" aria-hidden="true" class="block">{headline}</span>
+          <span data-phrases aria-hidden="true" class="-mb-[0.16em] grid overflow-clip pb-[0.16em] text-ink-1/45">
+            {phrases.map((phrase, i) => (
+              <span data-phrase class:list={['[grid-area:1/1] whitespace-nowrap', i > 0 && 'opacity-0']}>{phrase}</span>
+            ))}
+          </span>
+        </h1>
+
+        <div data-intro data-intro-delay="0.35" class="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">
+          <a class="btn btn-dark" href={appUrl} data-press>
+            <span class="shine" aria-hidden="true"></span>
+            Open the live demo
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8h9m0 0L8.5 4m4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </a>
+          <button type="button" class="line-link" data-open-tour>
+            Watch the tour
+            <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.6v8.8a.6.6 0 0 0 .9.5l7-4.4a.6.6 0 0 0 0-1L5.9 3.1a.6.6 0 0 0-.9.5Z" fill="currentColor" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div data-intro data-intro-delay="0.45" class="lg:col-span-4 lg:col-start-9 lg:pt-3">
+        <p class="max-w-[440px] text-[18px]/[1.6] tracking-[-0.01em] text-ink-2 lg:text-[19px]/[1.65]">
+          Sopee notices when a conversation changes how your company works, drafts the update to the right SOP, and gets it signed off by the right people.
+        </p>
+        <p class="mt-5 max-w-[440px] text-[13.5px]/[1.55] text-ink-1/70">No sign-up. You’ll explore VECINTI, a demo company, as its documentation owner.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- The film: it grows to the full width of the screen as it rises -->
+  <div id="tour" data-intro data-intro-delay="0.55" class="relative z-10 scroll-mt-24 pb-[clamp(56px,11vw,220px)]">
+    <div class="mx-auto max-w-[1320px] px-4 sm:px-8">
+      <slot name="media" />
+    </div>
+  </div>
+</section>

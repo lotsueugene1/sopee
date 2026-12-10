@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro'
+import Nav from '../components/Nav.astro'
+import Hero from '../components/Hero.astro'
+import Reel from '../components/Reel.astro'
+import Sources from '../components/Sources.astro'
+import Story from '../components/Story.astro'
+import Features from '../components/Features.astro'
+import Statement from '../components/Statement.astro'
+import Cta from '../components/Cta.astro'
+
+// "Open the demo" goes straight into the app, which signs visitors in as the demo account
+const appUrl = import.meta.env.PUBLIC_APP_URL || 'http://localhost:3000'
+---
+
+<Base title="Sopee · Decided in chat, written into the SOP" description="Sopee notices when a conversation changes how your company works, drafts the update to the right SOP with the conversation attached, and gets it signed off by the right people.">
+  <Nav appUrl={appUrl} />
+  <main>
+    <Hero appUrl={appUrl}>
+      <Reel slot="media" />
+    </Hero>
+    <Sources />
+    <Story />
+    <Features />
+    <Statement />
+    <Cta appUrl={appUrl} />
+  </main>
+  <script>
+    import '../scripts/motion'
+  </script>
+</Base>

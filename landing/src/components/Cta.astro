@@ -1,0 +1,35 @@
+---
+import { Image } from 'astro:assets'
+import Wordmark from './Wordmark.astro'
+import sky from '../assets/media/hero-sky.jpg'
+interface Props { appUrl: string }
+const { appUrl } = Astro.props
+---
+<section class="relative px-4 pb-10 sm:px-8" aria-labelledby="cta-title">
+  <div data-reveal data-reveal-scale class="relative isolate mx-auto max-w-[1200px] overflow-hidden rounded-[28px] px-6 py-20 text-center sm:py-28">
+    <!-- The same ridges the page opened on -->
+    <Image src={sky} alt="" widths={[828, 1200, 2400]} sizes="(min-width: 1200px) 1200px, 100vw" loading="lazy" class="absolute inset-0 -z-10 size-full object-cover object-[50%_18%]" />
+    <div class="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(246_244_239/0.75)_0%,rgb(246_244_239/0.25)_45%,rgb(246_244_239/0)_100%)]" aria-hidden="true"></div>
+    <h2 id="cta-title" class="display relative mx-auto max-w-[860px] text-[38px] sm:text-[60px]">
+      <span class="block">Your team already made the decisions.</span> <span class="block text-ink-1/50">Let Sopee write them down.</span>
+    </h2>
+    <div class="relative mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <a class="btn btn-dark" href={appUrl} data-press>
+        <span class="shine" aria-hidden="true"></span>
+        Open the live demo
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8h9m0 0L8.5 4m4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </a>
+      <button type="button" class="btn btn-light" data-open-tour data-press>Watch the tour</button>
+    </div>
+    <p class="relative mt-6"><span class="inline-block rounded-full bg-white/70 px-4 py-1.5 text-[13px] text-ink-2 backdrop-blur-md">No sign-up. Everyone shares one demo company, so you may see what others tried.</span></p>
+  </div>
+  <footer class="mx-auto flex max-w-[1200px] flex-col items-center justify-between gap-4 px-2 pt-10 pb-4 text-[13.5px] text-ink-4 sm:flex-row">
+    <Wordmark size={22} class="text-ink-1" />
+    <nav class="flex gap-6" aria-label="Footer">
+      <a class="hover:text-ink-1" href="#how">How it works</a>
+      <a class="hover:text-ink-1" href="#features">Features</a>
+      <a class="hover:text-ink-1" href={appUrl}>Demo</a>
+    </nav>
+    <span>© 2026 Sopee</span>
+  </footer>
+</section>

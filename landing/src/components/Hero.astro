@@ -6,9 +6,11 @@ import sky from '../assets/media/hero-sky.jpg'
 interface Props { appUrl: string }
 const { appUrl } = Astro.props
 
-const headline = 'Decided in chat.'
-/* The second line swaps through what happens next. */
-const phrases = ['Written into the SOP.', 'Signed by its owners.', 'Read by the team.']
+/* The first line flips between where a decision gets made; the second is where it always ends up. */
+const lead = 'Decided in'
+const places = ['chat', 'a meeting']
+const outcome = 'Written into the SOP.'
+const spoken = `${lead} chat or a meeting. ${outcome}`
 ---
 
 <section id="top" class="relative isolate">
@@ -24,13 +26,21 @@ const phrases = ['Written into the SOP.', 'Signed by its owners.', 'Read by the 
   <div class="mx-auto max-w-[1200px] px-5 pt-[124px] pb-14 sm:px-8 md:pt-[150px] md:pb-20 lg:pt-[168px] lg:pb-24">
     <div data-hero-copy class="grid gap-y-8 lg:grid-cols-12 lg:gap-x-10">
       <div class="min-w-0 lg:col-span-7">
-        <h1 aria-label={`${headline} ${phrases.join(' ')}`} class="text-[clamp(26px,8.4vw,40px)] leading-[1.1] font-semibold tracking-[-0.04em] sm:text-[52px] lg:text-[60px]">
-          <span data-lines data-lines-delay="0.05" aria-hidden="true" class="block">{headline}</span>
-          <span data-phrases aria-hidden="true" class="-mb-[0.16em] grid overflow-clip pb-[0.16em] text-ink-1/45">
-            {phrases.map((phrase, i) => (
-              <span data-phrase class:list={['[grid-area:1/1] whitespace-nowrap', i > 0 && 'opacity-0']}>{phrase}</span>
-            ))}
+        <h1 aria-label={spoken} class="text-[clamp(26px,8.4vw,40px)] leading-[1.1] font-semibold tracking-[-0.04em] sm:text-[52px] lg:text-[60px]">
+          <span aria-hidden="true" class="flex items-baseline whitespace-nowrap">
+            <span data-lines data-lines-delay="0.05" class="block">{lead}</span>
+            <!-- The place sits on a block of the accent colour: its letters slide up and out, the block
+                 resizes, and the next word's letters slide in. The margins keep the line its own height. -->
+            <span data-flip class="-my-[0.06em] ml-[0.22em] flex items-baseline overflow-clip">
+              <span data-flip-block class="grid overflow-clip rounded-[0.16em] bg-accent text-white">
+                {places.map((place, i) => (
+                  <span data-flip-word class:list={['[grid-area:1/1] w-max px-[0.26em] py-[0.06em]', i > 0 && 'hidden']}>{place}</span>
+                ))}
+              </span>
+              <span class="ml-[0.05em]">.</span>
+            </span>
           </span>
+          <span data-lines data-lines-delay="0.14" aria-hidden="true" class="mt-[0.05em] block whitespace-nowrap text-ink-1/45">{outcome}</span>
         </h1>
 
         <div data-intro data-intro-delay="0.35" class="mt-9 flex flex-wrap items-center gap-x-8 gap-y-5">

@@ -161,5 +161,5 @@
   html.js [data-reveal],
   html.js [data-intro] { opacity: 0; }
   html.js [data-lines]:not([data-revealed]),
-  html.js [data-phrases]:not([data-revealed]) { visibility: hidden; }
+  html.js [data-flip]:not([data-revealed]) { visibility: hidden; }
 }

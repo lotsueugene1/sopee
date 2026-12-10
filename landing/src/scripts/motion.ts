@@ -20,6 +20,19 @@ const $ = <T extends Element = HTMLElement>(s: string, root: ParentNode = docume
 const $$ = <T extends Element = HTMLElement>(s: string, root: ParentNode = document) => Array.from(root.querySelectorAll<T>(s))
 /** The curve everything settles on. */
 const SOFT = [0.22, 1, 0.36, 1] as const
+/** A spring's settle (mass 1) as a GSAP ease over `seconds`: quick off the mark, then it comes to rest. */
+function spring(stiffness: number, damping: number, seconds: number) {
+  const decay = damping / 2
+  const swing = Math.sqrt(stiffness - decay * decay)
+  return (p: number) => {
+    const t = p * seconds
+    return p >= 1 ? 1 : 1 - Math.exp(-decay * t) * (Math.cos(swing * t) + (decay / swing) * Math.sin(swing * t))
+  }
+}
+/** The flipping word: each letter lands with a slight overshoot, the block's width without one. */
+const LETTER = spring(300, 25, 0.6)
+const WIDTH = spring(320, 34, 0.5)
+const STEP = 0.025
 
 gsap.registerPlugin(ScrollTrigger, SplitText, Flip)
 let lenis: Lenis | null = null
@@ -31,7 +44,7 @@ if (reduced) {
 } else {
   smoothScroll()
   lines()
-  phrases()
+  flips()
   intro()
   reveals()
   film()
@@ -96,26 +109,39 @@ function lines() {
   }
 }
 
-// ── hero: the second line rolls through what happens next ──────────────────────────────────
-function phrases() {
-  for (const root of $$('[data-phrases]')) {
-    const all = $$('[data-phrase]', root)
+// ── hero: the word on the block changes, letter by letter ───────────────────────────────────
+function flips() {
+  for (const root of $$('[data-flip]')) {
+    const block = $('[data-flip-block]', root)
+    const words = block ? $$('[data-flip-word]', block) : []
     root.setAttribute('data-revealed', '')
-    if (all.length < 2) continue
-    // The letters of the phrase on show roll up and out, and the next rolls in from below
-    const letters = all.map((p) => SplitText.create(p, { type: 'chars', aria: 'none' }).chars)
-    gsap.set(all, { opacity: 1 })
-    for (const chars of letters) gsap.set(chars, { yPercent: 118 })
+    if (!block || words.length < 2) continue
+    // Without motion only the first word is laid out, so the block hugs it. Here they all stack.
+    for (const word of words) word.classList.remove('hidden')
+    const letters = words.map((word) => SplitText.create(word, { type: 'chars', aria: 'none' }).chars)
+    for (const chars of letters.slice(1)) gsap.set(chars, { yPercent: 100, opacity: 0 })
 
     let index = 0
-    gsap.to(letters[0], { yPercent: 0, duration: 1, ease: 'expo.out', stagger: 0.028, delay: 0.42 })
+    const widthOf = (word: HTMLElement) => word.getBoundingClientRect().width
+    const fit = () => gsap.set(block, { width: widthOf(words[index]!) })
+    fit()
+    document.fonts?.ready.then(fit)
+    window.addEventListener('resize', fit)
+    // It rises with the line it belongs to
+    gsap.from(root.children, { yPercent: 112, duration: 1.1, ease: 'expo.out', delay: 0.12 })
+
     const swap = () => {
       if (document.hidden) return
-      const leaving = letters[index]
-      index = (index + 1) % all.length
-      gsap.to(leaving, { yPercent: -118, duration: 0.45, ease: 'power3.in', stagger: 0.016, overwrite: true })
-      gsap.fromTo(letters[index], { yPercent: 118 }, { yPercent: 0, duration: 0.85, ease: 'expo.out', stagger: 0.024, delay: 0.22, overwrite: true })
+      const leaving = letters[index]!
+      index = (index + 1) % words.length
+      const arriving = letters[index]!
+      // From the last letter back: out through the top, a beat while the block resizes, in from below
+      const out = 0.16 + (leaving.length - 1) * STEP
+      gsap.to(leaving, { yPercent: -120, opacity: 0, duration: 0.6, ease: LETTER, stagger: { each: STEP, from: 'end' }, overwrite: true })
+      gsap.to(block, { width: widthOf(words[index]!), duration: 0.5, ease: WIDTH, delay: out - 0.06, overwrite: true })
+      gsap.fromTo(arriving, { yPercent: 100, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.6, ease: LETTER, stagger: { each: STEP, from: 'end' }, delay: out + 0.1, overwrite: true })
     }
+    // Each word stays long enough to read, and only while the headline is on screen
     let timer: number | undefined
     ScrollTrigger.create({
       trigger: root,
@@ -123,7 +149,7 @@ function phrases() {
       end: 'bottom top',
       onToggle: (self) => {
         window.clearInterval(timer)
-        if (self.isActive) timer = window.setInterval(swap, 2600)
+        if (self.isActive) timer = window.setInterval(swap, 3400)
       },
     })
   }

@@ -15,7 +15,11 @@ const { title, description } = Astro.props
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta name="theme-color" content="#f6f4ef" />
+    <!-- The Sopee mark, the same files as the app's: the .ico and the touch icon are for browsers
+         and phones that don't use an SVG icon (without them they show a plain letter instead) -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <!-- Marks the page as scripted before paint, so animated pieces start hidden without a flash -->
     <script is:inline>document.documentElement.classList.add('js')</script>
   </head>

@@ -1,0 +1,74 @@
+import { z } from 'zod'
+
+/*
+ * Decisions as people see them: what kind of statement it was, whether the person who made it was
+ * allowed to, which messages show it, and which SOP sections it changes. Pure, no I/O.
+ */
+
+export type DecisionKind = 'decision' | 'proposal' | 'suggestion'
+export type AuthorityStatus = 'authorized' | 'unauthorized' | 'unclear' | 'unchecked'
+export type EvidenceRole = 'suggested' | 'proposed' | 'agreed' | 'decided' | 'context'
+
+export const KIND_LABEL: Record<DecisionKind, string> = { decision: 'Decision', proposal: 'Proposal', suggestion: 'Suggestion' }
+export const KIND_HINT: Record<DecisionKind, string> = {
+  decision: 'Settled, and applies going forward',
+  proposal: 'Put forward for a trial, one place or one team, or waiting on sign-off',
+  suggestion: 'An idea nobody has acted on yet',
+}
+export const ROLE_LABEL: Record<EvidenceRole, string> = { suggested: 'Suggested', proposed: 'Proposed', agreed: 'Agreed', decided: 'Decided', context: 'Context' }
+
+/** One SOP section a decision changes, as found by impact analysis */
+export interface ImpactSection {
+  sectionId: string
+  documentId: string
+  documentNumber: string
+  documentTitle: string
+  number: string
+  heading: string
+  /** Why the section is affected */
+  reason: string
+  /** What has to change in it */
+  change: string
+  confidence: number
+}
+
+export interface DecisionImpact {
+  analyzedAt: string
+  sections: ImpactSection[]
+  /** Anything to check that the sections searched didn't cover */
+  note: string
+  /** How many sections were read to find these */
+  searched: number
+}
+
+const ImpactSectionSchema = z.object({
+  sectionId: z.string(), documentId: z.string(), documentNumber: z.string(), documentTitle: z.string(),
+  number: z.string(), heading: z.string(), reason: z.string(), change: z.string(), confidence: z.number(),
+})
+const ImpactSchema = z.object({ analyzedAt: z.string(), sections: z.array(ImpactSectionSchema), note: z.string().default(''), searched: z.number().default(0) })
+
+/** The stored impact analysis, or null when there is none (or it can't be read) */
+export function impactFrom(stored: unknown): DecisionImpact | null {
+  const parsed = ImpactSchema.safeParse(stored)
+  return parsed.success ? parsed.data : null
+}
+
+/** Statuses in which a decision hasn't been acted on yet */
+export const OPEN_DECISION_STATUSES = ['detected', 'matched'] as const
+
+/**
+ * A decision someone has to confirm before Sopee treats it as made: the person who made it wasn't
+ * allowed to, or Sopee couldn't tell who they were.
+ */
+export function needsConfirmation(d: { kind: DecisionKind; authority: AuthorityStatus; confirmedAt: string | null; status: string }): boolean {
+  return d.kind === 'decision' && !d.confirmedAt && (d.authority === 'unauthorized' || d.authority === 'unclear')
+    && (OPEN_DECISION_STATUSES as readonly string[]).includes(d.status)
+}
+
+/**
+ * Whether SOP changes can be drafted from it: a decision that nobody has to confirm (allowed, or
+ * from before authority was checked) or that has been confirmed. Proposals and suggestions can't.
+ */
+export function readyToDraft(d: { kind: DecisionKind; authority: AuthorityStatus; confirmedAt: string | null }): boolean {
+  return d.kind === 'decision' && (!!d.confirmedAt || (d.authority !== 'unauthorized' && d.authority !== 'unclear'))
+}

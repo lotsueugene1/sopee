@@ -3,6 +3,10 @@
 <p align="center"><strong>Decided in chat. Written into the SOP.</strong></p>
 
 <p align="center">
+  <a href="https://preview-zcnd--sopee-landing.amplify.app">Website</a> · <a href="https://preview-jkrz--sopee.amplify.app">Live demo</a>
+</p>
+
+<p align="center">
   <img alt="A change request in Sopee: the Slack conversation where a refund decision was made, beside the current and proposed wording of the refund policy" src="docs/images/review.png" width="900">
 </p>
 
@@ -21,6 +25,9 @@ Sopee is an entry in the [Amplify your Ideas competition](https://builder.aws.co
 ## Try it
 
 The live demo needs no sign-up. You land in VECINTI, a made-up company, as the person who looks after its procedures. There are changes waiting for approval, decisions that have not reached a document yet, and a library to read through. Nothing is locked, so open a change request, read the evidence and decide.
+
+- **Start at the website**: [preview-zcnd--sopee-landing.amplify.app](https://preview-zcnd--sopee-landing.amplify.app) has a short tour film and a button into the demo.
+- **Or go straight in**: [preview-jkrz--sopee.amplify.app](https://preview-jkrz--sopee.amplify.app) opens the demo workspace.
 
 ## How it works
 

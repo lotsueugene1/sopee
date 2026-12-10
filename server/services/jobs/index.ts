@@ -1,0 +1,88 @@
+import { detectDecisions } from '../intelligence/detect'
+
+/*
+ * Background jobs, kept in the job table and run by whoever calls runJobs: for now the app itself
+ * (while someone has Sopee open, or an admin presses "Check now"); later, a scheduler calling
+ * POST /api/jobs/run with CRON_SECRET. Jobs are claimed atomically (claim_jobs), retried with
+ * backoff, and given up after a few attempts. Errors are kept as short codes, never content.
+ */
+
+type Handler = (job: { id: number; org_id: string | null; payload: any }, signal: AbortSignal) => Promise<unknown>
+
+const HANDLERS: Record<string, Handler> = {
+  detect_decisions: async (job, signal) => {
+    if (!job.org_id || typeof job.payload?.conversation_id !== 'string') return
+    return detectDecisions(job.org_id, job.payload.conversation_id, { signal })
+  },
+}
+export const JOB_KINDS = Object.keys(HANDLERS)
+
+const MAX_ATTEMPTS = 5
+/** Don't start another job when less than this is left of the budget */
+const MIN_LEFT_MS = 15_000
+
+export interface RunResult { done: number; failed: number; retrying: number; remaining: number; ms: number }
+
+export async function runJobs(opts: { orgId?: string; budgetMs: number }): Promise<RunResult> {
+  const db = admin()
+  const started = Date.now()
+  const out: RunResult = { done: 0, failed: 0, retrying: 0, remaining: 0, ms: 0 }
+
+  while (opts.budgetMs - (Date.now() - started) > MIN_LEFT_MS) {
+    const { data: claimed, error } = await db.rpc('claim_jobs', { p_kinds: JOB_KINDS, p_org: opts.orgId ?? undefined, p_limit: 1 })
+    if (error) {
+      console.warn('[jobs] claim failed', error.code, error.message)
+      break
+    }
+    const job = (claimed as any[] | null)?.[0]
+    if (!job) break
+
+    const ac = new AbortController()
+    const timer = setTimeout(() => ac.abort(), Math.max(5_000, opts.budgetMs - (Date.now() - started) - 3_000))
+    try {
+      await HANDLERS[job.kind]!(job, ac.signal)
+      await db.from('job').update({ status: 'done', last_error: null, locked_at: null }).eq('id', job.id)
+      out.done++
+    } catch (e: any) {
+      const code = ac.signal.aborted ? 'timeout' : String(e?.status ?? e?.code ?? e?.name ?? 'error').slice(0, 60)
+      console.warn('[jobs] failed', job.kind, job.id, code, e?.message)
+      if (job.attempts >= MAX_ATTEMPTS) {
+        await db.from('job').update({ status: 'failed', last_error: code, locked_at: null }).eq('id', job.id)
+        out.failed++
+      } else {
+        const wait = Math.min(60, 2 ** job.attempts) * 60_000
+        await db.from('job').update({ status: 'queued', last_error: code, locked_at: null, run_after: new Date(Date.now() + wait).toISOString() }).eq('id', job.id)
+        out.retrying++
+      }
+    } finally {
+      clearTimeout(timer)
+    }
+  }
+
+  let q = db.from('job').select('id', { count: 'exact', head: true }).eq('status', 'queued').in('kind', JOB_KINDS).lte('run_after', new Date().toISOString())
+  if (opts.orgId) q = q.eq('org_id', opts.orgId)
+  const { count } = await q
+  out.remaining = count ?? 0
+  out.ms = Date.now() - started
+  return out
+}
+
+/**
+ * Asks for a conversation to be read for decisions. Several messages in quick succession are read
+ * once: a queued request is pushed back rather than repeated.
+ */
+export async function queueDetection(orgId: string, conversationId: string, delayMs = 0) {
+  const db = admin()
+  const runAfter = new Date(Date.now() + delayMs).toISOString()
+  const { data: waiting } = await db.from('job').select('id').eq('kind', 'detect_decisions').eq('status', 'queued')
+    .eq('org_id', orgId).contains('payload', { conversation_id: conversationId }).limit(1)
+  if (waiting?.length) {
+    await db.from('job').update({ run_after: runAfter }).eq('id', waiting[0]!.id)
+    return
+  }
+  const { error } = await db.from('job').insert({
+    org_id: orgId, kind: 'detect_decisions', payload: { conversation_id: conversationId }, run_after: runAfter,
+    idempotency_key: `detect_decisions:${conversationId}:${Date.now()}`,
+  })
+  if (error && error.code !== '23505') console.warn('[jobs] queue failed', error.code, error.message)
+}

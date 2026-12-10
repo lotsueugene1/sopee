@@ -1,0 +1,134 @@
+/*
+ * Alternate themes. Each overrides only the token layer in main.css and
+ * forces its own appearance via the class it is paired with (see useTheme).
+ * Colours come from each scheme's official published palette.
+ */
+
+/* Every alternate theme: derive the tray and control surfaces from its own palette */
+html[data-theme] {
+  --surface-tray: var(--surface-canvas);
+  --surface-control: var(--surface-card);
+  --surface-pill: var(--surface-raised);
+}
+
+/* Nord: nordtheme.com */
+html[data-theme="nord"] {
+  --ink-1: #eceff4; --ink-2: #e5e9f0; --ink-3: #d8dee9; --ink-4: #a3abbb; --ink-5: #6b7488;
+  --surface-app: #2e3440; --surface-rail: #292e39; --surface-canvas: #313744; --surface-card: #343b48;
+  --surface-foot: #2f3541; --surface-raised: #3b4252; --surface-hover: #3a4150; --surface-well: #2b303b;
+  --surface-field: #2b303b; --surface-chip: #3b4252; --surface-avatar: #434c5e;
+  --line: #3b4252; --line-soft: #3a4150; --line-card: #434c5e; --line-control: #4c566a;
+  --line-field: #434c5e; --line-strong: #4c566a; --line-tree: #4c566a;
+  --accent: #88c0d0; --accent-ink: #8fbcbb; --accent-from: #81a1c1; --accent-to: #5e81ac;
+  --accent-hover-from: #8fb0d0; --accent-hover-to: #6a8dba;
+  --accent-soft: rgb(136 192 208 / 0.13); --accent-line: rgb(136 192 208 / 0.35); --ring: #88c0d0;
+  --ok: #a3be8c; --info: #81a1c1; --warn: #ebcb8b; --bad: #bf616a; --idle: #7b8496;
+  --ok-soft: rgb(163 190 140 / 0.14); --info-soft: rgb(129 161 193 / 0.14);
+  --warn-soft: rgb(235 203 139 / 0.14); --bad-soft: rgb(191 97 106 / 0.16);
+  --btn-from: #3b4252; --btn-to: #343b48; --btn-hover-from: #434c5e; --btn-hover-to: #3b4252;
+}
+
+/* Dracula: draculatheme.com */
+html[data-theme="dracula"] {
+  --ink-1: #f8f8f2; --ink-2: #e2e2dc; --ink-3: #c0c0ba; --ink-4: #8b93c0; --ink-5: #6272a4;
+  --surface-app: #282a36; --surface-rail: #21222c; --surface-canvas: #2b2d3a; --surface-card: #2d2f3d;
+  --surface-foot: #262834; --surface-raised: #44475a; --surface-hover: #343746; --surface-well: #21222c;
+  --surface-field: #21222c; --surface-chip: #383a4a; --surface-avatar: #44475a;
+  --line: #343746; --line-soft: #343746; --line-card: #3c3f51; --line-control: #44475a;
+  --line-field: #3c3f51; --line-strong: #4d5066; --line-tree: #4d5066;
+  --accent: #bd93f9; --accent-ink: #d0b2fb; --accent-from: #bd93f9; --accent-to: #9a6cf0;
+  --accent-hover-from: #c9a6fa; --accent-hover-to: #a87cf3;
+  --accent-soft: rgb(189 147 249 / 0.13); --accent-line: rgb(189 147 249 / 0.35); --ring: #ff79c6;
+  --ok: #50fa7b; --info: #8be9fd; --warn: #ffb86c; --bad: #ff5555; --idle: #6272a4;
+  --ok-soft: rgb(80 250 123 / 0.12); --info-soft: rgb(139 233 253 / 0.12);
+  --warn-soft: rgb(255 184 108 / 0.13); --bad-soft: rgb(255 85 85 / 0.14);
+  --btn-from: #383a4a; --btn-to: #2d2f3d; --btn-hover-from: #44475a; --btn-hover-to: #383a4a;
+}
+
+/* Gruvbox dark: github.com/morhetz/gruvbox */
+html[data-theme="gruvbox"] {
+  --ink-1: #ebdbb2; --ink-2: #d5c4a1; --ink-3: #bdae93; --ink-4: #a89984; --ink-5: #7c6f64;
+  --surface-app: #282828; --surface-rail: #1d2021; --surface-canvas: #2a2a2a; --surface-card: #32302f;
+  --surface-foot: #2b2a29; --surface-raised: #3c3836; --surface-hover: #3a3735; --surface-well: #1d2021;
+  --surface-field: #1d2021; --surface-chip: #3c3836; --surface-avatar: #504945;
+  --line: #3c3836; --line-soft: #3a3735; --line-card: #45403d; --line-control: #504945;
+  --line-field: #45403d; --line-strong: #665c54; --line-tree: #665c54;
+  --accent: #fabd2f; --accent-ink: #fabd2f; --accent-from: #d79921; --accent-to: #b57614;
+  --accent-hover-from: #e5a72c; --accent-hover-to: #c4831b;
+  --accent-soft: rgb(250 189 47 / 0.12); --accent-line: rgb(250 189 47 / 0.32); --ring: #83a598;
+  --ok: #b8bb26; --info: #83a598; --warn: #fe8019; --bad: #fb4934; --idle: #928374;
+  --ok-soft: rgb(184 187 38 / 0.13); --info-soft: rgb(131 165 152 / 0.14);
+  --warn-soft: rgb(254 128 25 / 0.13); --bad-soft: rgb(251 73 52 / 0.14);
+  --btn-from: #3c3836; --btn-to: #32302f; --btn-hover-from: #504945; --btn-hover-to: #3c3836;
+}
+
+/* Catppuccin Mocha: catppuccin.com/palette */
+html[data-theme="catppuccin"] {
+  --ink-1: #cdd6f4; --ink-2: #bac2de; --ink-3: #a6adc8; --ink-4: #9399b2; --ink-5: #6c7086;
+  --surface-app: #1e1e2e; --surface-rail: #181825; --surface-canvas: #212132; --surface-card: #232336;
+  --surface-foot: #1f1f30; --surface-raised: #313244; --surface-hover: #2a2b3d; --surface-well: #181825;
+  --surface-field: #181825; --surface-chip: #313244; --surface-avatar: #45475a;
+  --line: #2c2d40; --line-soft: #2c2d40; --line-card: #313244; --line-control: #45475a;
+  --line-field: #313244; --line-strong: #585b70; --line-tree: #585b70;
+  --accent: #b4befe; --accent-ink: #b4befe; --accent-from: #89b4fa; --accent-to: #7287fd;
+  --accent-hover-from: #9cc0fb; --accent-hover-to: #8496fd;
+  --accent-soft: rgb(180 190 254 / 0.12); --accent-line: rgb(180 190 254 / 0.32); --ring: #b4befe;
+  --ok: #a6e3a1; --info: #74c7ec; --warn: #fab387; --bad: #f38ba8; --idle: #7f849c;
+  --ok-soft: rgb(166 227 161 / 0.12); --info-soft: rgb(116 199 236 / 0.12);
+  --warn-soft: rgb(250 179 135 / 0.13); --bad-soft: rgb(243 139 168 / 0.13);
+  --btn-from: #313244; --btn-to: #2a2b3d; --btn-hover-from: #3b3d52; --btn-hover-to: #313244;
+}
+
+/* Rosé Pine: rosepinetheme.com */
+html[data-theme="rose-pine"] {
+  --ink-1: #e0def4; --ink-2: #cfcce6; --ink-3: #b5b1d0; --ink-4: #908caa; --ink-5: #6e6a86;
+  --surface-app: #191724; --surface-rail: #16141f; --surface-canvas: #1c1a28; --surface-card: #1f1d2e;
+  --surface-foot: #1b1928; --surface-raised: #26233a; --surface-hover: #232031; --surface-well: #16141f;
+  --surface-field: #16141f; --surface-chip: #26233a; --surface-avatar: #403d52;
+  --line: #26233a; --line-soft: #252236; --line-card: #2a2740; --line-control: #403d52;
+  --line-field: #2a2740; --line-strong: #524f67; --line-tree: #524f67;
+  --accent: #c4a7e7; --accent-ink: #c4a7e7; --accent-from: #c4a7e7; --accent-to: #a688d4;
+  --accent-hover-from: #cfb6ec; --accent-hover-to: #b397dc;
+  --accent-soft: rgb(196 167 231 / 0.12); --accent-line: rgb(196 167 231 / 0.32); --ring: #ebbcba;
+  --ok: #9ccfd8; --info: #31748f; --warn: #f6c177; --bad: #eb6f92; --idle: #6e6a86;
+  --ok-soft: rgb(156 207 216 / 0.12); --info-soft: rgb(49 116 143 / 0.18);
+  --warn-soft: rgb(246 193 119 / 0.13); --bad-soft: rgb(235 111 146 / 0.13);
+  --btn-from: #26233a; --btn-to: #1f1d2e; --btn-hover-from: #2f2c45; --btn-hover-to: #26233a;
+}
+
+/* Solarized light: ethanschoonover.com/solarized */
+html[data-theme="solarized"] {
+  --ink-1: #073642; --ink-2: #586e75; --ink-3: #657b83; --ink-4: #839496; --ink-5: #93a1a1;
+  --surface-app: #fdf6e3; --surface-rail: #f5eedb; --surface-canvas: #faf3e0; --surface-card: #fffaeb;
+  --surface-foot: #f8f1dd; --surface-raised: #eee8d5; --surface-hover: #f3ecd8; --surface-well: #f3ecd8;
+  --surface-field: #fffcf2; --surface-chip: #eee8d5; --surface-avatar: #e6dfcb;
+  --line: #e6dfcb; --line-soft: #ebe4d0; --line-card: #e0d9c4; --line-control: #d6cfb9;
+  --line-field: #ddd6c1; --line-strong: #cfc8b2; --line-tree: #cfc8b2;
+  --accent: #268bd2; --accent-ink: #1f74b0; --accent-from: #2a92da; --accent-to: #1f7cbf;
+  --accent-hover-from: #3a9de0; --accent-hover-to: #2687cb;
+  --accent-soft: rgb(38 139 210 / 0.1); --accent-line: rgb(38 139 210 / 0.3); --ring: #268bd2;
+  --ok: #859900; --info: #2aa198; --warn: #b58900; --bad: #dc322f; --idle: #93a1a1;
+  --ok-soft: rgb(133 153 0 / 0.11); --info-soft: rgb(42 161 152 / 0.11);
+  --warn-soft: rgb(181 137 0 / 0.12); --bad-soft: rgb(220 50 47 / 0.1);
+  --btn-from: #fffaeb; --btn-to: #f5eedb; --btn-hover-from: #fdf6e3; --btn-hover-to: #eee8d5;
+}
+
+/* High contrast: WCAG AAA text on pure black, thick focus ring */
+html[data-theme="high-contrast"] {
+  --ink-1: #ffffff; --ink-2: #ffffff; --ink-3: #e6e6e6; --ink-4: #cccccc; --ink-5: #a6a6a6;
+  --surface-app: #000000; --surface-rail: #000000; --surface-canvas: #000000; --surface-card: #0a0a0a;
+  --surface-foot: #000000; --surface-raised: #1f1f1f; --surface-hover: #1a1a1a; --surface-well: #000000;
+  --surface-field: #000000; --surface-chip: #1f1f1f; --surface-avatar: #262626;
+  --line: #8c8c8c; --line-soft: #6b6b6b; --line-card: #b3b3b3; --line-control: #b3b3b3;
+  --line-field: #b3b3b3; --line-strong: #ffffff; --line-tree: #8c8c8c;
+  --accent: #4c9aff; --accent-ink: #8cbcff; --accent-from: #2f7bff; --accent-to: #1f66e5;
+  --accent-hover-from: #4a8cff; --accent-hover-to: #2f74ef;
+  --accent-soft: rgb(76 154 255 / 0.2); --accent-line: #4c9aff; --ring: #ffd60a;
+  --ok: #00e676; --info: #40c4ff; --warn: #ffab00; --bad: #ff5252; --idle: #bdbdbd;
+  --ok-soft: rgb(0 230 118 / 0.18); --info-soft: rgb(64 196 255 / 0.18);
+  --warn-soft: rgb(255 171 0 / 0.2); --bad-soft: rgb(255 82 82 / 0.2);
+  --btn-from: #1f1f1f; --btn-to: #141414; --btn-hover-from: #2b2b2b; --btn-hover-to: #1f1f1f;
+}
+html[data-theme="high-contrast"] :focus-visible {
+  outline-width: 3px;
+}

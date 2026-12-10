@@ -1,0 +1,772 @@
+@import "tailwindcss";
+@import "./themes.css";
+
+/* Class-based dark mode: <html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Sopee tokens. Every colour in the app resolves to one of these.     */
+/* Components never use raw hex; themes override only this layer.      */
+/* ------------------------------------------------------------------ */
+
+:root {
+  color-scheme: light;
+
+  /* ink: text, strongest to faintest */
+  --ink-1: #151515;
+  --ink-2: #3d3d3d;
+  --ink-3: #5e5e5e;
+  --ink-4: #767676;
+  --ink-5: #a3a3a3;
+
+  /* surfaces */
+  --surface-app: #ffffff;
+  --surface-rail: #f7f7f7;
+  --surface-canvas: #fafafa;
+  --surface-card: #ffffff;
+  --surface-foot: #fafafa;
+  --surface-raised: #ececec;
+  --surface-hover: #f5f5f5;
+  --surface-well: #f5f5f5;
+  --surface-field: #ffffff;
+  --surface-chip: #efefef;
+  --surface-avatar: #ececec;
+  --surface-overlay: rgb(21 21 21 / 0.28);
+
+  /* lines: hairlines by default */
+  --line: #e6e6e6;
+  --line-soft: #ececec;
+  --line-card: #e3e3e3;
+  --line-control: #dcdcdc;
+  --line-field: #dedede;
+  --line-strong: #d4d4d4;
+  --line-tree: #d6d6d6;
+
+  /* the one accent */
+  --accent: #3361ff;
+  --accent-ink: #2c57f2;
+  --accent-from: #3d68ff;
+  --accent-to: #2c57f2;
+  --accent-hover-from: #4a73ff;
+  --accent-hover-to: #3561f7;
+  --accent-soft: #eef4ff;
+  --accent-line: #c3d5fb;
+  --ring: #3b7bff;
+
+  /* status: the only saturated colour on a page */
+  --ok: #1f9d4f;
+  --info: #1f7ae0;
+  --warn: #c56a12;
+  --bad: #d6402f;
+  --idle: #737373;
+  --ok-soft: #e9f8ee;
+  --info-soft: #eaf3fd;
+  --warn-soft: #fef6e0;
+  --bad-soft: #feeceb;
+
+  /* diff */
+  --diff-add: rgb(62 196 109 / 0.11);
+  --diff-del: rgb(240 105 90 / 0.11);
+  --diff-add-mark: rgb(62 196 109 / 0.24);
+  --diff-del-mark: rgb(240 105 90 / 0.24);
+
+  /* buttons */
+  --btn-from: #ffffff;
+  --btn-to: #f6f6f6;
+  --btn-hover-from: #fafafa;
+  --btn-hover-to: #f0f0f0;
+  --btn-shadow: 0 1px 2px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.14);
+  --btn-inset: inset 0 -1px 0 rgb(0 0 0 / 0.04), inset 0 1px 0 rgb(255 255 255 / 1);
+
+  /* depth */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-chip: 0 1px 3px rgb(0 0 0 / 0.08);
+  --shadow-field: inset 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.08);
+  --shadow-tile: 0 1px 2px rgb(0 0 0 / 0.12);
+  --shadow-badge: 0 1px 3px rgb(0 0 0 / 0.08);
+  --surface-tray: #f6f6f6;
+  --surface-control: #ffffff;
+  --surface-pill: #ffffff;
+  --tray-lip: rgb(0 0 0 / 0.06);
+  --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --ink-1: #ededed;
+  --ink-2: #b4b4b4;
+  --ink-3: #9a9a9a;
+  --ink-4: #808080;
+  --ink-5: #5c5c5c;
+
+  --surface-app: #181818;
+  --surface-rail: #141414;
+  --surface-canvas: #1c1c1c;
+  --surface-card: #1a1a1a;
+  --surface-foot: #161616;
+  --surface-raised: #202020;
+  --surface-hover: #1e1e1e;
+  --surface-well: #141414;
+  --surface-field: #121212;
+  --surface-chip: #242424;
+  --surface-avatar: #222222;
+  --surface-overlay: rgb(0 0 0 / 0.55);
+
+  --line: #222222;
+  --line-soft: #232323;
+  --line-card: #282828;
+  --line-control: #2e2e2e;
+  --line-field: #2a2a2a;
+  --line-strong: #333333;
+  --line-tree: #333333;
+
+  --accent: #5b7fff;
+  --accent-ink: #8aa4ff;
+  --accent-soft: rgb(91 127 255 / 0.12);
+  --accent-line: rgb(91 127 255 / 0.34);
+  --ring: #5b7fff;
+
+  --ok: #3ec46d;
+  --info: #3b9cff;
+  --warn: #f0943c;
+  --bad: #f0695a;
+  --idle: #8c8c8c;
+  --ok-soft: rgb(62 196 109 / 0.12);
+  --info-soft: rgb(59 156 255 / 0.12);
+  --warn-soft: rgb(240 148 60 / 0.13);
+  --bad-soft: rgb(240 105 90 / 0.13);
+
+  --diff-add: rgb(62 196 109 / 0.1);
+  --diff-del: rgb(240 105 90 / 0.1);
+  --diff-add-mark: rgb(62 196 109 / 0.26);
+  --diff-del-mark: rgb(240 105 90 / 0.26);
+
+  --btn-from: #272727;
+  --btn-to: #1d1d1d;
+  --btn-hover-from: #2d2d2d;
+  --btn-hover-to: #222222;
+  --btn-shadow: 0 2px 2px rgb(0 0 0 / 0.35);
+  --btn-inset: inset 0 -1px 0 rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.08);
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-chip: 0 1px 3px rgb(0 0 0 / 0.35);
+  --shadow-field: inset 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-tile: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-badge: 0 1px 3px rgb(0 0 0 / 0.35);
+  --surface-tray: #1f1f1f;
+  --surface-control: #1b1b1b;
+  --surface-pill: #232323;
+  --tray-lip: rgb(0 0 0 / 0.35);
+  --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+/* Tokens → Tailwind utilities: text-ink-2, bg-surface-card, border-line-card, shadow-card … */
+@theme inline {
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-5: var(--ink-5);
+
+  --color-surface-app: var(--surface-app);
+  --color-surface-rail: var(--surface-rail);
+  --color-surface-canvas: var(--surface-canvas);
+  --color-surface-card: var(--surface-card);
+  --color-surface-foot: var(--surface-foot);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-surface-well: var(--surface-well);
+  --color-surface-field: var(--surface-field);
+  --color-surface-chip: var(--surface-chip);
+  --color-surface-avatar: var(--surface-avatar);
+  --color-surface-overlay: var(--surface-overlay);
+
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-line-card: var(--line-card);
+  --color-line-control: var(--line-control);
+  --color-line-field: var(--line-field);
+  --color-line-strong: var(--line-strong);
+  --color-line-tree: var(--line-tree);
+
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-ring: var(--ring);
+
+  --color-ok: var(--ok);
+  --color-info: var(--info);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-idle: var(--idle);
+  --color-ok-soft: var(--ok-soft);
+  --color-info-soft: var(--info-soft);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad-soft: var(--bad-soft);
+
+  --color-diff-add: var(--diff-add);
+  --color-diff-del: var(--diff-del);
+  --color-diff-add-mark: var(--diff-add-mark);
+  --color-diff-del-mark: var(--diff-del-mark);
+
+  --shadow-card: var(--shadow-card);
+  --shadow-chip: var(--shadow-chip);
+  --shadow-field: var(--shadow-field);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-tile: var(--shadow-tile);
+  --shadow-badge: var(--shadow-badge);
+  --color-surface-tray: var(--surface-tray);
+  --color-surface-control: var(--surface-control);
+  --color-surface-pill: var(--surface-pill);
+  --shadow-well: var(--shadow-well);
+
+  --radius-card: 10px;
+  --radius-control: 8px;
+  --radius-chip: 999px;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--surface-app);
+    color: var(--ink-1);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--ink-1);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Component classes. Vue components are thin; the look lives here.    */
+/* ------------------------------------------------------------------ */
+@layer components {
+  .sp-card {
+    display: flex;
+    flex-direction: column;
+    overflow: clip;
+    border: 0.5px solid var(--line-card);
+    border-radius: 10px;
+    background: var(--surface-card);
+    box-shadow: var(--shadow-card);
+  }
+
+  .sp-card-row {
+    padding: 16px 18px;
+    border-bottom: 0.5px solid var(--line-soft);
+  }
+  .sp-card-row:last-child {
+    border-bottom: 0;
+  }
+
+  .sp-card-foot {
+    padding: 10px 18px;
+    border-top: 0.5px solid var(--line-soft);
+    background: var(--surface-foot);
+  }
+
+  /* Tray: a titled frame around one inset panel */
+  .sp-tray {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    padding: 0 5px 5px;
+    border: 0.5px solid var(--line-card);
+    border-radius: 14px;
+    background: var(--surface-tray);
+    box-shadow: var(--shadow-card);
+  }
+  .sp-tray-panel {
+    display: flex;
+    min-height: 0;
+    flex-grow: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border: 0.5px solid var(--line-card);
+    border-radius: 10px;
+    background: var(--surface-app);
+    box-shadow: 0 -0.5px 0 var(--tray-lip);
+  }
+
+  .sp-btn {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    color: var(--ink-1);
+    background: linear-gradient(180deg, var(--btn-from), var(--btn-to));
+    box-shadow: var(--btn-inset), var(--btn-shadow);
+    transition:
+      background 150ms ease,
+      box-shadow 150ms ease,
+      scale 150ms ease;
+  }
+  .sp-btn:has(> svg:first-child) {
+    padding-left: 10px;
+  }
+  .sp-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--btn-hover-from), var(--btn-hover-to));
+  }
+  .sp-btn:active:not(:disabled) {
+    scale: 0.98;
+  }
+  .sp-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .sp-btn > svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .sp-btn-primary {
+    color: #ffffff;
+    background: linear-gradient(180deg, var(--accent-from), var(--accent-to));
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 2px 5px rgb(0 0 0 / 0.4);
+  }
+  .sp-btn-primary:hover:not(:disabled) {
+    background: linear-gradient(180deg, var(--accent-hover-from), var(--accent-hover-to));
+  }
+
+  .sp-btn-ghost {
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink-3);
+  }
+  .sp-btn-ghost:hover:not(:disabled) {
+    background: var(--surface-hover);
+    color: var(--ink-1);
+  }
+
+  .sp-btn-sm {
+    height: 28px;
+    padding: 0 10px;
+  }
+  .sp-btn-sm:has(> svg:first-child) {
+    padding-left: 8px;
+  }
+  .sp-btn-sm > svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .sp-btn-icon,
+  .sp-btn-icon:has(> svg:first-child) {
+    width: 32px;
+    padding: 0;
+  }
+  .sp-btn-sm.sp-btn-icon {
+    width: 28px;
+  }
+
+  /* Badge: tinted from one ink so every tone stays legible in light and dark */
+  .sp-pill {
+    --pill-ink: var(--ink-2);
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 16px;
+    letter-spacing: -0.005em;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: var(--pill-ink);
+    background: color-mix(in srgb, var(--pill-ink) 10%, transparent);
+    border: 1px solid color-mix(in srgb, var(--pill-ink) 16%, transparent);
+    box-shadow: var(--shadow-badge);
+  }
+  /* Neutral badges (teams, tags) label rather than signal, so they stay quiet */
+  .sp-pill:not([style*="--pill-ink"]) {
+    background: var(--surface-chip);
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .sp-pill:has(> svg:first-child),
+  .sp-pill-dot {
+    padding-left: 6px;
+  }
+  .sp-pill > svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .sp-pill-dot::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    margin-inline: 2px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+
+  .sp-field {
+    height: 32px;
+    width: 100%;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    letter-spacing: -0.005em;
+    color: var(--ink-1);
+    background: var(--surface-field);
+    border: 0.5px solid var(--line-field);
+    box-shadow: var(--shadow-field);
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  /* Native selects keep their keyboard and mobile pickers; only the arrow is redrawn */
+  select.sp-field {
+    appearance: none;
+    padding-right: 30px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23888' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 6.5 3 3 3-3'/%3E%3C/svg%3E");
+    background-position: right 9px center;
+    background-repeat: no-repeat;
+    background-size: 16px;
+    cursor: pointer;
+  }
+  .sp-field::placeholder {
+    color: var(--ink-5);
+  }
+  .sp-field:focus {
+    border-color: var(--ring);
+  }
+
+  /* A value that edits in place (UiInlineText, UiPicker variant="cell"): a compact field at rest,
+     so it reads as something to click, like the compact selects beside it in tables
+     (sp-field h-7). Clicking it turns it into the input itself, or opens its list. */
+  /* The Sopee name as the logo (BrandWordmark) */
+  .sp-wordmark {
+    display: inline-block;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.055em;
+    padding-bottom: 0.08em; /* room for the p's descender */
+    white-space: nowrap;
+  }
+
+  .sp-cell {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    width: 100%;
+    min-width: 0;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 12px;
+    letter-spacing: -0.005em;
+    text-align: left;
+    color: var(--ink-1);
+    background: var(--surface-field);
+    border: 0.5px solid var(--line-field);
+    box-shadow: var(--shadow-field);
+    outline: none;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease;
+  }
+  .sp-cell:hover {
+    background: var(--surface-hover);
+  }
+  .sp-cell:focus-visible,
+  .sp-cell[data-state="open"],
+  input.sp-cell {
+    border-color: var(--ring);
+  }
+  input.sp-cell {
+    cursor: text;
+    background: var(--surface-field);
+  }
+  .sp-cell::placeholder {
+    color: var(--ink-5);
+  }
+
+  .sp-label {
+    font-size: 11px;
+    line-height: 14px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-4);
+  }
+
+  /* Tables run edge to edge with hairline cell borders; inside a card or tray the last row loses its rule */
+  .sp-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .sp-table th,
+  .sp-table td {
+    padding: 0 12px 0 14px;
+    border-right: 0.5px solid var(--line-soft);
+    border-bottom: 0.5px solid var(--line);
+    vertical-align: middle;
+  }
+  .sp-table th:first-child,
+  .sp-table td:first-child {
+    padding-left: 20px;
+  }
+  .sp-table th:last-child,
+  .sp-table td:last-child {
+    border-right: 0;
+  }
+  .sp-table th {
+    height: 40px;
+    text-align: left;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .sp-table td {
+    height: 44px;
+    color: var(--ink-2);
+  }
+  .sp-table tbody tr {
+    transition: background 100ms ease;
+  }
+  .sp-table tbody tr:hover {
+    background: var(--surface-hover);
+  }
+  :where(.sp-card, .sp-tray-panel) .sp-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .sp-table-group td {
+    height: 32px;
+    background: var(--surface-foot);
+  }
+
+  .sp-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--ink-1);
+    cursor: default;
+    outline: none;
+  }
+  .sp-menu-item[data-highlighted] {
+    background: var(--surface-hover);
+  }
+  .sp-menu-item[data-disabled] {
+    opacity: 0.4;
+  }
+  .sp-menu-item svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    color: var(--ink-4);
+  }
+  .sp-menu-item.\!text-bad svg {
+    color: var(--bad);
+  }
+
+  /* Tab bar under the top bar: the current tab is a raised pill with an underline */
+  .sp-tabs {
+    display: flex;
+    height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 0 14px;
+    border-bottom: 0.5px solid var(--line);
+    scrollbar-width: none;
+  }
+  .sp-tab {
+    position: relative;
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 7px;
+    height: 30px;
+    padding: 0 11px 0 10px;
+    border: 0.5px solid transparent;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    color: var(--ink-3);
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  .sp-tab:hover {
+    color: var(--ink-2);
+  }
+  .sp-tab[data-state="active"],
+  .sp-tab[aria-current="page"] {
+    border-color: var(--line-control);
+    background: var(--surface-raised);
+    color: var(--ink-1);
+  }
+  .sp-tab[data-state="active"]::after,
+  .sp-tab[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: -1px;
+    bottom: -7.5px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--ink-1);
+  }
+
+  .sp-meter {
+    position: relative;
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-raised);
+  }
+  .sp-meter > span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--accent-from), var(--accent-to));
+  }
+
+  /* SOP prose: read, not scanned, so it gets more air than UI text */
+  .sp-prose {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+  .sp-prose h2,
+  .sp-prose h3 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink-1);
+  }
+  .sp-prose p + p {
+    margin-top: 10px;
+  }
+  .sp-prose ul {
+    margin-top: 8px;
+    padding-left: 18px;
+    list-style: disc;
+  }
+  .sp-prose li + li {
+    margin-top: 4px;
+  }
+  /* Full documents: everything the editor can make */
+  .sp-prose > * + * { margin-top: 10px; }
+  .sp-prose h4 { margin: 14px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-1); }
+  .sp-prose ol { padding-left: 20px; list-style: decimal; }
+  .sp-prose ul ul, .sp-prose ol ol, .sp-prose ul ol, .sp-prose ol ul { margin-top: 4px; }
+  .sp-prose ul ul { list-style: circle; }
+  .sp-prose li > p + p { margin-top: 4px; }
+  .sp-prose li:has(> input[type='checkbox']),
+  .sp-prose ul[data-type='taskList'] > li { list-style: none; margin-left: -18px; display: flex; gap: 8px; align-items: flex-start; }
+  .sp-prose ul[data-type='taskList'] { padding-left: 18px; }
+  .sp-prose ul[data-type='taskList'] > li > label { margin-top: 3px; }
+  .sp-prose ul[data-type='taskList'] > li > div { flex: 1; min-width: 0; }
+  .sp-prose input[type='checkbox'] { margin-top: 4px; accent-color: var(--accent); }
+  .sp-prose strong { font-weight: 600; color: var(--ink-1); }
+  .sp-prose a { color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; }
+  .sp-prose code { border-radius: 4px; background: var(--surface-well); padding: 1px 4px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; }
+  .sp-prose pre { overflow-x: auto; border-radius: 8px; background: var(--surface-well); padding: 10px 12px; font-size: 12px; line-height: 1.5; }
+  .sp-prose pre code { background: none; padding: 0; }
+  .sp-prose blockquote { border-left: 2px solid var(--line-strong); padding-left: 12px; color: var(--ink-3); }
+  .sp-prose hr { border: 0; border-top: 0.5px solid var(--line); margin: 16px 0; }
+  .sp-prose table { width: 100%; border-collapse: collapse; font-size: 12.5px; display: block; overflow-x: auto; }
+  .sp-prose th, .sp-prose td { border: 0.5px solid var(--line-card); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .sp-prose th { background: var(--surface-well); font-weight: 600; color: var(--ink-1); }
+  .sp-prose img { max-width: 100%; border-radius: 6px; }
+  .sp-prose .sp-md-missing { color: var(--ink-4); font-style: italic; }
+  /* The assistant's numbered citations */
+  .sp-answer .sp-cite { margin-left: 1px; font-size: 10px; line-height: 0; vertical-align: super; }
+  .sp-answer .sp-cite a {
+    display: inline-flex; min-width: 14px; height: 14px; padding: 0 3px; align-items: center; justify-content: center;
+    border-radius: 4px; background: var(--surface-chip); color: var(--ink-3); font-family: var(--font-mono, ui-monospace, monospace);
+    text-decoration: none;
+  }
+  .sp-answer .sp-cite a:hover { background: var(--accent-soft); color: var(--accent-ink); }
+  /* While an answer is written, a cursor after its last word */
+  .sp-answer[data-streaming] > :last-child::after {
+    content: ''; display: inline-block; width: 7px; height: 13px; margin-left: 2px; vertical-align: -2px;
+    border-radius: 1px; background: var(--ink-3); animation: sp-caret 1s steps(2, start) infinite;
+  }
+  .sp-answer[data-streaming] > :is(ul, ol, table, pre):last-child::after { display: none; }
+  @keyframes sp-caret { to { visibility: hidden; } }
+  @media (prefers-reduced-motion: reduce) { .sp-answer[data-streaming] > :last-child::after { animation: none; } }
+  /* A source the reader jumped to from its number */
+  .sp-flash { background: var(--accent-soft); }
+  /* Small icon actions under messages */
+  .sp-assist-act {
+    display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 6px;
+    color: var(--ink-4); cursor: pointer; transition: background-color 120ms, color 120ms;
+  }
+  .sp-assist-act:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink-1); }
+  .sp-assist-act:disabled { opacity: 0.4; cursor: default; }
+  .sp-assist-act[aria-pressed='true'] { color: var(--ink-1); }
+  .sp-callout { border-radius: 8px; background: var(--info-soft); padding: 10px 12px; box-shadow: inset 2px 0 0 var(--info); }
+  .sp-callout[data-kind='warning'], .sp-callout[data-kind='caution'] { background: var(--warn-soft); box-shadow: inset 2px 0 0 var(--warn); }
+  .sp-callout[data-kind='important'] { background: var(--bad-soft); box-shadow: inset 2px 0 0 var(--bad); }
+  .sp-callout[data-kind='tip'] { background: var(--ok-soft); box-shadow: inset 2px 0 0 var(--ok); }
+  .sp-callout-title { font-weight: 600; color: var(--ink-1); }
+  /* The editor: the same prose, with selected table cells and placeholders */
+  .sp-editor .ProseMirror { outline: none; min-height: 60vh; }
+  .sp-editor .ProseMirror h2 { margin-top: 22px; font-size: 16px; }
+  .sp-editor .ProseMirror h3 { margin-top: 16px; font-size: 14px; }
+  .sp-editor .ProseMirror > h2:first-child { margin-top: 0; }
+  .sp-editor .ProseMirror .selectedCell { background: var(--accent-soft); }
+  .sp-editor .ProseMirror td, .sp-editor .ProseMirror th { position: relative; min-width: 60px; }
+  .sp-editor .ProseMirror .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 3px; background: var(--accent); }
+  .sp-editor .ProseMirror em:has(+ *), .sp-editor .ProseMirror p > em:only-child { color: var(--ink-3); }
+
+  .sp-scroll {
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}

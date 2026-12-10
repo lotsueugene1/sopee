@@ -56,7 +56,13 @@ export default defineNuxtConfig({
       title: 'Sopee',
       htmlAttrs: { lang: 'en' },
       meta: [{ name: 'description', content: 'Turn workplace conversations into living business procedures.' }],
-      link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+      // The Sopee mark. The .ico and the touch icon are for browsers and phones that don't use an
+      // SVG icon (without them they show a plain letter instead).
+      link: [
+        { rel: 'icon', href: '/favicon.ico', sizes: '32x32' },
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+        { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      ],
       // Applies the saved theme before first paint, so there is no flash
       script: [{ innerHTML: THEME_BOOT_SCRIPT, tagPosition: 'head' }],
     },

@@ -76,7 +76,8 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
 
     <div v-if="blocked && meetings.length" role="status" class="mx-5 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-warn-soft px-3.5 py-2.5 text-[13px]/5 text-ink-2">
       <span class="font-medium text-ink-1">{{ blocked.title }}.</span>
-      <span class="min-w-0 flex-1">{{ blocked.body }}</span>
+      <!-- Beside the title when there's room, on its own line when there isn't (a phone) -->
+      <span class="min-w-0 flex-[1_1_18rem]">{{ blocked.body }}</span>
       <UiButton v-if="blocked.action" size="sm" :to="blocked.action.to">{{ blocked.action.label }}</UiButton>
     </div>
 

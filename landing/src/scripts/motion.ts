@@ -3,7 +3,8 @@
  *  - Lenis: smooth scrolling, driven by GSAP's clock so ScrollTrigger stays in sync.
  *  - GSAP (ScrollTrigger, SplitText, Flip): headlines rising line by line, the hero film growing
  *    to the full width of the screen and gliding into its player, the "how it works" story held
- *    in place, pieces of the app drifting in their panels, the statement filling in word by word.
+ *    in place (on a phone, each of its pictures plays as it comes into view), pieces of the app
+ *    drifting in their panels, the statement filling in word by word.
  *  - Motion: things appearing as they come into view, the nav, presses and hovers.
  * With reduced motion, none of it runs: everything is simply shown.
  */
@@ -308,7 +309,6 @@ function story() {
     const steps = $$('[data-step]', section)
     const dots = $$('[data-story-dot]', stage)
     const scenes = [0, 1, 2, 3].map((n) => $(`[data-scene="${n}"]`, stage)!)
-    const q = (sel: string, n: number) => $$(sel, scenes[n])
     let active = -1
     const setActive = (n: number) => {
       if (n === active) return
@@ -320,17 +320,8 @@ function story() {
 
     // Where each moment starts
     gsap.set(scenes.slice(1), { autoAlpha: 0, y: 30 })
-    gsap.set(q('[data-msg]', 0)[1], { autoAlpha: 0, y: 14 })
-    gsap.set(q('[data-cited]', 0), { autoAlpha: 0 })
-    gsap.set(q('[data-meter]', 1), { scaleX: 0 })
-    gsap.set(q('[data-strike-line]', 2), { scaleX: 0 })
-    gsap.set(q('[data-proposed]', 2), { autoAlpha: 0, y: 14 })
-    gsap.set(q('[data-mark]', 2), { backgroundColor: 'rgba(62, 196, 109, 0)' })
-    gsap.set(q('[data-pending]', 3), { opacity: 1 })
-    gsap.set(q('[data-signed]', 3), { opacity: 0, scale: 0.8 })
-    gsap.set(q('[data-published]', 3), { autoAlpha: 0, y: 10 })
-    const approved = q('[data-approved-count]', 3)[0]
-    if (approved) approved.textContent = '0'
+    const moments = scenes.map((scene, n) => moment(scene, n))
+    moments.forEach((m) => m.ready())
 
     const marks = [0]
     // The lit step follows the timeline's own playhead, which trails the scroll by a breath
@@ -345,37 +336,95 @@ function story() {
       tl.to(scenes[from + 1], { autoAlpha: 1, y: 0 })
     }
 
-    // 1. The conversation
-    tl.to(q('[data-msg]', 0)[1], { autoAlpha: 1, y: 0 }, 0.25)
-      .to(q('[data-cited]', 0), { autoAlpha: 1, duration: 0.35, stagger: 0.2 })
-      .to({}, { duration: 0.5 })
-    // 2. Sopee notices
-    next(0)
-    tl.to(q('[data-meter]', 1), { scaleX: 1, duration: 0.9, ease: 'power1.inOut' }, '<0.15')
-      .fromTo(q('[data-count]', 1), { textContent: 0 }, { textContent: 91, snap: { textContent: 1 }, duration: 0.9, ease: 'power1.inOut' }, '<')
-      .to({}, { duration: 0.6 })
-    // 3. The drafted change
-    next(1)
-    tl.to(q('[data-strike-line]', 2), { scaleX: 1, duration: 0.4 })
-      .to(q('[data-proposed]', 2), { autoAlpha: 1, y: 0 })
-      .to(q('[data-mark]', 2), { backgroundColor: 'rgba(62, 196, 109, 0.28)', duration: 0.45, stagger: 0.25 })
-      .to({}, { duration: 0.6 })
-    // 4. The sign-off
-    next(2)
-    q('[data-signed]', 3).forEach((signed, i) => {
-      tl.to(q('[data-pending]', 3)[i], { opacity: 0, duration: 0.2 }, i ? '+=0.15' : '+=0.05')
-        .to(signed, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.2)' }, '<')
-      if (approved) tl.to(approved, { textContent: i + 1, snap: { textContent: 1 }, duration: 0.05 }, '<')
+    // Each moment plays, holds for a little of the scroll, and gives way to the next:
+    // 1. the conversation, 2. Sopee notices, 3. the drafted change, 4. the sign-off
+    const first = [0.25, '<0.15', undefined, '+=0.05']
+    const hold = [0.5, 0.6, 0.6, 0.7]
+    moments.forEach((m, n) => {
+      if (n) next(n - 1)
+      m.play(tl, first[n])
+      tl.to({}, { duration: hold[n] })
     })
-    tl.to(q('[data-published]', 3), { autoAlpha: 1, y: 0 }, '+=0.1').to({}, { duration: 0.7 })
 
     return () => {
       section.removeAttribute('data-pinned')
       steps.forEach((s) => s.removeAttribute('data-active'))
       dots.forEach((d) => d.removeAttribute('data-active'))
-      if (approved) approved.textContent = '2'
+      moments.forEach((m) => m.rest())
     }
   })
+
+  // Everywhere else (phones, short windows) each step carries its own picture, and the picture
+  // plays its moment once, when it has come far enough into view to be watched
+  mm.add('not all and (min-width: 1024px) and (min-height: 640px)', () => {
+    const moments = $$('[data-step]', section).map((step, n) => {
+      const words = step.firstElementChild
+      const picture = $('[data-step-picture]', step)
+      if (words) gsap.from(words, { opacity: 0, y: 16, duration: 0.6, ease: 'power2.out', scrollTrigger: { trigger: step, start: 'top 88%', once: true } })
+      if (!picture) return null
+      gsap.from(picture, { opacity: 0, y: 28, scale: 0.975, duration: 0.9, ease: 'power3.out', scrollTrigger: { trigger: picture, start: 'top 90%', once: true } })
+      const m = moment(picture, n)
+      m.ready()
+      m.play(gsap.timeline({ defaults: { ease: 'power2.out', duration: 0.6 }, scrollTrigger: { trigger: picture, start: 'center 78%', once: true } }), 0.15)
+      return m
+    })
+    return () => moments.forEach((m) => m?.rest())
+  })
+}
+
+/** One moment of the story, in one picture of it: where its pieces start, and how they then play. */
+function moment(root: Element, n: number) {
+  const q = (sel: string) => $$(sel, root)
+  const approved = q('[data-approved-count]')[0]
+  return {
+    /** Before it plays */
+    ready() {
+      if (n === 0) {
+        gsap.set(q('[data-msg]').slice(1), { autoAlpha: 0, y: 14 })
+        gsap.set(q('[data-cited]'), { autoAlpha: 0 })
+      } else if (n === 1) {
+        gsap.set(q('[data-meter]'), { scaleX: 0 })
+      } else if (n === 2) {
+        gsap.set(q('[data-strike-line]'), { scaleX: 0 })
+        gsap.set(q('[data-proposed]'), { autoAlpha: 0, y: 14 })
+        gsap.set(q('[data-mark]'), { backgroundColor: 'rgba(62, 196, 109, 0)' })
+      } else {
+        gsap.set(q('[data-pending]'), { opacity: 1 })
+        gsap.set(q('[data-signed]'), { opacity: 0, scale: 0.8 })
+        gsap.set(q('[data-published]'), { autoAlpha: 0, y: 10 })
+        if (approved) approved.textContent = '0'
+      }
+    },
+    /** Its pieces, added to a timeline. `at` is where the first of them goes. */
+    play(tl: gsap.core.Timeline, at?: gsap.Position) {
+      if (n === 0) {
+        // The reply arrives, then both messages are marked as the evidence
+        tl.to(q('[data-msg]').slice(1), { autoAlpha: 1, y: 0 }, at)
+          .to(q('[data-cited]'), { autoAlpha: 1, duration: 0.35, stagger: 0.2 })
+      } else if (n === 1) {
+        // How sure Sopee is: the meter fills as the number counts up
+        tl.to(q('[data-meter]'), { scaleX: 1, duration: 0.9, ease: 'power1.inOut' }, at)
+          .fromTo(q('[data-count]'), { textContent: 0 }, { textContent: 91, snap: { textContent: 1 }, duration: 0.9, ease: 'power1.inOut' }, '<')
+      } else if (n === 2) {
+        // The old wording is struck, the new one appears, and what changed is marked
+        tl.to(q('[data-strike-line]'), { scaleX: 1, duration: 0.4 }, at)
+          .to(q('[data-proposed]'), { autoAlpha: 1, y: 0 })
+          .to(q('[data-mark]'), { backgroundColor: 'rgba(62, 196, 109, 0.28)', duration: 0.45, stagger: 0.25 })
+      } else {
+        // Each approver signs in turn, then it is published
+        q('[data-signed]').forEach((signed, i) => {
+          tl.to(q('[data-pending]')[i]!, { opacity: 0, duration: 0.2 }, i ? '+=0.15' : at)
+            .to(signed, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.2)' }, '<')
+          if (approved) tl.to(approved, { textContent: i + 1, snap: { textContent: 1 }, duration: 0.05 }, '<')
+        })
+        tl.to(q('[data-published]'), { autoAlpha: 1, y: 0 }, '+=0.1')
+      }
+    },
+    /** As it was drawn */
+    rest() {
+      if (approved) approved.textContent = '2'
+    },
+  }
 }
 
 // ── pieces of the app drift a little inside their panels ──────────────────────────────────

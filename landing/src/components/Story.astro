@@ -2,7 +2,8 @@
 /*
  * How it works: one decision's journey. On wide screens the section stays in place while you
  * scroll: the steps on the left light up in turn and the panel on the right becomes each moment.
- * On phones, and with motion turned off, every step simply carries its own picture.
+ * On phones every step carries its own picture, which plays its moment as it comes into view.
+ * With motion turned off, the pictures are simply shown.
  */
 import StoryScene from './StoryScene.astro'
 
@@ -30,7 +31,7 @@ const steps = [
                   <p class="mt-1.5 max-w-[420px] text-[15px]/[1.6] text-ink-3">{s.body}</p>
                 </div>
               </div>
-              <div class="story-inline mt-6 grid place-items-center rounded-[24px] bg-panel p-5 sm:p-8">
+              <div data-step-picture class="story-inline mt-6 grid place-items-center rounded-[24px] bg-panel p-5 sm:p-8">
                 <StoryScene id={i as 0 | 1 | 2 | 3} />
               </div>
             </li>

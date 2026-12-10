@@ -1,1 +1,130 @@
-# sopee
+<h1 align="center">Sopee</h1>
+
+<p align="center"><strong>Decided in chat. Written into the SOP.</strong></p>
+
+<p align="center">
+  <img alt="A change request in Sopee: the Slack conversation where a refund decision was made, beside the current and proposed wording of the refund policy" src="docs/images/review.png" width="900">
+</p>
+
+Teams change how they work in conversation: a Slack thread, a Teams channel, the last ten minutes of a call. The written procedure rarely hears about it. A few weeks later the SOP still says 30 days, everyone works to 14, and the first person to notice is a new hire, a customer or an auditor.
+
+That gap is **operational drift**: the growing distance between how an organization says it works and how it actually works as decisions accumulate. The problem is not a lack of meeting notes. It is that decisions stay buried in conversation while procedures, policies, departments and day-to-day execution fall out of step.
+
+Sopee is an AI-powered operational intelligence and change management platform built to close that gap. It turns workplace conversations into structured, evidence-backed decisions, finds the controlled documents those decisions affect, proposes precise revisions and routes them through human approval. Meeting recording, transcription and knowledge search support that lifecycle, but they are not the product's center.
+
+A traditional meeting assistant tells people what happened. Sopee goes further: it works out what changed because of what happened, what that change affects and what must be resolved before the organization can rely on it. The result is a continuous feedback loop between conversations, decisions, documentation, human oversight and operational execution.
+
+For operations leaders, policy owners, compliance teams and distributed organizations, that means less manual work tracing a decision back to its source, finding every affected procedure, coordinating approval and explaining why a rule changed. Sopee's long-term purpose is to become the governed operational memory between what an organization decides and what it actually does.
+
+Sopee is an entry in the [Amplify your Ideas competition](https://builder.aws.com/build/hackathons/f6996585-e410-3e91-911c-cffaf779e7ae/amplify-your-ideas-competition) on AWS Builder Center, in the Workplace Efficiency category. It runs on AWS Amplify and was built with the AWS Amplify skill from the AWS Agent Toolkit.
+
+## Try it
+
+The live demo needs no sign-up. You land in VECINTI, a made-up company, as the person who looks after its procedures. There are changes waiting for approval, decisions that have not reached a document yet, and a library to read through. Nothing is locked, so open a change request, read the evidence and decide.
+
+## How it works
+
+1. **A conversation becomes evidence.** In the current build, messages from selected Slack channels and transcripts from recorded meetings enter the same conversation model. Sopee keeps the source, speaker, time and exact messages instead of reducing the conversation to an untraceable summary.
+2. **Sopee separates talk from change.** Claude on Amazon Bedrock distinguishes ordinary conversation from a suggestion, a concrete proposal and a settled business decision. For each finding it captures what changed, the rationale, the person who settled it, the affected teams, its scope, its effective date and the messages that support it. A conversation with no operational change produces no decision.
+3. **Deterministic rules check authority.** The model identifies the speaker and subject, but application logic decides whether that person was authorized to make that kind of decision for those teams. Unauthorized or unclear decisions stop for confirmation by an eligible person.
+4. **Impact analysis finds operational drift.** Hybrid search retrieves relevant sections across the document library by meaning and exact wording. Bedrock then judges which sections would become wrong, incomplete or contradictory once the decision takes effect, including repeated rules across several documents.
+5. **Sopee drafts the smallest useful change.** Each affected section is revised independently. The current and proposed wording sit side by side, with the original conversation, rationale and impact reasoning attached for review.
+6. **People govern the outcome.** Server-side approval rules select the right reviewers in the right order. Approved changes publish as dated document versions. A multi-document change waits until every document is approved, then publishes together so one department cannot move ahead while another still follows the old rule.
+7. **The change becomes accountable.** Sopee preserves signatures, revision history, effective dates, audit events, review schedules and version-specific read acknowledgments. Updating the text is one step in the change, not the end of it.
+
+The screenshot at the top shows step 5 for an example from the demo: a refund window going from 30 days to 14.
+
+## What's in it
+
+- **Decision intelligence**: detects operational changes in conversations and records the source, evidence, rationale, scope, decision-maker, effective date, affected teams and confidence. Suggestions and proposals remain distinct from settled decisions.
+- **Decision authority**: configurable rules determine who may decide policy, process, contact or wording changes for particular teams. The check is deterministic and can be re-run when authority rules change.
+- **Cross-document impact analysis**: searches the library at section level, identifies potentially affected procedures and explains why each section needs attention. One decision can become a governed change request spanning several documents.
+- **Change requests**: current and proposed wording, evidence, rationale, effective date, approval chain and status in one review surface. Stale-text checks prevent a draft from publishing over content that changed underneath it.
+- **Document library**: native SOPs, policies, checklists and work instructions with permanent document numbers, departments, owners, review dates, archives, controlled PDF and Word exports, version history and read acknowledgments. Existing Word, PDF, Markdown and text documents can be imported into a draft and reviewed before publication.
+- **Grounded assistant**: answers questions from the organization's current documents, cites the exact sections it used and keeps drafts or future-effective versions separate from what is in force today. It can prepare change proposals, but it cannot edit or approve a document by itself.
+- **Meetings**: an opt-in notetaker joins Google Meet, Zoom and Teams calls, visibly announces recording, accepts a stop request from anyone in the meeting chat and transcribes by speaker. The transcript enters the decision pipeline, while provider media and retained transcript text follow explicit deletion rules.
+- **Approval governance**: ordered approval stages can route by affected team, document, change type, source, keywords or confidence. Self-approval, delegation, requests for changes, rejection and signatures are enforced outside the model.
+- **Audit and analytics**: traceable events for decisions, revisions, approvals and publication, with filtered CSV audit export and analytics for approval cycle time.
+- **Workspace security**: multi-tenant organizations, role-based membership and Postgres row-level security keep each workspace's records isolated. OAuth credentials, background jobs and webhook records are server-only.
+
+### Current integration boundary
+
+Slack ingestion and the meeting notetaker are wired into the decision pipeline today. The application also includes OAuth connection flows and management screens for Microsoft Teams, Google Docs, Notion, Confluence, SharePoint and Google Calendar. Continuous Teams ingestion, external document import and write-back, calendar-driven meeting automation, meeting summaries and action items, recap delivery and outbound change notifications are not yet complete, so this README does not present them as working features.
+
+The current impact analysis detects drift caused by a specific decision. A general-purpose scan for unrelated contradictions across the entire library is a future extension. Background decision jobs are durable and retryable, but are currently run while the app is open or when an admin asks it to check now; the scheduler entry point is prepared for a future always-on worker.
+
+## Built on AWS Amplify
+
+Sopee runs on AWS Amplify Gen 3. One short file, [amplify.jsonc](amplify.jsonc), describes the app, and one command deploys it. Amplify is the application foundation, not just the place where the frontend is hosted:
+
+- **Hosting and server routes** run the Nuxt application, webhooks, assistant stream, document exports and governed write operations together.
+- **Managed Postgres** stores the operational record: conversations, evidence, decisions, documents, sections, versions, revisions, approval signatures, acknowledgments, audit events and background jobs. Database constraints, transactions and row-level security protect state even when several people act at once.
+- **Sign-in** uses Amplify's built-in email and password authentication. A member's requests run with their own session, so row-level security applies, and privileged server logic runs only after a membership and role check. Anything that does not come from a member is verified another way: webhooks by signature, integration callbacks by signed state, scheduled runs by a secret. The one deliberate exception is the public demo, which lets anyone into the shared demo workspace as its owner while it is switched on.
+- **Amazon Bedrock** provides two different forms of intelligence without application API keys. Claude interprets conversations, assesses impact and drafts text. Cohere Embed v4 creates 1,024-dimensional vectors for semantic retrieval.
+
+### Retrieval and structured intelligence
+
+Documents are split into overlapping passages that preserve their document and section context. Sopee combines vector similarity in `pgvector` with Postgres full-text search, then fuses both rankings with Reciprocal Rank Fusion. That lets a question such as "What is the refund window?" find a section that only says "within 30 days", while exact names, document numbers and policy terms still rank well.
+
+Before retrieval, the index catches up on demand and uses source checksums to find passages that need re-embedding. Replacement succeeds only if the section did not change during the embedding call, while the full-text half of retrieval always reads the current section text. The assistant and impact analysis search as the signed-in member, so retrieval cannot bypass document visibility rules.
+
+Bedrock responses are not accepted as free-form instructions. Decision detection, impact analysis and drafting use structured tool outputs with bounded fields, then validate them with Zod before anything is stored. Each finding is linked back to real message IDs. Low-confidence findings are ignored, and malformed output is rejected.
+
+### Where AI stops
+
+Probabilistic reasoning handles tasks that require interpretation: deciding whether language is a suggestion, proposal or decision, finding semantically related sections, explaining impact and drafting revised wording.
+
+Deterministic application and database logic controls authority, permissions, approval routing, self-approval, state transitions, stale-draft detection, atomic multi-document publication, retention, audit history and tenant isolation. The model cannot grant itself access, select its own approvers, approve a change or publish directly. This separation lets Sopee use AI for judgment without handing organizational governance to a model.
+
+### Reliable background work and privacy
+
+Signed Slack and meeting webhooks are verified, deduplicated and reduced to the data Sopee needs. Selected Slack channels are the only ones retained. Decision detection is queued after message bursts, claimed atomically, retried with backoff and recorded without logging conversation content in errors. Meeting recording requires a consent confirmation, announces itself visibly and in chat, honors "stop recording", deletes the provider's media after transcript import and supports workspace transcript retention.
+
+It was built with an AI coding agent guided by the AWS Amplify skill from the AWS Agent Toolkit, from the first scaffold through the database, sign-in and deployment. [docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) shows the skill installed and how it was used.
+
+Hosting, the database and sign-in run on Amplify's free plan. The two parts that cost money as they are used are Bedrock inference and the outside meeting recording service. Sopee records token usage by workspace and purpose, without storing prompt or response content in the usage log, so cost remains visible.
+
+## Run it yourself
+
+You need Node 24, Docker and the AWS CLI, which includes the `amplifygen3` commands.
+
+```sh
+git clone https://github.com/lotsueugene1/sopee.git
+cd sopee
+npm install
+aws amplifygen3 local run      # the database, sign-in and the app, at http://localhost:3000
+```
+
+Then, in a second terminal, fill in the demo company:
+
+```sh
+node scripts/seed-demo.ts      # add --reset to start it over
+```
+
+Open http://localhost:3000 and you are in. Decision detection, impact analysis, drafting and the assistant all call models on Amazon Bedrock, so they need AWS credentials that can use them. Each external integration needs its own app keys, and the Integrations page tells you which ones are missing.
+
+The landing page lives in its own folder:
+
+```sh
+cd landing
+npm install
+npm run dev                    # http://localhost:4321
+```
+
+To check your changes and put them online:
+
+```sh
+npm test                       # unit tests
+npm run typecheck
+aws amplifygen3 deploy         # a preview environment; add -e production for the real one
+```
+
+## Credits
+
+The mountain photograph on the landing page is by Alessio Soggetti on [Unsplash](https://unsplash.com/photos/PdGBci-4jR8), free to use under the Unsplash License.
+
+Slack, Microsoft Teams, Zoom, Google Meet, Google Docs, Notion, Confluence and SharePoint are names of their owners' products. Sopee is not affiliated with or endorsed by any of them.
+
+## License
+
+Sopee is licensed under the [GNU Affero General Public License v3.0](LICENSE). Copyright © 2026 Eugene Lotsu.

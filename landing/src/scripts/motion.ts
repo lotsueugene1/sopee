@@ -3,8 +3,9 @@
  *  - Lenis: smooth scrolling, driven by GSAP's clock so ScrollTrigger stays in sync.
  *  - GSAP (ScrollTrigger, SplitText, Flip): headlines rising line by line, the hero film growing
  *    to the full width of the screen and gliding into its player, the "how it works" story held
- *    in place (on a phone, each of its pictures plays as it comes into view), pieces of the app
- *    drifting in their panels, the statement filling in word by word.
+ *    in place (on a phone, each of its pictures plays as it comes into view), light running down
+ *    the lines from each source into Sopee, pieces of the app drifting in their panels, the
+ *    statement filling in word by word.
  *  - Motion: things appearing as they come into view, the nav, presses and hovers.
  * With reduced motion, none of it runs: everything is simply shown.
  */
@@ -56,6 +57,8 @@ if (reduced) {
   // Fonts change line breaks: measure again once they're in
   document.fonts?.ready.then(() => ScrollTrigger.refresh())
 }
+// These two also do work that isn't movement: the lines into Sopee are drawn, the film opens
+feed()
 reel()
 
 // ── smooth scroll ─────────────────────────────────────────────────────────────────────────────
@@ -427,6 +430,103 @@ function moment(root: Element, n: number) {
   }
 }
 
+// ── sources: a line from each runs down into Sopee and one runs on into the SOP; light
+//    travels down them in turn ────────────────────────────────────────────────────────────
+function feed() {
+  const root = $('[data-feed]')
+  const hub = root && $('[data-feed-hub]', root)
+  const sop = root && $('[data-feed-out]', root)
+  if (!root || !hub || !sop) return
+  const tiles = $$('[data-feed-tile]', root)
+  const wires = $$<SVGPathElement>('[data-wire]', root)
+  const lights = $$<SVGPathElement>('[data-light]', root)
+  const pulses = $$<SVGLinearGradientElement>('[data-pulse]', root)
+  const wireOut = $<SVGPathElement>('[data-wire-out]', root)
+  const lightsOut = $$<SVGPathElement>('[data-light-out]', root)
+  const pulseOut = $<SVGLinearGradientElement>('[data-pulse-out]', root)
+  const written = $<SVGPathElement>('[data-feed-written]', root)
+  let flow: gsap.core.Timeline | null = null
+  // The light runs once the lines are drawn, and only while the picture is on screen
+  let drawn = false
+  let watching = false
+  const sync = () => (drawn && watching ? flow?.play() : flow?.pause())
+
+  // Where something sits in the picture, from the layout itself: a piece that is still
+  // sliding into view is measured where it will rest
+  const place = (el: HTMLElement) => {
+    let x = 0
+    let y = 0
+    for (let n: HTMLElement | null = el; n && n !== root; n = n.offsetParent as HTMLElement | null) {
+      x += n.offsetLeft
+      y += n.offsetTop
+    }
+    return { x, y }
+  }
+  const px = (n: number) => Math.round(n * 10) / 10
+
+  // Each line leaves from under its tile, bends in, and arrives beside the others at Sopee
+  const draw = () => {
+    const sopee = place(hub)
+    const middle = sopee.x + hub.offsetWidth / 2
+    const apart = hub.offsetWidth / 12
+    let top = 0
+    tiles.forEach((tile, i) => {
+      const at = place(tile)
+      const x = px(at.x + tile.offsetWidth / 2)
+      const end = px(middle + (i - (tiles.length - 1) / 2) * apart)
+      top = at.y + tile.offsetHeight
+      const fall = sopee.y - top
+      const d = `M${x} ${px(top - 10)}V${px(top + fall * 0.14)}C${x} ${px(top + fall * 0.56)} ${end} ${px(top + fall * 0.5)} ${end} ${px(top + fall * 0.92)}V${px(sopee.y + 10)}`
+      wires[i]?.setAttribute('d', d)
+      lights[i]?.setAttribute('d', d)
+    })
+    // And one line straight on, from under Sopee into the SOP
+    const leave = sopee.y + hub.offsetHeight
+    const arrive = place(sop).y
+    const out = `M${px(middle)} ${px(leave - 10)}V${px(arrive + 10)}`
+    wireOut?.setAttribute('d', out)
+    for (const light of lightsOut) light.setAttribute('d', out)
+    if (reduced) return
+    // The sources speak in turn, never two neighbours in a row. Rebuilt when the picture
+    // changes size, picking up where it was.
+    const tail = (sopee.y - top) * 0.4
+    const played = flow?.time() ?? 0
+    flow?.kill()
+    const next = gsap.timeline({ repeat: -1, repeatDelay: 0.4, paused: true })
+    pulses.forEach((_, i) => {
+      const pulse = pulses[(i * 3) % pulses.length]!
+      next.fromTo(pulse, { attr: { y1: top, y2: top - tail } }, { attr: { y1: sopee.y + tail, y2: sopee.y }, duration: 1.5, ease: 'power1.inOut' }, i * 0.7)
+    })
+    // Only once the last of them has arrived does Sopee pass it on: one longer, fuller run of
+    // light into the SOP, a line written on the page, a moment to see it, and the round starts again
+    if (pulseOut && written) {
+      const tailOut = (arrive - leave) * 0.75
+      next.fromTo(pulseOut, { attr: { y1: leave, y2: leave - tailOut } }, { attr: { y1: arrive + tailOut, y2: arrive }, duration: 1.3, ease: 'power1.inOut' }, '>0.15')
+        .fromTo(written, { strokeDashoffset: 1, opacity: 1 }, { strokeDashoffset: 0, duration: 0.4, ease: 'power2.out' }, '<0.8')
+        .to(written, { opacity: 0, duration: 0.4 }, '>1.1')
+    }
+    next.time(played)
+    flow = next
+    sync()
+  }
+  draw()
+  new ResizeObserver(draw).observe(root)
+  if (reduced) return
+
+  // The lines draw themselves down, into Sopee and on into the SOP, as the picture arrives
+  gsap.from(wires, {
+    strokeDashoffset: 1, duration: 1.2, ease: 'power2.inOut', stagger: 0.07,
+    scrollTrigger: { trigger: root, start: 'top 80%', once: true },
+    onComplete: () => { drawn = true; sync() },
+  })
+  ScrollTrigger.create({
+    trigger: root,
+    start: 'top bottom',
+    end: 'bottom top',
+    onToggle: (self) => { watching = self.isActive; sync() },
+  })
+}
+
 // ── pieces of the app drift a little inside their panels ──────────────────────────────────
 function parallax() {
   for (const el of $$('[data-parallax]')) {
@@ -461,7 +561,7 @@ function touches() {
   if (!finePointer) return
   // A source tile lifts a little under the pointer
   hover('[data-tile]', (el) => {
-    const icon = el.firstElementChild
+    const icon = $('[data-feed-tile]', el)
     if (!icon) return
     animate(icon, { y: -5 }, { type: 'spring', stiffness: 320, damping: 20 })
     return () => animate(icon, { y: 0 }, { type: 'spring', stiffness: 320, damping: 22 })

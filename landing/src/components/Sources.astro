@@ -1,12 +1,22 @@
 ---
-/* Where Sopee listens: the conversation tools it reads, in one even row */
+/*
+ * Where Sopee listens, and where it writes: the conversation tools it reads stand in a row with
+ * a line from each running down into Sopee, and one line runs on from Sopee into the SOP. A short
+ * run of light travels down each line in turn, and now and then one carries on into the SOP,
+ * where a line gets written. The script draws the lines from where the tiles really are, so the
+ * same picture serves a phone and a wide screen.
+ */
+import Wordmark from './Wordmark.astro'
+
 const tiles = [
   { name: 'Slack', logo: '/logos/slack.svg', note: 'Channels you switch on' },
-  { name: 'Microsoft Teams', logo: '/logos/teams.svg', note: 'Channels and chats' },
-  { name: 'Google Meet', logo: '/logos/google-meet.svg', note: 'Notetaker joins the call' },
+  { name: 'Microsoft Teams', short: 'Teams', logo: '/logos/teams.svg', note: 'Channels and chats' },
+  { name: 'Google Meet', short: 'Meet', logo: '/logos/google-meet.svg', note: 'Notetaker joins the call' },
   { name: 'Zoom', logo: null, note: 'Notetaker joins the call', icon: 'video' },
   { name: 'Transcripts', logo: null, note: 'Upload any meeting notes', icon: 'doc' },
 ]
+const tile = 'grid size-[50px] place-items-center rounded-[15px] bg-white shadow-[0_0_0_1px_rgb(20_20_20/0.06),0_18px_36px_-16px_rgb(30_34_60/0.35)] sm:size-16 sm:rounded-[19px] lg:size-[76px] lg:rounded-[22px]'
+const mark = 'size-[27px] sm:size-[34px] lg:size-10'
 ---
 
 <section class="relative pt-16 pb-24 sm:pt-20 sm:pb-32" aria-labelledby="sources-title">
@@ -16,20 +26,70 @@ const tiles = [
       <span class="block text-ink-4">Sopee hears all of it.</span>
     </h2>
 
-    <ul data-stagger class="mx-auto mt-14 grid max-w-[920px] grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-5">
-      {tiles.map((t) => (
-        <li data-reveal data-tile class="flex flex-col items-center text-center">
-          <span class="grid size-[76px] place-items-center rounded-[22px] bg-white shadow-[0_0_0_1px_rgb(20_20_20/0.06),0_18px_36px_-16px_rgb(30_34_60/0.35)]">
-            {t.logo ? <img src={t.logo} alt="" width="40" height="40" class="size-10" /> : t.icon === 'video' ? (
-              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="#3361ff" /><path d="m16.5 10.2 4-2.4c.4-.2.9.1.9.5v7.4c0 .4-.5.7-.9.5l-4-2.4v-3.6Z" fill="#3361ff" opacity=".55" /></svg>
-            ) : (
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2.8h8.2L19 7.6V20a1.2 1.2 0 0 1-1.2 1.2H6A1.2 1.2 0 0 1 4.8 20V4A1.2 1.2 0 0 1 6 2.8Z" fill="#eaf0ff" stroke="#3361ff" stroke-width="1.4" /><path d="M8.2 11.5h7.6M8.2 14.5h7.6M8.2 17.5h4.6" stroke="#3361ff" stroke-width="1.4" stroke-linecap="round" /></svg>
-            )}
-          </span>
-          <span class="mt-3.5 text-[14.5px] font-medium tracking-[-0.01em] text-ink-1">{t.name}</span>
-          <span class="mt-0.5 text-[12.5px] text-ink-4">{t.note}</span>
-        </li>
-      ))}
-    </ul>
+    <div data-feed class="relative mx-auto mt-10 max-w-[920px] max-sm:max-w-[340px] sm:mt-14">
+      <!-- The lines into Sopee, each with its own run of light (parked off the picture until the script moves it) -->
+      <svg data-feed-wires class="pointer-events-none absolute inset-0 size-full overflow-visible" fill="none" aria-hidden="true">
+        <defs>
+          {tiles.map((_, i) => (
+            <linearGradient data-pulse id={`feed-pulse-${i}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-60" y2="-110">
+              <stop offset="0" stop-color="#3361ff" stop-opacity="0" />
+              <stop offset="0.05" stop-color="#3361ff" />
+              <stop offset="0.4" stop-color="#7f9bff" />
+              <stop offset="1" stop-color="#7f9bff" stop-opacity="0" />
+            </linearGradient>
+          ))}
+          <!-- The way out carries the result, so its light is fuller: solid for most of its length -->
+          <linearGradient data-pulse-out id="feed-pulse-out" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-60" y2="-110">
+            <stop offset="0" stop-color="#3361ff" stop-opacity="0" />
+            <stop offset="0.04" stop-color="#3361ff" />
+            <stop offset="0.7" stop-color="#3361ff" />
+            <stop offset="1" stop-color="#3361ff" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        {tiles.map(() => <path data-wire pathLength="1" stroke-dasharray="1" stroke="rgb(20 20 20 / 0.13)" stroke-width="1.25" stroke-linecap="round" />)}
+        <path data-wire data-wire-out pathLength="1" stroke-dasharray="1" stroke="rgb(20 20 20 / 0.22)" stroke-width="2" stroke-linecap="round" />
+        {tiles.map((_, i) => <path data-light stroke={`url(#feed-pulse-${i})`} stroke-width="2" stroke-linecap="round" />)}
+        <!-- A soft wide stroke under a firm one: the same light, with a glow -->
+        <path data-light-out stroke="url(#feed-pulse-out)" stroke-width="10" stroke-opacity="0.2" stroke-linecap="round" />
+        <path data-light-out stroke="url(#feed-pulse-out)" stroke-width="3.5" stroke-linecap="round" />
+      </svg>
+
+      <ul data-stagger class="relative grid grid-cols-5">
+        {tiles.map((t) => (
+          <li data-reveal data-tile class="flex min-w-0 flex-col items-center text-center">
+            <!-- A phone has room for the short name only; the full name and the note stay for screen readers -->
+            <span class="text-[11.5px]/4 font-medium tracking-[-0.01em] whitespace-nowrap text-ink-3 sm:text-[13.5px]/5 sm:text-ink-1 lg:text-[14.5px]">
+              {t.short ? <><span class="max-sm:sr-only">{t.name}</span><span class="sm:hidden" aria-hidden="true">{t.short}</span></> : t.name}
+            </span>
+            <span class="text-[12.5px]/[18px] whitespace-nowrap text-ink-4 max-lg:sr-only lg:mt-0.5">{t.note}</span>
+            <span data-feed-tile class:list={[tile, 'mt-[7px] sm:mt-3 lg:mt-3.5']}>
+              {t.logo ? <img src={t.logo} alt="" width="40" height="40" class={mark} /> : t.icon === 'video' ? (
+                <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="#3361ff" /><path d="m16.5 10.2 4-2.4c.4-.2.9.1.9.5v7.4c0 .4-.5.7-.9.5l-4-2.4v-3.6Z" fill="#3361ff" opacity=".55" /></svg>
+              ) : (
+                <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2.8h8.2L19 7.6V20a1.2 1.2 0 0 1-1.2 1.2H6A1.2 1.2 0 0 1 4.8 20V4A1.2 1.2 0 0 1 6 2.8Z" fill="#eaf0ff" stroke="#3361ff" stroke-width="1.4" /><path d="M8.2 11.5h7.6M8.2 14.5h7.6M8.2 17.5h4.6" stroke="#3361ff" stroke-width="1.4" stroke-linecap="round" /></svg>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <!-- Where the lines arrive. The space above it is the room they have to bend in. -->
+      <span data-reveal data-feed-hub class="relative mx-auto mt-[118px] grid h-[52px] w-[118px] place-items-center rounded-[17px] bg-white shadow-[0_0_0_1px_rgb(20_20_20/0.06),0_18px_36px_-16px_rgb(30_34_60/0.35)] sm:mt-[136px] lg:mt-[156px] lg:h-16 lg:w-[148px] lg:rounded-[20px]" aria-hidden="true">
+        <Wordmark size={21} class="lg:text-[26px]!" />
+      </span>
+
+      <!-- Where it all ends up: the SOP. When light reaches it, the middle line of the page is written. -->
+      <p data-reveal class="relative mx-auto mt-[84px] flex w-max flex-col items-center text-center sm:mt-[96px] lg:mt-[112px]">
+        <span data-feed-out class={tile}>
+          <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M6 2.8h8.2L19 7.6V20a1.2 1.2 0 0 1-1.2 1.2H6A1.2 1.2 0 0 1 4.8 20V4A1.2 1.2 0 0 1 6 2.8Z" fill="#fff" stroke="#141414" stroke-width="1.4" stroke-linejoin="round" />
+            <path d="M8.2 11.5h7.6M8.2 14.5h7.6M8.2 17.5h4.6" stroke="#141414" stroke-opacity=".3" stroke-width="1.4" stroke-linecap="round" />
+            <path data-feed-written d="M8.2 14.5h7.6" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" stroke="#3361ff" stroke-width="1.6" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="mt-[7px] text-[11.5px]/4 font-medium tracking-[-0.01em] whitespace-nowrap text-ink-3 sm:mt-3 sm:text-[13.5px]/5 sm:text-ink-1 lg:text-[14.5px]">The SOP</span>
+        <span class="text-[11.5px]/4 whitespace-nowrap text-ink-4 sm:text-[12.5px]/[18px] lg:mt-0.5">Updated and signed off</span>
+      </p>
+    </div>
   </div>
 </section>

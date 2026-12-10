@@ -1,0 +1,32 @@
+name: Demo check
+
+# Once a day, checks that the landing page answers and that the live demo still opens.
+# Opening the demo reads the database, which also keeps the free-plan backend from
+# pausing after seven idle days. A failed run means the demo is down.
+
+on:
+  schedule:
+    - cron: '17 14 * * *' # every day at 14:17 UTC
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  LANDING_URL: https://preview-zcnd--sopee-landing.amplify.app
+  APP_URL: https://preview-jkrz--sopee.amplify.app
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The landing page answers
+        run: curl -fsS -o /dev/null --retry 3 --retry-delay 10 "$LANDING_URL/"
+
+      - name: The demo opens
+        run: |
+          # The answer holds the demo sign-in, so it is thrown away and only the status is kept
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --retry-delay 10 \
+            -X POST -H 'content-type: application/json' -d '{}' "$APP_URL/api/demo/enter")
+          echo "The demo entrance answered $code"
+          test "$code" = "200"

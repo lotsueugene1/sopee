@@ -1,5 +1,6 @@
-import { authorityRulesFrom, checkAuthority, type AuthorityRule, type AuthorityVerdict, type DecisionMaker, type MemberRole } from '#shared/authority'
+import { authorityRulesFrom, canConfirm, checkAuthority, type AuthorityRule, type AuthorityVerdict, type DecisionMaker, type MemberRole } from '#shared/authority'
 import type { ChangeType } from '#shared/workflow'
+import { needsConfirmation, type AuthorityStatus, type DecisionKind } from '#shared/decisions'
 
 /*
  * What Sopee knows about a workspace when it reads conversations: its members (to credit
@@ -86,11 +87,33 @@ export async function recheckOpenDecisions(orgId: string): Promise<{ rechecked: 
   for (const d of open ?? []) {
     const maker = makerFor(dir, { userId: d.decided_by_user_id, name: d.decided_by_name, title: d.decided_by_title })
     const v = checkAuthority(dir.rules, maker, { teams: d.impacted_teams ?? [], changeType: (d.change_type ?? null) as ChangeType | null })
+    // Whoever can confirm it now hears about it, once each
+    await notifyConfirmers(dir, { id: d.id, kind: d.kind as DecisionKind, authority: v.status, confirmedAt: null, status: 'detected', teams: d.impacted_teams ?? [], changeType: d.change_type })
     if (v.status === d.authority && v.reason === d.authority_reason) continue
     const { error } = await db.from('decision').update({ authority: v.status, authority_reason: v.reason.slice(0, 500) }).eq('id', d.id)
     if (!error) changed++
   }
   return { rechecked: open?.length ?? 0, changed }
+}
+
+/**
+ * Tells the people the authority rules let confirm a decision that it needs confirming: owners,
+ * admins and those the rules allow (canConfirm). The database leaves out the person who made it, as
+ * it leaves out whoever causes any notification, and tells each once per decision; nothing happens
+ * for one that doesn't need it.
+ */
+export async function notifyConfirmers(dir: Directory, d: {
+  id: string; kind: DecisionKind; authority: AuthorityStatus; confirmedAt: string | null; status: string
+  teams: string[]; changeType: string | null
+}) {
+  if (!needsConfirmation(d)) return
+  const scope = { teams: d.teams, changeType: (d.changeType ?? null) as ChangeType | null }
+  const people = dir.members
+    .filter((m) => canConfirm(dir.rules, makerFor(dir, { userId: m.userId, name: m.name }), scope))
+    .map((m) => m.userId)
+  if (!people.length) return
+  const { error } = await admin().rpc('notify_decision_review', { p_decision: d.id, p_people: people })
+  if (error) console.warn('[notifications] decision review not recorded', error.code, error.message)
 }
 
 /** Inserts a decision with the next free DEC number, retrying if two inserts race for the same one. */

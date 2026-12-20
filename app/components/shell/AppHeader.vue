@@ -3,6 +3,7 @@ import { PhList, PhMagnifyingGlass } from '@phosphor-icons/vue'
 
 const emit = defineEmits<{ menu: [] }>()
 const palette = useCommandPalette()
+const { orgId } = useSopee()
 
 const iconButton = 'flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[8px] text-ink-3 transition-colors hover:bg-surface-hover hover:text-ink-2'
 </script>
@@ -32,5 +33,6 @@ const iconButton = 'flex size-8 shrink-0 cursor-pointer items-center justify-cen
     <button type="button" class="md:hidden" :class="iconButton" aria-label="Search" aria-haspopup="dialog" @click="palette.show()">
       <PhMagnifyingGlass :size="17" weight="bold" aria-hidden="true" />
     </button>
+    <ShellNotifications v-if="orgId" />
   </header>
 </template>

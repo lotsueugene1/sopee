@@ -6,7 +6,8 @@ import { syncIndex } from '../retrieval'
  * (while someone has Sopee open, after a publish, or when an admin presses "Check now"); later, a
  * scheduler calling POST /api/jobs/run with CRON_SECRET. Jobs are claimed atomically (claim_jobs),
  * retried with backoff, and given up after a few attempts. Errors are kept as short codes, never
- * content.
+ * content. Each run also tells owners of reviews coming due and reminds people of what still waits
+ * on them.
  */
 
 type Handler = (job: { id: number; org_id: string | null; payload: any }, signal: AbortSignal) => Promise<unknown>
@@ -36,12 +37,26 @@ const MAX_ATTEMPTS = 5
 /** Don't start another job when less than this is left of the budget */
 const MIN_LEFT_MS = 15_000
 
-export interface RunResult { done: number; failed: number; retrying: number; remaining: number; ms: number }
+/** `reminded`: how many things people were reminded of */
+export interface RunResult { done: number; failed: number; retrying: number; remaining: number; reminded: number; ms: number }
 
 export async function runJobs(opts: { orgId?: string; budgetMs: number }): Promise<RunResult> {
   const db = admin()
   const started = Date.now()
-  const out: RunResult = { done: 0, failed: 0, retrying: 0, remaining: 0, ms: 0 }
+  const out: RunResult = { done: 0, failed: 0, retrying: 0, remaining: 0, reminded: 0, ms: 0 }
+
+  // Owners hear when a document they own comes due for review: the database tells each once per
+  // due date, so asking on every run costs one query
+  const { error: dueError } = await db.rpc('notify_reviews_due', { p_org: opts.orgId ?? undefined })
+  if (dueError) console.warn('[jobs] review notices failed', dueError.code, dueError.message)
+  // What's still waiting on people is told again on weekday mornings, as often as each workspace
+  // chooses: the database reminds each workspace once a day, from 9:00 its time
+  const { data: reminded, error: remindError } = await db.rpc('send_reminders', { p_org: opts.orgId ?? undefined })
+  if (remindError) console.warn('[jobs] reminders failed', remindError.code, remindError.message)
+  out.reminded = reminded ?? 0
+  // Notifications are kept 30 days
+  const { error: clearError } = await db.rpc('clear_old_notifications')
+  if (clearError) console.warn('[jobs] clearing old notifications failed', clearError.code, clearError.message)
 
   while (opts.budgetMs - (Date.now() - started) > MIN_LEFT_MS) {
     const { data: claimed, error } = await db.rpc('claim_jobs', { p_kinds: JOB_KINDS, p_org: opts.orgId ?? undefined, p_limit: 1 })

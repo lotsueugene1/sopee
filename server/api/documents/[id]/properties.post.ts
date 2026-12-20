@@ -61,11 +61,14 @@ export default defineEventHandler(async (event) => {
   }
   if (!Object.keys(patch).length) return { changed: false }
 
+  // Turning it on asks everyone to confirm the version in force, but not the person who turned it on
+  const own = patch.requires_acknowledgment === true ? await ownNotice(who.userId, `acknowledge:${doc.id}:${doc.current_version}`) : null
   const { error } = await db.from('document').update({ ...patch, updated_at: new Date().toISOString() } as any).eq('id', doc.id)
   if (error) {
     console.warn('[documents] properties failed', error.code, error.message)
     throw createError({ statusCode: 500, statusMessage: 'Could not save the properties' })
   }
+  await own?.takeBack()
   await auditAs(who, orgId, 'document.updated', { type: 'document', id: doc.id, label: `${doc.number} ${(patch.title as string) ?? doc.title}` }, detail)
   return { changed: true }
 })

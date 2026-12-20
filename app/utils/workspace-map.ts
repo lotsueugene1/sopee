@@ -4,6 +4,7 @@ import type {
 } from '#shared/types/sopee'
 import { isUnpublishedChange, type DocStatus, type DocType } from '#shared/library'
 import { retentionLabel } from '#shared/meetings'
+import { reminderEvery } from '#shared/notifications'
 import { impactFrom, type AuthorityStatus, type DecisionKind, type EvidenceRole } from '#shared/decisions'
 
 /*
@@ -254,6 +255,7 @@ const AUDIT_LABEL: Record<string, string> = {
   'meeting.stopped': 'stopped the recording of',
   'meeting.transcribed': 'saved the transcript of',
   'meeting.transcript_added': 'added the transcript of',
+  'reminders.sent': 'sent reminders in',
   'meeting.transcript_deleted': 'deleted the transcript of',
   'transcript.expired': 'deleted expired transcript lines from',
 }
@@ -312,6 +314,7 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'meeting.stopped': 'Recording stopped',
   'meeting.transcribed': 'Transcript saved',
   'meeting.transcript_added': 'Transcript added',
+  'reminders.sent': 'Reminders sent',
   'meeting.transcript_deleted': 'Transcript deleted',
   'transcript.expired': 'Expired transcript lines deleted',
 }
@@ -366,6 +369,8 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if ((e.action === 'meeting.transcribed' || e.action === 'transcript.expired') && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'line' : 'lines'}`
   if (e.action === 'meeting.transcript_added' && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'turn' : 'turns'} from ${d.speakers} ${d.speakers === 1 ? 'speaker' : 'speakers'}. Confirmed everyone knew it was being recorded`
   if ('handles_phi' in d) return d.handles_phi ? 'Handles protected health information' : 'Doesn’t handle protected health information'
+  if (e.action === 'reminders.sent' && typeof d.reminded === 'number') return d.reminded ? `${d.reminded} ${d.reminded === 1 ? 'thing' : 'things'} still waiting on people` : 'Nothing was due a reminder yet'
+  if (typeof d.reminder_days === 'number') return `Reminders: ${reminderEvery(d.reminder_days)}`
   if ('meeting_retention_days' in d) return `Meeting transcripts kept: ${retentionLabel(d.meeting_retention_days as number | null).toLowerCase()}`
   if (typeof d.role === 'string') return ACCESS_LABEL[d.role as MemberRole] ?? d.role
   if (typeof d.text === 'string') return d.text

@@ -1,9 +1,9 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
-import { DETECTION_READS } from '#shared/decisions'
+import { DETECTION_READS, type AuthorityStatus } from '#shared/decisions'
 import { isCalendarDay } from '#shared/utils/calendar-day'
 import { CHANGE_TYPES, type ChangeType } from '#shared/workflow'
-import { dayIn, insertDecision, knownTeams, loadDirectory, makerFor, verdictFor, type Directory } from './workspace'
+import { dayIn, insertDecision, knownTeams, loadDirectory, makerFor, notifyConfirmers, verdictFor, type Directory } from './workspace'
 
 /*
  * Decision detection: reads one conversation (a Slack thread or channel day, a Teams thread, a
@@ -225,12 +225,14 @@ export async function detectDecisions(orgId: string, conversationId: string, opt
         const { error } = await db.from('decision').update(keepConfirmed ? { ...rest, authority: 'authorized' } : { ...rest, authority_reason, confirmed_by: null, confirmed_at: null }).eq('id', same.id)
         if (error) throw new Error(`could not update ${same.ref}: ${error.code}`)
         result.updated.push(same.ref)
+        if (!keepConfirmed) await notifyConfirmers(dir, { id: same.id, kind: f.kind, authority: fields.authority as AuthorityStatus, confirmedAt: null, status: same.status, teams, changeType: f.change_type })
       }
       decisionId = same.id
     } else {
       const created = await insertDecision(orgId, { ...fields, conversation_id: conversationId, status: 'detected', detected_by: 'sopee' })
       decisionId = created.id
       result.created.push(created.ref)
+      await notifyConfirmers(dir, { id: created.id, kind: f.kind, authority: fields.authority as AuthorityStatus, confirmedAt: null, status: 'detected', teams, changeType: f.change_type })
       byRef.set(created.ref, { id: created.id, ref: created.ref, summary: f.summary, kind: f.kind, status: 'detected', conversation_id: conversationId, detected_at: new Date().toISOString(), effective_on: effective })
       await db.from('audit_event').insert({
         org_id: orgId, actor_user_id: null, actor_label: 'Sopee', action: 'decision.detected', target_type: 'decision', target_id: created.id, target_label: created.ref,

@@ -3,6 +3,7 @@ import type { MemberRole } from '#shared/types/sopee'
 import { effectivePolicy, type ApprovalPolicy } from '#shared/workflow'
 import { authorityRulesFrom, type AuthorityRule } from '#shared/authority'
 import type { DecisionImpact } from '#shared/decisions'
+import { DEFAULT_REMINDER_DAYS } from '#shared/notifications'
 import { analyticsSeries, buildWorkspace, type RawWorkspace } from '~/utils/workspace-map'
 import { readAll } from '#shared/utils/read-all'
 
@@ -55,6 +56,7 @@ export function useSopee() {
     id: raw.value?.org.id ?? '', name: raw.value?.org.name ?? '', draftThreshold: Number(raw.value?.org.draft_threshold ?? 0.7), timeZone: raw.value?.org.time_zone ?? 'UTC',
     handlesPhi: raw.value?.org.handles_phi ?? false, meetingRetentionDays: raw.value?.org.meeting_retention_days ?? null,
     documentRetentionYears: raw.value?.org.document_retention_years ?? 6, defaultReviewMonths: raw.value?.org.default_review_months ?? 12,
+    reminderDays: raw.value?.org.reminder_days ?? DEFAULT_REMINDER_DAYS,
   }))
   const members = computed(() => ws.value.members)
   const me = computed(() => members.value.find((m) => m.id === user.value?.id) ?? null)
@@ -229,7 +231,7 @@ export function useSopee() {
     }
   }
 
-  async function updateOrganization(patch: { name?: string; draft_threshold?: number; time_zone?: string; handles_phi?: boolean; meeting_retention_days?: number | null; document_retention_years?: number; default_review_months?: number }): Promise<ActionResult> {
+  async function updateOrganization(patch: { name?: string; draft_threshold?: number; time_zone?: string; handles_phi?: boolean; meeting_retention_days?: number | null; document_retention_years?: number; default_review_months?: number; reminder_days?: number }): Promise<ActionResult> {
     const r = await run((db) => db.from('organization').update(patch).eq('id', orgId.value!).select('id').single(), 'Could not save the organization.')
     if (!r.error) await Promise.all([audit('organization.updated', 'organization', orgId.value!, patch.name ?? org.value.name, patch), loadMemberships()]).then(refresh)
     return r
@@ -356,6 +358,8 @@ export function useSopee() {
     if (!r.error) void runJobs()
     return r
   }
+  /** Reminds everyone in the workspace of what's waiting on them now, instead of the next weekday morning (admins) */
+  const sendReminders = () => viaApi<{ reminded: number }>('/api/notifications/remind', {}, 'Could not send the reminders.', { reload: false })
   const deleteMeetingTranscript = (id: string) => viaApi(`/api/meetings/${id}/delete-transcript`, {}, 'Could not delete the transcript.')
 
   // ── library (server routes: they check the caller, number documents and route approvals) ──
@@ -446,7 +450,7 @@ export function useSopee() {
     departments, createDocument, versionMarkdown, openDocumentDraft, saveDocumentDraft, submitDocumentDraft, discardDocumentDraft, updateDocument, reviewDocument,
     acknowledgeDocument, archiveDocument, restoreDocument, deleteDocument, createDepartment, renameDepartment, deleteDepartment, teamRenamed: readonly(teamRenamed),
     changeSets, changeSetById, changeSetByRef, decisionByRef, authorityRules, authorityCustomized, authorityUpdatedAt,
-    reviewDecision, saveAuthority, analyzeImpact, draftForDecision, createChangeSet, runJobs,
+    reviewDecision, saveAuthority, analyzeImpact, draftForDecision, createChangeSet, runJobs, sendReminders,
   }
 }
 

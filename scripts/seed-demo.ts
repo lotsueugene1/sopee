@@ -315,6 +315,7 @@ async function main() {
 
   await seedDocumentControl(orgId, docIds, users, deptIds)
   await seedMeetings(db as any, orgId)
+  await dateNotifications(orgId)
 
   console.log(`seeded "${ORG_NAME}" (${orgId}): ${fx.documents.length} SOPs, ${HISTORY.length} past changes, ${fx.decisions.length} decisions`)
   console.log(`demo login: ${emailOf('me')} (password in ${process.env.DEMO_PASSWORD ? 'DEMO_PASSWORD' : '.secrets/demo-login.txt'})`)
@@ -397,6 +398,35 @@ async function seedDocumentControl(orgId: string, docIds: Record<string, string>
     target_id: draftDoc.id, target_label: `${draftDoc.number} Vendor onboarding checklist`, detail: { origin: 'checklist' }, at: ago(60 * 26),
   }), 'draft audit')
 }
+/**
+ * The database told everyone what needs them as the seed wrote it: approvers whose turn it is, and
+ * members asked to confirm reading the refund policy. Each is dated to when what it tells of
+ * happened, as it would have been, so the bell reads in order and reminders come due as they would
+ * have. Those who already confirmed reading weren't left a notice still asking them to.
+ */
+async function dateNotifications(orgId: string) {
+  const notices = must(await db.from('notification').select('id, user_id, kind, subject_id, dedupe_key, detail').eq('org_id', orgId), 'notifications') as
+    { id: string; user_id: string; kind: string; subject_id: string; dedupe_key: string; detail: { version?: number } }[]
+  const revs = must(await db.from('revision').select('id, created_at').eq('org_id', orgId), 'revision dates') as { id: string; created_at: string }[]
+  const versions = must(await db.from('document_version').select('document_id, version, created_at').eq('org_id', orgId), 'version dates') as { document_id: string; version: number; created_at: string }[]
+  const reads = must(await db.from('document_acknowledgment').select('document_id, version, user_id').eq('org_id', orgId), 'reads') as { document_id: string; version: number; user_id: string }[]
+  for (const n of notices) {
+    if (n.kind === 'approval') {
+      const at = revs.find((r) => r.id === n.subject_id)?.created_at
+      if (!at) continue
+      must(await db.from('notification').update({ created_at: at }).eq('id', n.id).select('id'), 'date approval notice')
+      must(await db.from('approval').update({ notified_at: at }).eq('id', n.dedupe_key.slice('approval:'.length)).select('id'), 'date approval turn')
+    } else if (n.kind === 'acknowledge') {
+      if (reads.some((r) => r.document_id === n.subject_id && r.version === n.detail.version && r.user_id === n.user_id)) {
+        must(await db.from('notification').delete().eq('id', n.id).select('id'), 'read notice')
+        continue
+      }
+      const at = versions.find((v) => v.document_id === n.subject_id && v.version === n.detail.version)?.created_at
+      if (at) must(await db.from('notification').update({ created_at: at }).eq('id', n.id).select('id'), 'date read notice')
+    }
+  }
+}
+
 function personName(userId: string, users: Record<string, string>) {
   const key = Object.entries(users).find(([, id]) => id === userId)?.[0]
   return (key && PEOPLE[key]?.name) || 'Unknown'

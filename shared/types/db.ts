@@ -21,6 +21,7 @@ export type Database = {
           meaning: string | null
           mode: string
           note: string | null
+          notified_at: string | null
           org_id: string
           revision_id: string
           signed_name: string | null
@@ -36,6 +37,7 @@ export type Database = {
           meaning?: string | null
           mode?: string
           note?: string | null
+          notified_at?: string | null
           org_id: string
           revision_id: string
           signed_name?: string | null
@@ -51,6 +53,7 @@ export type Database = {
           meaning?: string | null
           mode?: string
           note?: string | null
+          notified_at?: string | null
           org_id?: string
           revision_id?: string
           signed_name?: string | null
@@ -675,6 +678,7 @@ export type Database = {
           requires_acknowledgment: boolean
           retain_until: string | null
           review_interval_months: number
+          review_notified_for: string | null
           status: string
           sync_mode: string
           sync_status: string
@@ -702,6 +706,7 @@ export type Database = {
           requires_acknowledgment?: boolean
           retain_until?: string | null
           review_interval_months?: number
+          review_notified_for?: string | null
           status?: string
           sync_mode?: string
           sync_status?: string
@@ -729,6 +734,7 @@ export type Database = {
           requires_acknowledgment?: boolean
           retain_until?: string | null
           review_interval_months?: number
+          review_notified_for?: string | null
           status?: string
           sync_mode?: string
           sync_status?: string
@@ -1503,6 +1509,71 @@ export type Database = {
           },
         ]
       }
+      notification: {
+        Row: {
+          actor_label: string
+          actor_user_id: string | null
+          created_at: string
+          dedupe_key: string
+          detail: Json
+          event: string
+          id: string
+          kind: string
+          link: string
+          org_id: string
+          read_at: string | null
+          ref: string
+          subject_id: string
+          subject_type: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          actor_label?: string
+          actor_user_id?: string | null
+          created_at?: string
+          dedupe_key: string
+          detail?: Json
+          event?: string
+          id?: string
+          kind: string
+          link: string
+          org_id: string
+          read_at?: string | null
+          ref?: string
+          subject_id: string
+          subject_type: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          actor_label?: string
+          actor_user_id?: string | null
+          created_at?: string
+          dedupe_key?: string
+          detail?: Json
+          event?: string
+          id?: string
+          kind?: string
+          link?: string
+          org_id?: string
+          read_at?: string | null
+          ref?: string
+          subject_id?: string
+          subject_type?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       org_member: {
         Row: {
           display_name: string
@@ -1555,6 +1626,8 @@ export type Database = {
           id: string
           meeting_retention_days: number | null
           name: string
+          reminded_on: string | null
+          reminder_days: number
           time_zone: string
         }
         Insert: {
@@ -1567,6 +1640,8 @@ export type Database = {
           id?: string
           meeting_retention_days?: number | null
           name: string
+          reminded_on?: string | null
+          reminder_days?: number
           time_zone?: string
         }
         Update: {
@@ -1579,6 +1654,8 @@ export type Database = {
           id?: string
           meeting_retention_days?: number | null
           name?: string
+          reminded_on?: string | null
+          reminder_days?: number
           time_zone?: string
         }
         Relationships: []
@@ -1760,6 +1837,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      clear_old_notifications: { Args: never; Returns: number }
       create_organization: { Args: { org_name: string }; Returns: string }
       delete_provider_messages: {
         Args: {
@@ -1782,6 +1860,11 @@ export type Database = {
           status: string
         }[]
       }
+      notify_decision_review: {
+        Args: { p_decision: string; p_people: string[] }
+        Returns: undefined
+      }
+      notify_reviews_due: { Args: { p_org?: string }; Returns: number }
       purge_expired_transcripts: { Args: never; Returns: number }
       rename_department: {
         Args: { p_department: string; p_name: string }
@@ -1817,6 +1900,10 @@ export type Database = {
           section_id: string
           semantic_rank: number
         }[]
+      }
+      send_reminders: {
+        Args: { p_at?: string; p_force?: boolean; p_org?: string }
+        Returns: number
       }
       stale_sections: {
         Args: { p_limit: number; p_org: string }

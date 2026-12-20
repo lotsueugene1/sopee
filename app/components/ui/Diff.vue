@@ -41,9 +41,10 @@ const joined = (segments: { text: string }[] | null) => (segments ?? []).map((s)
             }"
           >
             <span v-if="row.kind !== 'same'" class="absolute top-1.5 -left-0.5 w-3 text-center font-mono text-[12px] font-semibold" :class="side === 'left' ? 'text-bad' : 'text-ok'" aria-hidden="true">{{ side === 'left' ? '−' : '+' }}</span>
-            <!-- Whole blocks (unchanged, added, removed) read as formatted text; edited ones show what changed word by word -->
-            <div v-if="row.kind !== 'mod'" :class="[row.kind !== 'same' && 'pl-2', row.kind === 'del' && 'line-through decoration-bad/60']" class="[&>*:first-child]:mt-0 [&>*:last-child]:mb-0" v-html="renderMarkdown(joined(row[side]))" />
-            <p v-else class="pl-2 whitespace-pre-wrap">
+            <!-- Whole blocks (unchanged, added, removed) read as formatted text; edited ones show what changed word by word.
+                 mt-0: the sign before them is not a paragraph, so prose spacing must not push the text below it -->
+            <div v-if="row.kind !== 'mod'" :class="[row.kind !== 'same' && 'pl-2', row.kind === 'del' && 'line-through decoration-bad/60']" class="mt-0! [&>*:first-child]:mt-0 [&>*:last-child]:mb-0" v-html="renderMarkdown(joined(row[side]))" />
+            <p v-else class="mt-0! pl-2 whitespace-pre-wrap">
               <template v-for="(seg, j) in row[side]" :key="j">
                 <mark
                   v-if="seg.changed"

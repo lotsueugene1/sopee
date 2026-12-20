@@ -18,6 +18,8 @@ const effective = computed(() => retentionYears(years.value, org.value.handlesPh
 const YEAR_CHOICES = [1, 2, 3, 5, 6, 7, 10, 15, 20, 25, 30]
 const yearChoices = computed(() => [...new Set([...YEAR_CHOICES, org.value.documentRetentionYears])].sort((a, b) => a - b))
 const monthChoices = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b))
+const yearOptions = computed(() => yearChoices.value.map((y) => ({ value: String(y), label: `${y} ${y === 1 ? 'year' : 'years'}` })))
+const monthOptions = computed(() => monthChoices.value.map((m) => ({ value: String(m), label: intervalLabel(m).toLowerCase() })))
 
 const saving = ref(false)
 async function save() {
@@ -38,10 +40,11 @@ const HINT = 'text-[12.5px]/[18px] tracking-[-0.005em] text-ink-3'
   <UiTray :icon="PhArchive" title="Document control" meta="Applies to the Library">
     <form id="doccontrol-form" @submit.prevent="save">
       <div class="sp-card-row flex flex-col gap-2">
-        <label for="dc-years" :class="LABEL">Keep archived documents for</label>
-        <select id="dc-years" v-model.number="years" class="sp-field max-w-[200px]" :disabled="!isAdmin" aria-describedby="dc-years-hint">
-          <option v-for="y in yearChoices" :key="y" :value="y">{{ y }} {{ y === 1 ? 'year' : 'years' }}</option>
-        </select>
+        <span :class="LABEL" aria-hidden="true">Keep archived documents for</span>
+        <UiPicker
+          :model-value="[String(years)]" :options="yearOptions" single variant="field" class="max-w-[200px]" label="Keep archived documents for"
+          :readonly="!isAdmin" describedby="dc-years-hint" @update:model-value="(v) => (years = Number(v[0]))"
+        />
         <p id="dc-years-hint" :class="HINT">
           Counted from the day a document is archived. Every version, signature and review is kept until then, and nobody can delete it sooner.
           <template v-if="org.handlesPhi && years < PHI_MIN_RETENTION_YEARS">
@@ -52,10 +55,11 @@ const HINT = 'text-[12.5px]/[18px] tracking-[-0.005em] text-ink-3'
         </p>
       </div>
       <div class="sp-card-row flex flex-col gap-2">
-        <label for="dc-months" :class="LABEL">New documents are reviewed</label>
-        <select id="dc-months" v-model.number="months" class="sp-field max-w-[200px]" :disabled="!isAdmin" aria-describedby="dc-months-hint">
-          <option v-for="m in monthChoices" :key="m" :value="m">{{ intervalLabel(m).toLowerCase() }}</option>
-        </select>
+        <span :class="LABEL" aria-hidden="true">New documents are reviewed</span>
+        <UiPicker
+          :model-value="[String(months)]" :options="monthOptions" single variant="field" class="max-w-[200px]" label="New documents are reviewed"
+          :readonly="!isAdmin" describedby="dc-months-hint" @update:model-value="(v) => (months = Number(v[0]))"
+        />
         <p id="dc-months-hint" :class="HINT">Each document’s owner confirms it’s still current on this schedule. It can be set per document; this is where new ones start.</p>
       </div>
     </form>

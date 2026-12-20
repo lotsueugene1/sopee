@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhArrowsClockwise, PhCheckCircle, PhFileMagnifyingGlass, PhPencilSimple, PhWarningCircle } from '@phosphor-icons/vue'
-import { CHANGE_TYPES, type ChangeType } from '#shared/workflow'
+import type { ChangeType } from '#shared/workflow'
 import { needsConfirmation, readyToDraft, type ImpactSection } from '#shared/decisions'
 import type { Decision, Revision } from '#shared/types/sopee'
 
@@ -215,10 +215,8 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
               <textarea id="cr-why" v-model="rationale" class="sp-field min-h-16" maxlength="2000" />
             </div>
             <div>
-              <label for="cr-kind" class="mb-1 block text-[12.5px] font-medium text-ink-2">Kind of change</label>
-              <select id="cr-kind" v-model="changeType" class="sp-field">
-                <option v-for="(t, k) in CHANGE_TYPES" :key="k" :value="k">{{ t.label }}</option>
-              </select>
+              <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">Kind of change</p>
+              <UiPicker :model-value="[changeType]" :options="CHANGE_TYPE_OPTIONS" single variant="field" label="Kind of change" @update:model-value="(v) => (changeType = v[0] as ChangeType)" />
             </div>
             <SopEffectiveDate id="cr-effective" v-model="effectiveOn" />
           </div>

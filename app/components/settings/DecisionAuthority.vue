@@ -158,10 +158,8 @@ const waiting = computed(() => sopee.decisions.value.filter((d) => d.kind === 'd
             <TeamPicker v-model="testTeams" :also="teams" choose-only empty-label="No team named" />
           </div>
           <div>
-            <label for="auth-test-type" class="mb-1 block text-[12.5px] font-medium text-ink-2">that is a</label>
-            <select id="auth-test-type" v-model="testType" class="sp-field">
-              <option v-for="(t, k) in CHANGE_TYPES" :key="k" :value="k">{{ t.label.toLowerCase() }}</option>
-            </select>
+            <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">that is a</p>
+            <UiPicker :model-value="[testType]" :options="CHANGE_TYPE_OPTIONS" single variant="field" label="that is a" @update:model-value="(v) => (testType = v[0] as ChangeType)" />
           </div>
           <div v-if="verdict" class="flex items-start gap-2 rounded-[8px] px-3 py-2.5 text-[12.5px]/[18px]" :class="verdict.status === 'authorized' ? 'bg-ok-soft' : 'bg-warn-soft'" aria-live="polite">
             <component :is="verdict.status === 'authorized' ? PhCheckCircle : verdict.status === 'unclear' ? PhQuestion : PhWarningCircle" :size="16" weight="fill" class="mt-px shrink-0" :class="verdict.status === 'authorized' ? 'text-ok' : 'text-warn'" aria-hidden="true" />

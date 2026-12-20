@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhFileArrowUp, PhListNumbers, PhSlidersHorizontal } from '@phosphor-icons/vue'
 import { ClipboardPaste, FileText, FileUp, LoaderCircle, TriangleAlert, X } from 'lucide-vue-next'
-import { DOC_TYPES, REVIEW_INTERVALS, intervalLabel, nextDocumentNumber, type DocType } from '#shared/library'
+import { REVIEW_INTERVALS, intervalLabel, nextDocumentNumber, type DocType } from '#shared/library'
 
 /*
  * Import a document from Word, PDF, Markdown or text. The file is read in the browser and turned
@@ -12,7 +12,7 @@ definePageMeta({ crumbs: [{ label: 'Library', to: '/library' }, { label: 'Import
 useHead({ title: 'Import a document · Sopee' })
 
 const sopee = useSopee()
-const { departments, members, me, org, canEdit } = sopee
+const { departments, me, org, canEdit } = sopee
 const { notify } = useToast()
 onMounted(() => {
   if (!canEdit.value) navigateTo('/library', { replace: true })
@@ -33,8 +33,8 @@ watch([departments, () => me.value?.id], () => {
   if (!form.ownerId) form.ownerId = me.value?.id ?? ''
 }, { immediate: true })
 onMounted(() => (form.interval = org.value.defaultReviewMonths))
-const owners = computed(() => members.value.filter((m) => m.access !== 'viewer'))
-const intervals = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b))
+const ownerOptions = useOwnerOptions()
+const intervalOptions = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: intervalLabel(m) })))
 const number = computed(() => nextDocumentNumber(departments.value.find((d) => d.id === form.departmentId)))
 
 const KIND_LABEL: Record<ImportKind, string> = { markdown: 'Markdown', text: 'Text', docx: 'Word', pdf: 'PDF' }
@@ -177,30 +177,27 @@ async function create() {
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label for="imp-type" class="mb-1 block text-[12px] font-medium text-ink-2">Type</label>
-                  <select id="imp-type" v-model="form.docType" class="sp-field">
-                    <option v-for="(t, key) in DOC_TYPES" :key="key" :value="key">{{ t.label }}</option>
-                  </select>
+                  <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Type</p>
+                  <UiPicker :model-value="[form.docType]" :options="DOC_TYPE_OPTIONS" single variant="field" label="Type" @update:model-value="(v) => (form.docType = v[0] as DocType)" />
                 </div>
                 <div>
-                  <label for="imp-dept" class="mb-1 block text-[12px] font-medium text-ink-2">Department</label>
-                  <select id="imp-dept" v-model="form.departmentId" class="sp-field">
-                    <option v-if="!departments.length" value="">General</option>
-                    <option v-for="d in departments" :key="d.id" :value="d.id">{{ d.name }}</option>
-                  </select>
+                  <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Department</p>
+                  <TeamPicker
+                    :model-value="form.departmentId ? [form.departmentId] : []" by="id" noun="department" single variant="field" label="Department" empty-label="General"
+                    @update:model-value="(v) => (form.departmentId = v[0] ?? '')"
+                  />
                 </div>
               </div>
               <div>
-                <label for="imp-owner" class="mb-1 block text-[12px] font-medium text-ink-2">Owner</label>
-                <select id="imp-owner" v-model="form.ownerId" class="sp-field">
-                  <option v-for="m in owners" :key="m.id" :value="m.id">{{ m.name }}{{ m.id === me?.id ? ' (you)' : '' }}</option>
-                </select>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Owner</p>
+                <UiPicker
+                  :model-value="form.ownerId ? [form.ownerId] : []" :options="ownerOptions" single variant="field" label="Owner" placeholder="Find a person"
+                  @update:model-value="(v) => (form.ownerId = v[0] ?? '')"
+                />
               </div>
               <div>
-                <label for="imp-interval" class="mb-1 block text-[12px] font-medium text-ink-2">Review every</label>
-                <select id="imp-interval" v-model.number="form.interval" class="sp-field">
-                  <option v-for="m in intervals" :key="m" :value="m">{{ intervalLabel(m) }}</option>
-                </select>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Review every</p>
+                <UiPicker :model-value="[String(form.interval)]" :options="intervalOptions" single variant="field" label="Review every" @update:model-value="(v) => (form.interval = Number(v[0]))" />
               </div>
               <label class="flex items-start gap-2.5">
                 <input v-model="form.ack" type="checkbox" class="mt-[3px] size-3.5 accent-[var(--accent)]">

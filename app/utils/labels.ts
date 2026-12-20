@@ -1,9 +1,16 @@
 import type { Meeting, SourceKind } from '#shared/types/sopee'
+import { CHANGE_TYPES, type ChangeType } from '#shared/workflow'
+import { DOC_TYPES, type DocType } from '#shared/library'
 
 /*
  * What things are called on screen, in one place, so a pill and the filter for it always say the
  * same thing.
  */
+
+/** The kinds of document as drop-down choices, each with what it's for */
+export const DOC_TYPE_OPTIONS = (Object.keys(DOC_TYPES) as DocType[]).map((k) => ({ value: k, label: DOC_TYPES[k].label, hint: DOC_TYPES[k].hint }))
+/** The kinds of change as drop-down choices, each with what it covers */
+export const CHANGE_TYPE_OPTIONS = (Object.keys(CHANGE_TYPES) as ChangeType[]).map((k) => ({ value: k, label: CHANGE_TYPES[k].label, hint: CHANGE_TYPES[k].hint }))
 
 /** Decision and change statuses (UiStatusPill) */
 export const STATUS_LABEL: Record<string, string> = {

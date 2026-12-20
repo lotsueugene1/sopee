@@ -33,6 +33,8 @@ const docTitle = (id: string) => docs.find((o) => o.value === id)?.label
 const nameOf = (id: string) => people.find((o) => o.value === id)?.label
 const FIELD_ORDER = Object.keys(CONDITION_FIELDS) as ConditionField[]
 const CONFIDENCE = [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]
+const FIELD_OPTIONS = FIELD_ORDER.map((f) => ({ value: f, label: CONDITION_FIELDS[f].label }))
+const CONFIDENCE_OPTIONS = CONFIDENCE.map((v) => ({ value: String(v), label: `${Math.round(v * 100)}%` }))
 const sourceOptions: PickerOption[] = Object.entries(SOURCES).map(([value, label]) => ({ value, label }))
 const typeOptions: PickerOption[] = Object.entries(CHANGE_TYPES).map(([value, t]) => ({ value, label: t.label, hint: t.hint }))
 
@@ -114,19 +116,16 @@ const ICON = { bad: TriangleAlert, warn: TriangleAlert, info: Info }
             </li>
             <li class="flex flex-wrap items-center gap-2 rounded-lg p-1 ring-[0.5px] ring-transparent" :class="flaggedConditions.has(c.id) && '!ring-bad'">
               <template v-if="!readonly">
-                <label :for="`field-${c.id}`" class="sr-only">Condition</label>
-                <select :id="`field-${c.id}`" :value="c.field" class="sp-field h-8 w-auto pr-8 text-[13.5px] font-medium" @change="setField(c, ($event.target as HTMLSelectElement).value as ConditionField)">
-                  <option v-for="f in FIELD_ORDER" :key="f" :value="f">{{ CONDITION_FIELDS[f].label }}</option>
-                </select>
+                <UiPicker
+                  :model-value="[c.field]" :options="FIELD_OPTIONS" single variant="cell" label="Condition" class="w-[190px]!"
+                  @update:model-value="(v) => v[0] !== c.field && setField(c, v[0] as ConditionField)"
+                />
               </template>
               <span v-else class="text-[13.5px] font-medium text-ink-1">{{ CONDITION_FIELDS[c.field].label }}</span>
               <span class="text-[13.5px] text-ink-4">{{ CONDITION_FIELDS[c.field].verb }}</span>
               <template v-if="c.field === 'confidence_below'">
                 <template v-if="!readonly">
-                  <label :for="`conf-${c.id}`" class="sr-only">Confidence</label>
-                  <select :id="`conf-${c.id}`" v-model="c.values[0]" class="sp-field h-8 w-auto pr-8 text-[13.5px]">
-                    <option v-for="v in CONFIDENCE" :key="v" :value="String(v)">{{ Math.round(v * 100) }}%</option>
-                  </select>
+                  <UiPicker :model-value="[c.values[0] ?? '']" :options="CONFIDENCE_OPTIONS" single variant="cell" label="Confidence" class="w-[96px]!" @update:model-value="(v) => (c.values[0] = v[0]!)" />
                 </template>
                 <span v-else class="text-[13.5px] text-ink-1">{{ Math.round(Number(c.values[0]) * 100) }}%</span>
               </template>

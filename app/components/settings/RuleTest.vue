@@ -60,7 +60,11 @@ const STATUS = {
   skipped: { label: 'Skipped', icon: CircleMinus, cls: 'text-ink-4' },
   not_checked: { label: 'Not checked', icon: CircleDashed, cls: 'text-ink-5' },
 } as const
-const approvers = computed(() => members.filter((m) => m.access !== 'viewer').sort((a, b) => a.name.localeCompare(b.name)))
+const docOptions = computed(() => documents.map((d) => ({ value: d.id, label: d.title })))
+const SOURCE_OPTIONS = Object.entries(SOURCES).map(([value, label]) => ({ value, label }))
+const proposerOptions = computed(() => members.filter((m) => m.access !== 'viewer').sort((a, b) => a.name.localeCompare(b.name))
+  .map((m) => ({ value: m.id, label: m.name, hint: m.id === meId ? 'You' : undefined, initials: initials(m.name) })))
+const CONFIDENCE_OPTIONS = [0.5, 0.6, 0.7, 0.8, 0.9, 0.95].map((v) => ({ value: String(v), label: `${Math.round(v * 100)}%` }))
 </script>
 
 <template>
@@ -69,11 +73,12 @@ const approvers = computed(() => members.filter((m) => m.access !== 'viewer').so
     <template v-else>
       <form class="grid gap-3 p-4" @submit.prevent>
         <div>
-          <label for="test-doc" class="mb-1 block text-[12.5px] font-medium text-ink-2">SOP being changed</label>
-          <select id="test-doc" :value="test.documentId" class="sp-field" @change="pickDoc(($event.target as HTMLSelectElement).value)">
-            <option v-for="d in documents" :key="d.id" :value="d.id">{{ d.title }}</option>
-          </select>
-          <p class="mt-1 text-[12px] text-ink-4">Owner: {{ doc?.ownerId ? memberById.get(doc.ownerId)?.name ?? 'someone who left' : 'nobody' }}</p>
+          <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">SOP being changed</p>
+          <UiPicker
+            :model-value="[test.documentId]" :options="docOptions" single variant="field" label="SOP being changed" placeholder="Find an SOP"
+            describedby="test-doc-owner" @update:model-value="(v) => pickDoc(v[0]!)"
+          />
+          <p id="test-doc-owner" class="mt-1 text-[12px] text-ink-4">Owner: {{ doc?.ownerId ? memberById.get(doc.ownerId)?.name ?? 'someone who left' : 'nobody' }}</p>
         </div>
         <div>
           <p class="mb-1 text-[12.5px] font-medium text-ink-2">Teams affected</p>
@@ -81,32 +86,28 @@ const approvers = computed(() => members.filter((m) => m.access !== 'viewer').so
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label for="test-type" class="mb-1 block text-[12.5px] font-medium text-ink-2">Kind of change</label>
-            <select id="test-type" v-model="test.changeType" class="sp-field">
-              <option value="">Not set</option>
-              <option v-for="(t, k) in CHANGE_TYPES" :key="k" :value="k">{{ t.label }}</option>
-            </select>
+            <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">Kind of change</p>
+            <UiPicker
+              :model-value="test.changeType ? [test.changeType] : []" :options="CHANGE_TYPE_OPTIONS" single variant="field" label="Kind of change"
+              none-label="Not set" empty-label="Not set" @update:model-value="(v) => (test.changeType = (v[0] ?? '') as ChangeType | '')"
+            />
           </div>
           <div>
-            <label for="test-source" class="mb-1 block text-[12.5px] font-medium text-ink-2">Comes from</label>
-            <select id="test-source" v-model="test.source" class="sp-field">
-              <option v-for="(label, k) in SOURCES" :key="k" :value="k">{{ label }}</option>
-            </select>
+            <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">Comes from</p>
+            <UiPicker :model-value="[test.source]" :options="SOURCE_OPTIONS" single variant="field" label="Comes from" @update:model-value="(v) => (test.source = v[0] as ChangeSource)" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label for="test-by" class="mb-1 block text-[12.5px] font-medium text-ink-2">Proposed by</label>
-            <select id="test-by" v-model="test.proposerId" class="sp-field">
-              <option value="">Sopee, automatically</option>
-              <option v-for="m in approvers" :key="m.id" :value="m.id">{{ m.name }}</option>
-            </select>
+            <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">Proposed by</p>
+            <UiPicker
+              :model-value="test.proposerId ? [test.proposerId] : []" :options="proposerOptions" single variant="field" label="Proposed by"
+              none-label="Sopee, automatically" empty-label="Sopee, automatically" placeholder="Find a person" @update:model-value="(v) => (test.proposerId = v[0] ?? '')"
+            />
           </div>
           <div v-if="test.source !== 'person'">
-            <label for="test-confidence" class="mb-1 block text-[12.5px] font-medium text-ink-2">Sopee’s confidence</label>
-            <select id="test-confidence" v-model.number="test.confidence" class="sp-field">
-              <option v-for="v in [0.5, 0.6, 0.7, 0.8, 0.9, 0.95]" :key="v" :value="v">{{ Math.round(v * 100) }}%</option>
-            </select>
+            <p class="mb-1 text-[12.5px] font-medium text-ink-2" aria-hidden="true">Sopee’s confidence</p>
+            <UiPicker :model-value="[String(test.confidence)]" :options="CONFIDENCE_OPTIONS" single variant="field" label="Sopee’s confidence" @update:model-value="(v) => (test.confidence = Number(v[0]))" />
           </div>
         </div>
         <div>

@@ -32,7 +32,7 @@ export interface PickerOption {
 const model = defineModel<string[]>({ required: true })
 const {
   options = [], custom = false, single = false, readonly = false, addLabel = 'Add', placeholder = 'Search', emptyLabel = 'Nothing chosen',
-  invalid = false, variant = 'chips', noneLabel, label, noMatchLabel = 'No matches', rename, renameHint,
+  invalid = false, variant = 'chips', noneLabel, label, noMatchLabel = 'No matches', rename, renameHint, describedby,
 } = defineProps<{
   options?: PickerOption[]
   custom?: boolean
@@ -53,6 +53,8 @@ const {
   rename?: (value: string, name: string) => Promise<string | null>
   /** A line under the rename field saying what renaming does */
   renameHint?: string
+  /** Id of the hint under the field, read with it */
+  describedby?: string
 }>()
 const emit = defineEmits<{ clear: [] }>()
 const slots = defineSlots<{ create?: (p: { typed: string; done: (value: string) => void; back: () => void }) => unknown }>()
@@ -178,7 +180,7 @@ const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left tex
       </span>
       <span v-if="!chosen.length && readonly" class="text-[12.5px] text-ink-4">{{ emptyLabel }}</span>
     </template>
-    <span v-else-if="readonly" class="min-w-0 truncate text-[13px]" :class="chosen.length ? 'text-ink-2' : 'text-ink-4'">{{ summary || emptyLabel }}</span>
+    <span v-else-if="readonly" class="min-w-0 truncate text-[13px]" :class="chosen.length ? 'text-ink-2' : 'text-ink-4'"><span v-if="label" class="sr-only">{{ label }}: </span>{{ summary || emptyLabel }}</span>
 
     <PopoverRoot v-if="!readonly" v-model:open="open">
       <PopoverTrigger
@@ -198,7 +200,7 @@ const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left tex
           <X class="size-3" aria-hidden="true" />
         </button>
       </span>
-      <PopoverTrigger v-else :class="[TRIGGER[variant], invalid && !chosen.length && 'border-bad!']" :aria-label="label ? `${label}: ${summary || emptyLabel}. Change` : undefined">
+      <PopoverTrigger v-else :class="[TRIGGER[variant], invalid && !chosen.length && 'border-bad!']" :aria-label="label ? `${label}: ${summary || emptyLabel}. Change` : undefined" :aria-describedby="describedby">
         <span class="min-w-0 flex-1 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
         <ChevronDown :class="variant === 'cell' ? 'size-3.5' : 'size-4'" class="shrink-0 text-ink-4" aria-hidden="true" />
       </PopoverTrigger>

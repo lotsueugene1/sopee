@@ -247,23 +247,25 @@ const matched = ref<string | null | undefined>(undefined)
         <UiCardHeader title="How approvals run" subtitle="These apply to every rule above" />
         <dl class="divide-y-[0.5px] divide-line-soft">
           <div class="grid gap-2 px-4 py-3.5 sm:grid-cols-[220px_minmax(0,1fr)]">
-            <dt><label for="set-self" class="text-[13.5px] font-medium text-ink-1">Approving your own change</label></dt>
+            <dt class="text-[13.5px] font-medium text-ink-1">Approving your own change</dt>
             <dd>
-              <select v-if="!readonly" id="set-self" v-model="draft.settings!.selfApproval" class="sp-field w-auto pr-8 text-[13.5px]">
-                <option value="block">Not allowed (recommended)</option>
-                <option value="allow">Allowed</option>
-              </select>
+              <UiPicker
+                v-if="!readonly" :model-value="[draft.settings!.selfApproval]" single variant="field" class="max-w-[260px]" label="Approving your own change"
+                :options="[{ value: 'block', label: 'Not allowed (recommended)' }, { value: 'allow', label: 'Allowed' }]"
+                @update:model-value="(v) => (draft.settings!.selfApproval = v[0] as 'block' | 'allow')"
+              />
               <p v-else class="text-[13.5px] text-ink-1">{{ settings.selfApproval === 'block' ? 'Not allowed' : 'Allowed' }}</p>
               <p class="mt-1 text-[12.5px]/5 text-ink-4">{{ settings.selfApproval === 'block' ? 'Whoever proposes a change is left out of its approval steps, and can’t approve it as an admin either.' : 'The proposer can approve their own change if a rule asks them.' }}</p>
             </dd>
           </div>
           <div class="grid gap-2 px-4 py-3.5 sm:grid-cols-[220px_minmax(0,1fr)]">
-            <dt><label for="set-empty" class="text-[13.5px] font-medium text-ink-1">A step with nobody to approve</label></dt>
+            <dt class="text-[13.5px] font-medium text-ink-1">A step with nobody to approve</dt>
             <dd>
-              <select v-if="!readonly" id="set-empty" v-model="draft.settings!.emptyStep" class="sp-field w-auto pr-8 text-[13.5px]">
-                <option value="admins">Ask an admin instead</option>
-                <option value="skip">Skip the step</option>
-              </select>
+              <UiPicker
+                v-if="!readonly" :model-value="[draft.settings!.emptyStep]" single variant="field" class="max-w-[260px]" label="A step with nobody to approve"
+                :options="[{ value: 'admins', label: 'Ask an admin instead' }, { value: 'skip', label: 'Skip the step' }]"
+                @update:model-value="(v) => (draft.settings!.emptyStep = v[0] as 'admins' | 'skip')"
+              />
               <p v-else class="text-[13.5px] text-ink-1">{{ settings.emptyStep === 'admins' ? 'Ask an admin instead' : 'Skip the step' }}</p>
               <p class="mt-1 text-[12.5px]/5 text-ink-4">When everyone on a step has left, is a viewer, or proposed the change, or the SOP has no owner. {{ settings.emptyStep === 'admins' ? 'Any one owner or admin can approve that step.' : 'The change moves on without that step.' }}</p>
             </dd>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhCheckCircle, PhListNumbers, PhSealCheck, PhSlidersHorizontal } from '@phosphor-icons/vue'
 import { CircleAlert, CloudCheck, CloudOff, LoaderCircle, Send, Trash2, TriangleAlert } from 'lucide-vue-next'
-import { CHANGE_TYPES, type ChangeType } from '#shared/workflow'
+import type { ChangeType } from '#shared/workflow'
 import { DOC_TYPES, intervalLabel } from '#shared/library'
 
 /*
@@ -257,11 +257,11 @@ const typeLabel = computed(() => (doc.value ? DOC_TYPES[doc.value.docType]?.labe
             >
           </div>
           <div>
-            <label for="ed-type" class="mb-1 block text-[12px] font-medium text-ink-2">Kind of change</label>
-            <select id="ed-type" v-model="form.changeType" class="sp-field" :aria-invalid="tried && !form.changeType">
-              <option value="" disabled>Choose one</option>
-              <option v-for="(t, key) in CHANGE_TYPES" :key="key" :value="key">{{ t.label }}: {{ t.hint.charAt(0).toLowerCase() + t.hint.slice(1) }}</option>
-            </select>
+            <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Kind of change</p>
+            <UiPicker
+              :model-value="form.changeType ? [form.changeType] : []" :options="CHANGE_TYPE_OPTIONS" single variant="field" label="Kind of change"
+              empty-label="Choose one" :invalid="tried" @update:model-value="(v) => (form.changeType = (v[0] ?? '') as ChangeType | '')"
+            />
           </div>
           <div>
             <label for="ed-why" class="mb-1 block text-[12px] font-medium text-ink-2">Why <span v-if="first" class="font-normal text-ink-4">(optional)</span></label>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, FileUp, TriangleAlert } from 'lucide-vue-next'
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { DOC_TYPES, REVIEW_INTERVALS, TEMPLATES, intervalLabel, nextDocumentNumber, type DocType, type Template } from '#shared/library'
+import { REVIEW_INTERVALS, TEMPLATES, intervalLabel, nextDocumentNumber, type DocType, type Template } from '#shared/library'
 
 /*
  * New document: pick how to start (a template, a blank page, or importing a file), then the
@@ -10,7 +10,7 @@ import { DOC_TYPES, REVIEW_INTERVALS, TEMPLATES, intervalLabel, nextDocumentNumb
  */
 const open = defineModel<boolean>('open', { default: false })
 const sopee = useSopee()
-const { departments, members, me, org } = sopee
+const { departments, me, org } = sopee
 const { notify } = useToast()
 
 const step = ref<'start' | 'details'>('start')
@@ -19,7 +19,6 @@ const form = reactive({ title: '', docType: 'sop' as DocType, departmentId: '', 
 const error = ref('')
 const busy = ref(false)
 
-const owners = computed(() => members.value.filter((m) => m.access !== 'viewer'))
 watch(open, (v) => {
   if (!v) return
   step.value = 'start'
@@ -36,6 +35,8 @@ function choose(t: Template) {
 }
 
 const intervals = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b))
+const intervalOptions = computed(() => intervals.value.map((m) => ({ value: String(m), label: intervalLabel(m) })))
+const ownerOptions = useOwnerOptions()
 const preview = computed(() => nextDocumentNumber(departments.value.find((d) => d.id === form.departmentId)))
 
 async function create() {
@@ -89,10 +90,8 @@ async function create() {
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label for="nd-type" class="mb-1 block text-[12px] font-medium text-ink-2">Type</label>
-              <select id="nd-type" v-model="form.docType" class="sp-field">
-                <option v-for="(t, key) in DOC_TYPES" :key="key" :value="key">{{ t.label }}</option>
-              </select>
+              <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Type</p>
+              <UiPicker :model-value="[form.docType]" :options="DOC_TYPE_OPTIONS" single variant="field" label="Type" @update:model-value="(v) => (form.docType = v[0] as DocType)" />
             </div>
             <div>
               <p class="mb-1 text-[12px] font-medium text-ink-2">Department</p>
@@ -104,17 +103,16 @@ async function create() {
           </div>
           <div class="grid gap-4 sm:grid-cols-2">
             <div>
-              <label for="nd-owner" class="mb-1 block text-[12px] font-medium text-ink-2">Owner</label>
-              <select id="nd-owner" v-model="form.ownerId" class="sp-field">
-                <option v-for="m in owners" :key="m.id" :value="m.id">{{ m.name }}{{ m.id === me?.id ? ' (you)' : '' }}</option>
-              </select>
-              <p class="mt-1 text-[11.5px]/4 text-ink-4">Keeps it current and reviews it on schedule.</p>
+              <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Owner</p>
+              <UiPicker
+                :model-value="form.ownerId ? [form.ownerId] : []" :options="ownerOptions" single variant="field" label="Owner" placeholder="Find a person"
+                describedby="nd-owner-hint" @update:model-value="(v) => (form.ownerId = v[0] ?? '')"
+              />
+              <p id="nd-owner-hint" class="mt-1 text-[11.5px]/4 text-ink-4">Keeps it current and reviews it on schedule.</p>
             </div>
             <div>
-              <label for="nd-interval" class="mb-1 block text-[12px] font-medium text-ink-2">Review every</label>
-              <select id="nd-interval" v-model.number="form.interval" class="sp-field">
-                <option v-for="m in intervals" :key="m" :value="m">{{ intervalLabel(m) }}</option>
-              </select>
+              <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Review every</p>
+              <UiPicker :model-value="[String(form.interval)]" :options="intervalOptions" single variant="field" label="Review every" @update:model-value="(v) => (form.interval = Number(v[0]))" />
             </div>
           </div>
           <label class="flex items-start gap-2.5">

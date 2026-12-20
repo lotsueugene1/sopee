@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next'
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { DOC_TYPES, REVIEW_INTERVALS, addMonths, intervalLabel, type DocType } from '#shared/library'
+import { REVIEW_INTERVALS, addMonths, intervalLabel, type DocType } from '#shared/library'
 import type { SopDocument } from '#shared/types/sopee'
 
 /** A document's control properties. Its number never changes, even when it moves department. */
 const open = defineModel<boolean>('open', { default: false })
 const { document: doc } = defineProps<{ document: SopDocument }>()
 const sopee = useSopee()
-const { members, me } = sopee
+const { me } = sopee
 const { notify } = useToast()
 const { calendarDay } = useFormat()
 
@@ -16,8 +16,8 @@ const form = reactive({ title: '', docType: 'sop' as DocType, departmentId: '', 
 const error = ref('')
 const busy = ref(false)
 const allowed = computed(() => canManageDocument(doc, me.value))
-const owners = computed(() => members.value.filter((m) => m.access !== 'viewer'))
-const intervals = computed(() => [...new Set([...REVIEW_INTERVALS, doc.reviewIntervalMonths])].sort((a, b) => a - b))
+const ownerOptions = useOwnerOptions()
+const intervalOptions = computed(() => [...new Set([...REVIEW_INTERVALS, doc.reviewIntervalMonths])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: intervalLabel(m) })))
 
 watch(open, (v) => {
   if (!v) return
@@ -80,10 +80,8 @@ async function save() {
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
-                <label for="dp-type" class="mb-1 block text-[12px] font-medium text-ink-2">Type</label>
-                <select id="dp-type" v-model="form.docType" class="sp-field">
-                  <option v-for="(t, key) in DOC_TYPES" :key="key" :value="key">{{ t.label }}</option>
-                </select>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Type</p>
+                <UiPicker :model-value="[form.docType]" :options="DOC_TYPE_OPTIONS" single variant="field" label="Type" @update:model-value="(v) => (form.docType = v[0] as DocType)" />
               </div>
               <div>
                 <p class="mb-1 text-[12px] font-medium text-ink-2">Department</p>
@@ -95,18 +93,19 @@ async function save() {
             </div>
             <div class="grid gap-4 sm:grid-cols-2">
               <div>
-                <label for="dp-owner" class="mb-1 block text-[12px] font-medium text-ink-2">Owner</label>
-                <select id="dp-owner" v-model="form.ownerId" class="sp-field">
-                  <option v-if="!form.ownerId" value="" disabled>Choose an owner</option>
-                  <option v-for="m in owners" :key="m.id" :value="m.id">{{ m.name }}{{ m.id === me?.id ? ' (you)' : '' }}</option>
-                </select>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Owner</p>
+                <UiPicker
+                  :model-value="form.ownerId ? [form.ownerId] : []" :options="ownerOptions" single variant="field" label="Owner" placeholder="Find a person"
+                  empty-label="Choose an owner" @update:model-value="(v) => (form.ownerId = v[0] ?? '')"
+                />
               </div>
               <div>
-                <label for="dp-interval" class="mb-1 block text-[12px] font-medium text-ink-2">Review every</label>
-                <select id="dp-interval" v-model.number="form.interval" class="sp-field">
-                  <option v-for="m in intervals" :key="m" :value="m">{{ intervalLabel(m) }}</option>
-                </select>
-                <p v-if="nextReview" class="mt-1 text-[11.5px]/4 text-ink-4">Next review {{ calendarDay(nextReview) }}</p>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Review every</p>
+                <UiPicker
+                  :model-value="[String(form.interval)]" :options="intervalOptions" single variant="field" label="Review every"
+                  :describedby="nextReview ? 'dp-next-review' : undefined" @update:model-value="(v) => (form.interval = Number(v[0]))"
+                />
+                <p v-if="nextReview" id="dp-next-review" class="mt-1 text-[11.5px]/4 text-ink-4">Next review {{ calendarDay(nextReview) }}</p>
               </div>
             </div>
             <label class="flex items-start gap-2.5">

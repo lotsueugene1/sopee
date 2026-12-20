@@ -68,6 +68,10 @@ const { byId: integrationById, loadSetup } = useIntegrations()
 onMounted(() => loadSetup())
 const notetakerSetup = computed(() => integrationById('notetaker')?.setup ?? null)
 const retentionChoices = computed(() => [...new Set([...RETENTION_CHOICES, org.value.meetingRetentionDays])])
+const retentionOptions = computed(() => retentionChoices.value.map((d) => ({ value: String(d), label: retentionLabel(d) })))
+const zoneOptions = computed(() => zones.value.map((z) => ({ value: z, label: z.replaceAll('_', ' ') })))
+const THRESHOLD_OPTIONS = [0.5, 0.6, 0.7, 0.8, 0.9].map((t) => ({ value: String(t), label: `${Math.round(t * 100)}%` }))
+const ACCESS_OPTIONS = [{ value: 'admin', label: 'Admin' }, { value: 'approver', label: 'Approver' }, { value: 'viewer', label: 'Viewer' }]
 const savingPrivacy = ref(false)
 async function savePrivacy() {
   if (!privacyDirty.value) return
@@ -213,18 +217,21 @@ async function revoke(id: string, email: string) {
                 <input id="org-name" v-model="orgName" class="sp-field max-w-md" maxlength="80" required :disabled="!isAdmin">
               </div>
               <div class="sp-card-row flex flex-col gap-2">
-                <label for="org-threshold" :class="FIELD_LABEL">Draft a change when Sopee is at least this confident</label>
-                <select id="org-threshold" v-model.number="threshold" class="sp-field max-w-[160px]" :disabled="!isAdmin">
-                  <option v-for="t in [0.5, 0.6, 0.7, 0.8, 0.9]" :key="t" :value="t">{{ Math.round(t * 100) }}%</option>
-                </select>
-                <p :class="FIELD_HINT">Decisions below it wait in Decisions for someone to look at instead of being drafted.</p>
+                <span :class="FIELD_LABEL" aria-hidden="true">Draft a change when Sopee is at least this confident</span>
+                <UiPicker
+                  :model-value="[String(threshold)]" :options="THRESHOLD_OPTIONS" single variant="field" class="max-w-[160px]"
+                  label="Draft a change when Sopee is at least this confident" :readonly="!isAdmin" describedby="org-threshold-hint"
+                  @update:model-value="(v) => (threshold = Number(v[0]))"
+                />
+                <p id="org-threshold-hint" :class="FIELD_HINT">Decisions below it wait in Decisions for someone to look at instead of being drafted.</p>
               </div>
               <div class="sp-card-row flex flex-col gap-2">
-                <label for="org-zone" :class="FIELD_LABEL">Time zone</label>
+                <span :class="FIELD_LABEL" aria-hidden="true">Time zone</span>
                 <div class="flex flex-wrap items-center gap-2">
-                  <select id="org-zone" v-model="timeZone" class="sp-field max-w-[280px]" :disabled="!isAdmin" aria-describedby="org-zone-hint">
-                    <option v-for="z in zones" :key="z" :value="z">{{ z.replaceAll('_', ' ') }}</option>
-                  </select>
+                  <UiPicker
+                    :model-value="[timeZone]" :options="zoneOptions" single variant="field" class="max-w-[280px]" label="Time zone" placeholder="Find a time zone"
+                    :readonly="!isAdmin" describedby="org-zone-hint" @update:model-value="(v) => (timeZone = v[0]!)"
+                  />
                   <UiButton v-if="isAdmin && timeZone !== localZone" size="sm" variant="ghost" type="button" @click="timeZone = localZone">Use {{ localZone.replaceAll('_', ' ') }}</UiButton>
                 </div>
                 <p id="org-zone-hint" :class="FIELD_HINT">Document versions are named for the day they’re published in this time zone: one published now would be <span class="font-mono">{{ todayLabel }}</span>. Changing it doesn’t rename versions already published.</p>
@@ -246,10 +253,11 @@ async function revoke(id: string, email: string) {
           <UiTray :icon="PhShieldCheck" title="Meeting privacy" meta="Applies to the meeting notetaker and uploaded transcripts">
             <form id="privacy-form" @submit.prevent="savePrivacy">
               <div class="sp-card-row flex flex-col gap-2">
-                <label for="org-retention" :class="FIELD_LABEL">Keep meeting transcripts for</label>
-                <select id="org-retention" v-model="retention" class="sp-field max-w-[200px]" :disabled="!isAdmin" aria-describedby="org-retention-hint">
-                  <option v-for="d in retentionChoices" :key="String(d)" :value="d">{{ retentionLabel(d) }}</option>
-                </select>
+                <span :class="FIELD_LABEL" aria-hidden="true">Keep meeting transcripts for</span>
+                <UiPicker
+                  :model-value="[String(retention)]" :options="retentionOptions" single variant="field" class="max-w-[200px]" label="Keep meeting transcripts for"
+                  :readonly="!isAdmin" describedby="org-retention-hint" @update:model-value="(v) => (retention = v[0] === 'null' ? null : Number(v[0]))"
+                />
                 <p id="org-retention-hint" :class="FIELD_HINT">Counted from when each line was said, and applied to transcripts already saved. Expired lines disappear for everyone at once and are then deleted. Decisions and SOP changes made from a meeting stay.</p>
               </div>
               <div class="sp-card-row flex flex-col gap-2">
@@ -322,9 +330,10 @@ async function revoke(id: string, email: string) {
                       />
                     </td>
                     <td>
-                      <select v-if="canManage(m)" :value="m.access" class="sp-field h-7 w-28 text-[12px]" :aria-label="`Access for ${m.name}`" @change="setRole(m, ($event.target as HTMLSelectElement).value as Access)">
-                        <option value="admin">Admin</option><option value="approver">Approver</option><option value="viewer">Viewer</option>
-                      </select>
+                      <UiPicker
+                        v-if="canManage(m)" :model-value="[m.access]" :options="ACCESS_OPTIONS" single variant="cell" class="w-32!" :label="`Access for ${m.name}`"
+                        @update:model-value="(v) => setRole(m, v[0] as Access)"
+                      />
                       <UiPill v-else :tone="m.access === 'owner' || m.access === 'admin' ? 'accent' : 'neutral'">{{ ACCESS[m.access] }}</UiPill>
                     </td>
                     <td class="whitespace-nowrap text-right">

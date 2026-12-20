@@ -24,6 +24,8 @@ const tried = ref(false)
 // Only published documents take section changes: drafts are edited whole, the archive is read-only
 const proposable = computed(() => documents.value.filter((d) => d.status === 'published'))
 const doc = computed(() => proposable.value.find((d) => d.id === form.documentId))
+const docOptions = computed(() => proposable.value.map((d) => ({ value: d.id, label: `${d.number} ${d.title}` })))
+const sectionOptions = computed(() => (doc.value?.sections ?? []).map((s) => ({ value: s.id, label: `${s.number} ${s.heading}` })))
 const section = computed(() => doc.value?.sections.find((s) => s.id === form.sectionId))
 
 function reset() {
@@ -126,17 +128,18 @@ async function send() {
 
             <div class="grid gap-3 sm:grid-cols-2">
               <div>
-                <label for="p-doc" class="mb-1 block text-[12px] font-medium text-ink-2">SOP</label>
-                <select id="p-doc" :value="form.documentId" class="sp-field" @change="pickDocument(($event.target as HTMLSelectElement).value)">
-                  <option v-if="!form.documentId" value="" disabled>Choose an SOP</option>
-                  <option v-for="d in proposable" :key="d.id" :value="d.id">{{ d.number }} {{ d.title }}</option>
-                </select>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">SOP</p>
+                <UiPicker
+                  :model-value="form.documentId ? [form.documentId] : []" :options="docOptions" single variant="field" label="SOP" placeholder="Find an SOP"
+                  empty-label="Choose an SOP" @update:model-value="(v) => v[0] && pickDocument(v[0])"
+                />
               </div>
               <div>
-                <label for="p-section" class="mb-1 block text-[12px] font-medium text-ink-2">Section</label>
-                <select id="p-section" :value="form.sectionId" class="sp-field" :disabled="!doc" @change="pickSection(($event.target as HTMLSelectElement).value)">
-                  <option v-for="s in doc?.sections ?? []" :key="s.id" :value="s.id">{{ s.number }} {{ s.heading }}</option>
-                </select>
+                <p class="mb-1 text-[12px] font-medium text-ink-2" aria-hidden="true">Section</p>
+                <UiPicker
+                  :model-value="form.sectionId ? [form.sectionId] : []" :options="sectionOptions" single variant="field" label="Section" placeholder="Find a section"
+                  :readonly="!doc" empty-label="Choose an SOP first" @update:model-value="(v) => v[0] && pickSection(v[0])"
+                />
               </div>
             </div>
 

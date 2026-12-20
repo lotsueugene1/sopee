@@ -1,0 +1,244 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Sopee's AWS services around its Amplify app. EventBridge Scheduler starts a Step Functions workflow
+  that runs Sopee's background work (reading conversations for decisions, indexing for search,
+  reminders) every few minutes and its retention run every hour, calling the app over HTTPS with
+  secrets kept in EventBridge connections. Nothing here holds data; the app keeps it in Postgres.
+
+Parameters:
+  AppUrl:
+    Type: String
+    Description: The deployed app's address, without a trailing slash, such as https://main.d1abc2def3.amplifyapp.com
+    AllowedPattern: '^https://[A-Za-z0-9.-]+$'
+    ConstraintDescription: an https address with no path or trailing slash
+  CronSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: The app's CRON_SECRET (at least 32 characters)
+  MaintenanceSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: The app's MAINTENANCE_SECRET (at least 32 characters)
+  RunEveryMinutes:
+    Type: Number
+    Default: 5
+    MinValue: 2
+    MaxValue: 60
+    Description: Minutes between background runs
+
+Resources:
+  # ── What the workflow calls the app with ────────────────────────────────────────────────────
+  # EventBridge keeps each secret in Secrets Manager and adds it as the Authorization header
+  JobsConnection:
+    Type: AWS::Events::Connection
+    Properties:
+      Description: Sopee background work (POST /api/jobs/run)
+      AuthorizationType: API_KEY
+      AuthParameters:
+        ApiKeyAuthParameters:
+          ApiKeyName: Authorization
+          ApiKeyValue: !Sub 'Bearer ${CronSecret}'
+  RetentionConnection:
+    Type: AWS::Events::Connection
+    Properties:
+      Description: Sopee retention run (POST /api/maintenance/retention)
+      AuthorizationType: API_KEY
+      AuthParameters:
+        ApiKeyAuthParameters:
+          ApiKeyName: Authorization
+          ApiKeyValue: !Sub 'Bearer ${MaintenanceSecret}'
+
+  # ── The workflow ────────────────────────────────────────────────────────────────────────────
+  BackgroundLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/vendedlogs/states/${AWS::StackName}-background'
+      RetentionInDays: 30
+
+  BackgroundRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Lets Sopee's background workflow call the app and write its logs
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: states.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: call-the-app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:InvokeHTTPEndpoint
+                Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${AWS::StackName}-background'
+                Condition:
+                  StringEquals: { 'states:HTTPMethod': POST }
+                  StringLike: { 'states:HTTPEndpoint': !Sub '${AppUrl}/api/*' }
+              - Effect: Allow
+                Action: events:RetrieveConnectionCredentials
+                Resource: [!GetAtt JobsConnection.Arn, !GetAtt RetentionConnection.Arn]
+              - Effect: Allow
+                Action: [secretsmanager:GetSecretValue, secretsmanager:DescribeSecret]
+                Resource: [!GetAtt JobsConnection.SecretArn, !GetAtt RetentionConnection.SecretArn]
+        - PolicyName: write-logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              # Step Functions delivers its logs through CloudWatch Logs' log delivery, which takes these on any resource
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogDelivery
+                  - logs:GetLogDelivery
+                  - logs:UpdateLogDelivery
+                  - logs:DeleteLogDelivery
+                  - logs:ListLogDeliveries
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                  - logs:DescribeLogGroups
+                Resource: '*'
+
+  Background:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${AWS::StackName}-background'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt BackgroundRole.Arn
+      LoggingConfiguration:
+        Level: ERROR
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup: { LogGroupArn: !GetAtt BackgroundLogs.Arn }
+      DefinitionSubstitutions:
+        JobsUrl: !Sub '${AppUrl}/api/jobs/run'
+        RetentionUrl: !Sub '${AppUrl}/api/maintenance/retention'
+        JobsConnection: !GetAtt JobsConnection.Arn
+        RetentionConnection: !GetAtt RetentionConnection.Arn
+      Definition:
+        Comment: >-
+          Runs Sopee's due background work, a round at a time while work is left (at most five rounds),
+          or its retention run. Each round is one call the app answers within a minute.
+        StartAt: Which
+        States:
+          Which:
+            Type: Choice
+            Choices:
+              - Variable: $.task
+                StringEquals: retention
+                Next: Retention
+            Default: Start
+          Start:
+            Type: Pass
+            Result: { round: 0 }
+            Next: Jobs
+          Jobs:
+            Type: Task
+            Resource: arn:aws:states:::http:invoke
+            Parameters:
+              ApiEndpoint: ${JobsUrl}
+              Method: POST
+              Authentication: { ConnectionArn: '${JobsConnection}' }
+              Headers: { Content-Type: application/json }
+              RequestBody: {}
+            TimeoutSeconds: 60
+            Retry:
+              - ErrorEquals: [States.Timeout, States.Http.StatusCode.502, States.Http.StatusCode.503, States.Http.StatusCode.504]
+                IntervalSeconds: 10
+                MaxAttempts: 2
+                BackoffRate: 2
+            ResultSelector:
+              remaining.$: $.ResponseBody.remaining
+              done.$: $.ResponseBody.done
+              failed.$: $.ResponseBody.failed
+            ResultPath: $.last
+            Next: Count
+          Count:
+            Type: Pass
+            Parameters:
+              round.$: States.MathAdd($.round, 1)
+              last.$: $.last
+            Next: More
+          More:
+            Type: Choice
+            Choices:
+              - And:
+                  - Variable: $.last.remaining
+                    NumericGreaterThan: 0
+                  - Variable: $.round
+                    NumericLessThan: 5
+                Next: Jobs
+            Default: Done
+          Retention:
+            Type: Task
+            Resource: arn:aws:states:::http:invoke
+            Parameters:
+              ApiEndpoint: ${RetentionUrl}
+              Method: POST
+              Authentication: { ConnectionArn: '${RetentionConnection}' }
+              Headers: { Content-Type: application/json }
+              RequestBody: {}
+            TimeoutSeconds: 60
+            Retry:
+              - ErrorEquals: [States.Timeout, States.Http.StatusCode.502, States.Http.StatusCode.503, States.Http.StatusCode.504]
+                IntervalSeconds: 30
+                MaxAttempts: 2
+                BackoffRate: 2
+            End: true
+          Done:
+            Type: Succeed
+
+  # ── When it runs ────────────────────────────────────────────────────────────────────────────
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Lets EventBridge Scheduler start Sopee's background workflow
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: start-the-workflow
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref Background
+
+  JobsSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Description: Sopee background work
+      ScheduleExpression: !Sub 'rate(${RunEveryMinutes} minutes)'
+      FlexibleTimeWindow: { Mode: 'OFF' }
+      Target:
+        Arn: !Ref Background
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"task":"jobs"}'
+        RetryPolicy: { MaximumRetryAttempts: 0 }
+
+  RetentionSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Description: Sopee retention run
+      ScheduleExpression: rate(1 hour)
+      FlexibleTimeWindow: { Mode: FLEXIBLE, MaximumWindowInMinutes: 15 }
+      Target:
+        Arn: !Ref Background
+        RoleArn: !GetAtt SchedulerRole.Arn
+        Input: '{"task":"retention"}'
+        RetryPolicy: { MaximumRetryAttempts: 2 }
+
+Outputs:
+  BackgroundWorkflow:
+    Description: The Step Functions workflow that runs Sopee's background work
+    Value: !Ref Background

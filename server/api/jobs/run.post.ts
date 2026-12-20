@@ -8,9 +8,10 @@ import { runJobs } from '../../services/jobs'
  *
  * Two callers:
  * - A signed-in member, for their own workspace: the app calls this while it's open and after a
- *   publish, and admins can press "Check now". This is how jobs run until there is a scheduler.
- * - A scheduler, for every workspace, with `Authorization: Bearer <CRON_SECRET>`. Not used on
- *   Amplify (no cron); kept ready for when jobs move to a scheduled platform.
+ *   publish, and admins can press "Check now".
+ * - The scheduled workflow (infra/aws.yaml: EventBridge Scheduler starting AWS Step Functions), for
+ *   every workspace, with `Authorization: Bearer <CRON_SECRET>`. It calls again while `remaining`
+ *   says work is left, so each call stays within the host's minute.
  */
 
 const Body = z.object({ orgId: z.string().uuid().optional(), now: z.boolean().optional() })

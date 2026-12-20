@@ -1,8 +1,8 @@
 import { timingSafeEqual } from 'node:crypto'
 
 /**
- * The retention run, for a scheduler outside Sopee (EventBridge Scheduler, a GitHub Actions
- * cron, …) to call hourly with `Authorization: Bearer $MAINTENANCE_SECRET`. Deletes expired
+ * The retention run, called hourly by the scheduled workflow (infra/aws.yaml) with
+ * `Authorization: Bearer $MAINTENANCE_SECRET`. Deletes expired
  * meeting transcripts and retries provider deletions. Members never see expired transcript
  * lines even between runs: the database hides them.
  */

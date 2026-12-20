@@ -61,7 +61,7 @@ The screenshot at the top shows step 5 for an example from the demo: a refund wi
 
 Slack, the meeting notetaker and uploaded meeting transcripts feed the decision pipeline today, and existing SOPs come in by uploading a Word, PDF, Markdown or text file, or from a Google Doc or Notion page once an admin connects them. Those imports read a document once, into a draft; Sopee never writes back to Google Docs or Notion. Microsoft Teams channels, Confluence, SharePoint and calendars are not connected yet, so the app doesn't offer them. Meeting summaries and action items, recap delivery, and notifications by email or Slack are not complete either (notifications and reminders arrive in the app), so this README does not present them as working features.
 
-The current impact analysis detects drift caused by a specific decision. A general-purpose scan for unrelated contradictions across the entire library is a future extension. Background decision jobs are durable and retryable, but are currently run while the app is open or when an admin asks it to check now; the scheduler entry point is prepared for a future always-on worker.
+The current impact analysis detects drift caused by a specific decision. A general-purpose scan for unrelated contradictions across the entire library is a future extension. Background jobs are durable and retryable. Deployed, EventBridge Scheduler and AWS Step Functions run them every few minutes for every workspace, whether or not anyone has Sopee open.
 
 ## Built on AWS Amplify
 
@@ -70,6 +70,7 @@ Sopee runs on AWS Amplify Gen 3. One short file, [amplify.jsonc](amplify.jsonc),
 - **Hosting and server routes** run the Nuxt application, webhooks, Sopee Agent's streamed answers, document exports and governed write operations together.
 - **Managed Postgres** stores the operational record: conversations, evidence, decisions, documents, sections, versions, revisions, approval signatures, acknowledgments, trainings, quiz attempts, certificates, audit events and background jobs. Database constraints, transactions and row-level security protect state even when several people act at once.
 - **Sign-in** uses Amplify's built-in email and password authentication. A member's requests run with their own session, so row-level security applies, and privileged server logic runs only after a membership and role check. Anything that does not come from a member is verified another way: webhooks by signature, integration callbacks by signed state, scheduled runs by a secret. The one deliberate exception is the public demo, which lets anyone into the shared demo workspace as its owner while it is switched on.
+- **EventBridge Scheduler and AWS Step Functions** run Sopee's background work without anyone signed in. Every five minutes a schedule starts a Step Functions workflow that calls the app's job route over HTTPS, a round at a time while work is left: reading new conversations for decisions, indexing published sections for search, telling owners about reviews coming due and sending reminders. An hourly schedule runs transcript retention the same way. The secrets those calls present live in EventBridge connections, stored in AWS Secrets Manager, and the workflow logs failures to CloudWatch Logs. [infra/aws.yaml](infra/aws.yaml) sets it all up with one command.
 - **Amazon Bedrock** provides two different forms of intelligence without application API keys. Claude interprets conversations, assesses impact and drafts text. Cohere Embed v4 creates 1,024-dimensional vectors for semantic retrieval.
 
 ### Retrieval and structured intelligence
@@ -90,11 +91,11 @@ Deterministic application and database logic controls authority, permissions, ap
 
 ### Reliable background work and privacy
 
-Signed Slack and meeting webhooks are verified, deduplicated and reduced to the data Sopee needs. Selected Slack channels are the only ones retained. Decision detection is queued after message bursts, claimed atomically, retried with backoff and recorded without logging conversation content in errors. Meeting recording requires a consent confirmation, announces itself visibly and in chat, honors "stop recording", deletes the provider's media after transcript import and supports workspace transcript retention.
+Signed Slack and meeting webhooks are verified, deduplicated and reduced to the data Sopee needs. Selected Slack channels are the only ones retained. Decision detection is queued after message bursts, claimed atomically, retried with backoff and recorded without logging conversation content in errors. The scheduled workflow, an open browser tab and an admin's "Check now" can all run the queue at once: each job is claimed by one of them only. Meeting recording requires a consent confirmation, announces itself visibly and in chat, honors "stop recording", deletes the provider's media after transcript import and supports workspace transcript retention.
 
 It was built with an AI coding agent guided by the AWS Amplify skill from the AWS Agent Toolkit, from the first scaffold through the database, sign-in and deployment. [docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) shows the skill installed and how it was used.
 
-Hosting, the database and sign-in run on Amplify's free plan. The two parts that cost money as they are used are Bedrock inference and the outside meeting recording service. Sopee records token usage by workspace and purpose, without storing prompt or response content in the usage log, so cost remains visible.
+Hosting, the database and sign-in run on Amplify's free plan. The two parts that cost money as they are used are Bedrock inference and the outside meeting recording service; the scheduled background work costs cents a month in Step Functions transitions. Sopee records token usage by workspace and purpose, without storing prompt or response content in the usage log, so cost remains visible.
 
 ## Run it yourself
 
@@ -131,6 +132,19 @@ npm run test:e2e               # browser tests, against the local stack
 npm run typecheck
 aws amplifygen3 deploy         # a preview environment; add -e production for the real one
 ```
+
+Deployed, the background work runs on a schedule once the AWS side is set up. Give the app two secrets, deploy it, then create the schedule and workflow from [infra/aws.yaml](infra/aws.yaml) with the app's address and the same secrets:
+
+```sh
+CRON_SECRET=$(openssl rand -hex 32) MAINTENANCE_SECRET=$(openssl rand -hex 32)
+printf %s "$CRON_SECRET" | aws amplifygen3 var set CRON_SECRET --secret --env production
+printf %s "$MAINTENANCE_SECRET" | aws amplifygen3 var set MAINTENANCE_SECRET --secret --env production
+aws amplifygen3 deploy -e production
+aws cloudformation deploy --stack-name sopee --template-file infra/aws.yaml --capabilities CAPABILITY_IAM \
+  --parameter-overrides AppUrl=https://your-app-address CronSecret="$CRON_SECRET" MaintenanceSecret="$MAINTENANCE_SECRET"
+```
+
+Locally, the open app runs the background work itself. To call the job route the way the workflow does, put a `CRON_SECRET` of 32 or more characters in `.env`, restart `aws amplifygen3 local run`, and `curl -X POST http://localhost:3000/api/jobs/run -H "Authorization: Bearer $CRON_SECRET" -H 'Content-Type: application/json' -d '{}'`.
 
 ## Credits
 

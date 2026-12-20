@@ -2,9 +2,9 @@ import { detectDecisions } from '../intelligence/detect'
 import { syncIndex } from '../retrieval'
 
 /*
- * Background jobs, kept in the job table and run by whoever calls runJobs: for now the app itself
- * (while someone has Sopee open, after a publish, or when an admin presses "Check now"); later, a
- * scheduler calling POST /api/jobs/run with CRON_SECRET. Jobs are claimed atomically (claim_jobs),
+ * Background jobs, kept in the job table and run by whoever calls runJobs: the scheduled workflow
+ * calling POST /api/jobs/run with CRON_SECRET (infra/aws.yaml), and the app itself while someone has
+ * Sopee open, after a publish, or when an admin presses "Check now". Jobs are claimed atomically (claim_jobs),
  * retried with backoff, and given up after a few attempts. Errors are kept as short codes, never
  * content. Each run also tells owners of reviews coming due and reminds people of what still waits
  * on them.

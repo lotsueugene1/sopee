@@ -1,7 +1,8 @@
 /*
  * Runs the workspace's due background work while someone has Sopee open: every minute, only in a
- * visible tab. With no scheduler on the host, this is what runs it; claiming is atomic, so several
- * open tabs never do the same work twice.
+ * visible tab. Deployed with the scheduled workflow (infra/aws.yaml), work also runs with nobody
+ * signed in; locally, this is what runs it. Claiming is atomic, so open tabs and the workflow never
+ * do the same work twice.
  */
 const EVERY_MS = 60_000
 

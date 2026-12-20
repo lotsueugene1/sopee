@@ -144,7 +144,8 @@ test('edit draft opens the rich-text editor (Tiptap)', async ({ page }) => {
   await page.goto('/review/REV-4287')
   await page.waitForLoadState('networkidle') // clicks before hydration are dropped
   await page.getByRole('button', { name: /edit draft/i }).first().click()
-  await expect(page.getByLabel('Proposed section text')).toBeVisible()
+  // The draft's text opens in the document editor, in place of the diff
+  await expect(page.getByRole('textbox', { name: 'Document text' })).toBeVisible()
 })
 
 test('analytics draws its charts (ECharts)', async ({ page }) => {

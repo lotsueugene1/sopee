@@ -187,7 +187,9 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
             </p>
             <p v-else-if="item.state === 'unchanged'" class="text-[12.5px] text-ink-4">The draft left this section as it is, so it’s not included. Edit it by hand from the library if it does need a change.</p>
             <template v-else>
-              <textarea v-if="item.editing" v-model="item.after" class="sp-field min-h-40 font-mono text-[12.5px]/5" :aria-label="`New text for ${item.section.documentNumber} section ${item.section.number}`" />
+              <div v-if="item.editing" class="sp-scroll max-h-96 rounded-lg bg-surface-card ring-[0.5px] ring-line-field">
+                <LazyLibraryEditor :markdown="item.after" compact autofocus @change="item.after = $event" />
+              </div>
               <UiDiff v-else :before="item.before" :after="item.after" class="max-h-72" :label="`Changes to ${item.section.documentNumber} section ${item.section.number}`" />
               <UiButton size="sm" variant="ghost" class="self-start" :disabled="creating" @click="item.editing = !item.editing">
                 <PhPencilSimple aria-hidden="true" /> {{ item.editing ? 'Show changes' : 'Edit text' }}

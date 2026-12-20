@@ -742,16 +742,33 @@
   .sp-assist-act:hover:not(:disabled) { background: var(--surface-hover); color: var(--ink-1); }
   .sp-assist-act:disabled { opacity: 0.4; cursor: default; }
   .sp-assist-act[aria-pressed='true'] { color: var(--ink-1); }
-  .sp-callout { border-radius: 8px; background: var(--info-soft); padding: 10px 12px; box-shadow: inset 2px 0 0 var(--info); }
-  .sp-callout[data-kind='warning'], .sp-callout[data-kind='caution'] { background: var(--warn-soft); box-shadow: inset 2px 0 0 var(--warn); }
-  .sp-callout[data-kind='important'] { background: var(--bad-soft); box-shadow: inset 2px 0 0 var(--bad); }
-  .sp-callout[data-kind='tip'] { background: var(--ok-soft); box-shadow: inset 2px 0 0 var(--ok); }
+  /* Callouts look like the app's own notes: a soft fill and a hairline ring in the same color, no side stripe */
+  .sp-callout { --tone: var(--info); border-radius: 8px; background: var(--info-soft); padding: 10px 12px; box-shadow: 0 0 0 0.5px color-mix(in oklab, var(--tone) 25%, transparent); }
+  .sp-callout[data-kind='warning'], .sp-callout[data-kind='caution'] { --tone: var(--warn); background: var(--warn-soft); }
+  .sp-callout[data-kind='important'] { --tone: var(--bad); background: var(--bad-soft); }
+  .sp-callout[data-kind='tip'] { --tone: var(--ok); background: var(--ok-soft); }
   .sp-callout-title { font-weight: 600; color: var(--ink-1); }
-  /* The editor: the same prose, with selected table cells and placeholders */
+  /* A whole document on its own page, read or written: reading size, not UI size */
+  .sp-prose.sp-doc { font-size: 15px; line-height: 1.7; }
+  .sp-doc > * + * { margin-top: 12px; }
+  .sp-doc h2 { margin: 30px 0 6px; font-size: 19px; line-height: 1.35; letter-spacing: -0.01em; }
+  .sp-doc h3 { margin: 22px 0 4px; font-size: 16px; line-height: 1.4; }
+  .sp-doc h4 { margin: 18px 0 4px; font-size: 15px; }
+  .sp-doc > :is(h2, h3, h4):first-child { margin-top: 0; }
+  .sp-doc li + li { margin-top: 6px; }
+  .sp-doc :is(code, pre) { font-size: 13px; }
+  .sp-doc table { font-size: 14px; }
+  .sp-doc .sp-callout { padding: 12px 14px; }
+
+  /* The editor: the same prose, with selected table cells, placeholders and callouts as you write them */
   .sp-editor .ProseMirror { outline: none; min-height: 60vh; }
-  .sp-editor .ProseMirror h2 { margin-top: 22px; font-size: 16px; }
-  .sp-editor .ProseMirror h3 { margin-top: 16px; font-size: 14px; }
-  .sp-editor .ProseMirror > h2:first-child { margin-top: 0; }
+  .sp-editor-compact .ProseMirror { min-height: 8rem; }
+  .sp-editor .ProseMirror .is-empty::before {
+    content: attr(data-placeholder); float: left; height: 0; pointer-events: none; color: var(--ink-5);
+  }
+  .sp-editor .ProseMirror .suggestion { border-radius: 4px; background: var(--surface-well); padding: 1px 2px; }
+  .sp-editor .ProseMirror blockquote.sp-callout { border-left: 0; padding: 12px 14px; color: var(--ink-2); }
+  .sp-editor .ProseMirror .sp-callout-marker { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11.5px; color: var(--ink-4); }
   .sp-editor .ProseMirror .selectedCell { background: var(--accent-soft); }
   .sp-editor .ProseMirror td, .sp-editor .ProseMirror th { position: relative; min-width: 60px; }
   .sp-editor .ProseMirror .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 3px; background: var(--accent); }

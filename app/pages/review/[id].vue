@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhBooks, PhChatsCircle } from '@phosphor-icons/vue'
+import { PhBooks, PhChatsCircle, PhPencilSimple } from '@phosphor-icons/vue'
 import { FileText, Link2, MoreHorizontal, XCircle } from 'lucide-vue-next'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui'
 
@@ -31,24 +31,32 @@ definePageMeta({ crumbs: ({ params, sopee }) => [{ label: 'Change requests', to:
 const heading = computed(() => changeSet.value ? changeSet.value.title : revision.value!.title || (wholeDocument.value ? `${revision.value!.baseVersion === 0 ? 'First version' : 'New version'} of ${document.value.title}` : 'Untitled change'))
 useHead({ title: () => `${heading.value} · Sopee` })
 
-const editing = ref(false)
-// Tiptap is ~185 kB gzipped: keep it out of the page chunk, warm it once the page is idle so
-// "Edit draft" still opens instantly, and mount the dialog only after it is first opened.
-const loadEditor = () => import('~/components/review/EditDraftDialog.vue')
-const EditDraftDialog = defineAsyncComponent(loadEditor)
-const editorMounted = ref(false)
-watch(editing, (v) => v && (editorMounted.value = true))
-onMounted(() => {
-  const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500))
-  idle(() => void loadEditor())
-})
 const requesting = ref(false)
-// Whole-document drafts are edited in the full editor; section changes in the dialog
+const { notify } = useToast()
+
+// Editing the draft: a whole document on its own page, one section's text right here in place of the diff
+const editing = ref(false)
+const draftText = ref('')
+const takesEffect = ref<string | null>(null)
+const saving = ref(false)
 function edit() {
-  if (wholeDocument.value) return navigateTo(`/library/${document.value.id}/edit`)
+  if (wholeDocument.value) return navigateTo(`/library/${document.value.id}?edit=1`)
+  draftText.value = revision.value!.after
+  takesEffect.value = revision.value!.effectiveOn ?? null
   editing.value = true
 }
-const { notify } = useToast()
+async function saveDraft() {
+  saving.value = true
+  const r = await sopee.updateDraft(revision.value!.id, draftText.value.trim(), takesEffect.value)
+  saving.value = false
+  notify(r.error ?? 'Draft updated')
+  if (!r.error) editing.value = false
+}
+// Tiptap is large: keep it out of the page chunk, and warm it once the page is idle so "Edit draft" opens at once
+onMounted(() => {
+  const idle = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500))
+  idle(() => void import('~/components/library/Editor.vue'))
+})
 
 const busy = ref(false)
 async function perform(fn: () => Promise<{ error: string | null; status?: string }>, ok: (status?: string) => string) {
@@ -65,7 +73,6 @@ const approve = (mode: 'approve' | 'approve_all') =>
     : 'Approved. Waiting for the next approver')
 const requestChanges = (note: string) => perform(() => sopee.act(revision.value!.id, 'request_changes', note), () => 'Sent back for a redraft')
 const reject = () => perform(() => sopee.act(revision.value!.id, 'reject'), () => 'Revision rejected')
-const saveDraft = (md: string, effectiveOn: string | null) => perform(() => sopee.updateDraft(revision.value!.id, md, effectiveOn), () => 'Draft updated')
 async function copyLink() {
   await navigator.clipboard.writeText(window.location.href)
   notify('Link copied')
@@ -133,14 +140,26 @@ const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 tex
     >
       <ReviewConversation v-if="decision && conversation" :conversation="conversation" :decision="decision" class="min-h-0 [grid-area:convo]" />
       <ReviewProposal v-else :revision="revision" class="min-h-0 [grid-area:convo]" />
-      <ReviewSplitDiff :revision="revision" :document="document" :section="section" class="min-h-0 [grid-area:diff]" />
+      <UiTray
+        v-if="editing && section" :icon="PhPencilSimple" :title="`${document.number} ${document.title}`" :meta="`Editing §${section.number} ${section.heading}`"
+        class="self-start [grid-area:diff]"
+      >
+        <div>
+          <LazyLibraryEditor :markdown="revision.after" compact autofocus @change="draftText = $event" />
+        </div>
+        <div class="border-t-[0.5px] border-line-soft px-4 py-3">
+          <SopEffectiveDate id="draft-effective-on" v-model="takesEffect" />
+        </div>
+        <div class="sp-card-foot flex flex-wrap items-center justify-end gap-2">
+          <p class="mr-auto text-[12px] text-ink-4">Your edit replaces the draft and is recorded in the audit log.</p>
+          <UiButton :disabled="saving" @click="editing = false">Cancel</UiButton>
+          <UiButton variant="primary" :disabled="saving" @click="saveDraft">{{ saving ? 'Saving…' : 'Save draft' }}</UiButton>
+        </div>
+      </UiTray>
+      <ReviewSplitDiff v-else :revision="revision" :document="document" :section="section" class="min-h-0 [grid-area:diff]" />
       <ReviewDecisionPanel :revision="revision" :decision="decision" :conversation="conversation" :viewer-id="viewerId" :is-admin="sopee.isAdmin.value" :can-edit="sopee.canEdit.value" :busy="busy" :published-label="publishedVersion?.label" class="min-h-0 [grid-area:decide]" @approve="approve" @edit="edit" @request-changes="requesting = true" />
     </div>
 
-    <EditDraftDialog
-      v-if="editorMounted && section" v-model:open="editing" :markdown="revision.after" :effective-on="revision.effectiveOn ?? null"
-      :heading="`${document.number} ${document.title} §${section.number} ${section.heading}`" @save="saveDraft"
-    />
     <ReviewRequestChangesDialog v-model:open="requesting" @submit="requestChanges" />
   </div>
 </template>

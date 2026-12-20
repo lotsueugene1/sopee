@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { PhTreeStructure } from '@phosphor-icons/vue'
 import { Plus, Trash2 } from 'lucide-vue-next'
-import { nextDocumentNumber } from '#shared/library'
 import type { Department } from '#shared/types/sopee'
 
 /*
@@ -51,7 +50,7 @@ async function remove() {
             :value="d.name" :readonly="!isAdmin" required :label="`Name of ${d.name}`" class="max-w-[280px] text-[13px] font-medium"
             @save="(name) => rename(d, name)"
           />
-          <span class="block text-[12px] text-ink-4">{{ d.documentCount }} {{ d.documentCount === 1 ? 'document' : 'documents' }} · next is <span class="font-mono">{{ nextDocumentNumber(d) }}</span></span>
+          <span class="block text-[12px] text-ink-4">{{ d.documentCount }} {{ d.documentCount === 1 ? 'document' : 'documents' }}</span>
         </span>
         <span v-if="isAdmin" class="flex shrink-0 gap-1">
           <UiButton

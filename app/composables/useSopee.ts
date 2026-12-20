@@ -355,6 +355,16 @@ export function useSopee() {
   // ── library (server routes: they check the caller, number documents and route approvals) ──
   const createDocument = (input: { title: string; docType: string; departmentId?: string; ownerId?: string; reviewIntervalMonths?: number; requiresAcknowledgment?: boolean; markdown: string; origin: string }) =>
     viaApi<{ id: string; number: string; ref: string }>('/api/documents', input, 'Could not create the document.')
+  /** One version's text, for editing it in place. The workspace load leaves it out to stay small. */
+  async function versionMarkdown(documentId: string, version: number): Promise<{ error: string | null; markdown: string }> {
+    try {
+      const { data, error } = await (await backend()).from('document_version').select('markdown').eq('document_id', documentId).eq('version', version).maybeSingle()
+      if (error) return { error: friendlyError(error, 'Could not open the document.'), markdown: '' }
+      return { error: null, markdown: data?.markdown ?? '' }
+    } catch {
+      return { error: 'Could not reach the server. Check your connection and try again.', markdown: '' }
+    }
+  }
   const openDocumentDraft = (documentId: string) => viaApi<{ ref: string; created: boolean }>(`/api/documents/${documentId}/draft`, {}, 'Could not start a new version.')
   /** Autosave: no reload, so the editor keeps its own state while you type */
   const saveDocumentDraft = (documentId: string, draft: { markdown: string; title: string; rationale: string; changeType: string | null; effectiveOn: string | null }) =>
@@ -427,7 +437,7 @@ export function useSopee() {
     documentById, decisionById, conversationById, revisionById, revisionByRef, sectionById, memberById,
     createOrganization, updateOrganization, invite, revokeInvite, changeRole, updateMember, renameMe, removeMember, leaveWorkspace,
     act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript,
-    departments, createDocument, openDocumentDraft, saveDocumentDraft, submitDocumentDraft, discardDocumentDraft, updateDocument, reviewDocument,
+    departments, createDocument, versionMarkdown, openDocumentDraft, saveDocumentDraft, submitDocumentDraft, discardDocumentDraft, updateDocument, reviewDocument,
     acknowledgeDocument, archiveDocument, restoreDocument, deleteDocument, createDepartment, renameDepartment, deleteDepartment, teamRenamed: readonly(teamRenamed),
     changeSets, changeSetById, changeSetByRef, decisionByRef, authorityRules, authorityCustomized, authorityUpdatedAt,
     reviewDecision, saveAuthority, analyzeImpact, draftForDecision, createChangeSet, runJobs,

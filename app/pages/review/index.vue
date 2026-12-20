@@ -89,6 +89,7 @@ const rows = computed(() => filters.results)
     <UiPageHeader title="Change requests" hidden>
       <template v-if="canPropose" #actions><UiButton variant="primary" @click="proposing = true"><FilePen aria-hidden="true" /> Propose a change</UiButton></template>
     </UiPageHeader>
+    <ReviewProposeDialog v-if="canPropose" v-model:open="proposing" />
 
     <UiToolbar>
       <UiSearch v-model="query" placeholder="Search changes or SOPs" :width="300" class="max-sm:w-full!" />
@@ -157,6 +158,5 @@ const rows = computed(() => filters.results)
     <UiEmpty v-else class="border-t-[0.5px] border-line" :title="filter === 'open' ? 'Nothing to review' : 'Nothing matches'" :body="filter === 'open' ? 'New changes show up here as soon as Sopee drafts one or someone proposes one.' : 'Try another filter or search.'">
       <template #icon><PhGitPullRequest :size="20" weight="fill" /></template>
     </UiEmpty>
-    <SopProposeDialog v-if="canPropose" v-model:open="proposing" />
   </div>
 </template>

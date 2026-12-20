@@ -14,7 +14,7 @@ const { timeAgo, clockTime } = useFormat()
       <div class="min-w-0">
         <p class="text-[13px] font-medium text-ink-1">{{ revision.proposedBy?.name ?? 'A former member' }}</p>
         <p class="text-[12px] text-ink-4">{{ revision.proposedBy?.role ? `${revision.proposedBy.role} · ` : '' }}{{ timeAgo(revision.createdAt) }} at {{ clockTime(revision.createdAt) }}</p>
-        <blockquote class="mt-3 border-l-2 border-accent-line pl-3 text-[13px]/5 text-ink-2">{{ revision.summary || 'No reason given.' }}</blockquote>
+        <blockquote class="mt-3 rounded-lg bg-surface-well px-3 py-2 text-[13px]/5 text-ink-2 ring-[0.5px] ring-line-soft">{{ revision.summary || 'No reason given.' }}</blockquote>
       </div>
     </div>
   </UiTray>

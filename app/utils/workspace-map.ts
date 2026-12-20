@@ -155,7 +155,7 @@ export function buildWorkspace(raw: RawWorkspace) {
   }).sort((a, b) => a.number.localeCompare(b.number, 'en', { numeric: true }))
 
   const departments: Department[] = (raw.departments ?? []).map((x) => ({
-    id: x.id, name: x.name, code: x.code, nextNumber: x.next_number, documentCount: raw.documents.filter((d) => d.department_id === x.id).length,
+    id: x.id, name: x.name, code: x.code, documentCount: raw.documents.filter((d) => d.department_id === x.id).length,
   })).sort((a, b) => a.name.localeCompare(b.name))
 
   // Audit rows are never edited, so publishes keep the internal version number; show its label instead

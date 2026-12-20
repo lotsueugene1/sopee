@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PDFDocument } from 'pdf-lib'
-import { TEMPLATES, TEMPLATE_HINT, addMonths, daysBetween, intervalLabel, isDepartmentCode, nextDocumentNumber, retentionYears, reviewState, suggestCode, uniqueCode, unfilledSections } from '#shared/library'
+import { TEMPLATES, TEMPLATE_HINT, addMonths, daysBetween, intervalLabel, isDepartmentCode, retentionYears, reviewState, suggestCode, uniqueCode, unfilledSections } from '#shared/library'
 import { htmlToMarkdown, parseHtml } from '#shared/utils/html-to-markdown'
 import { pdfLinesToMarkdown, type PdfLine } from '#shared/utils/pdf-text'
 import { csvCell } from '../../server/utils/csv'
@@ -48,12 +48,6 @@ describe('departments, numbers and retention', () => {
     expect(isDepartmentCode('ops')).toBe(false)
     expect(isDepartmentCode('1AB')).toBe(false)
     expect(isDepartmentCode('TOOLONGX')).toBe(false)
-  })
-
-  it('previews the next number, past 999 too', () => {
-    expect(nextDocumentNumber({ code: 'OPS', nextNumber: 7 })).toBe('OPS-007')
-    expect(nextDocumentNumber({ code: 'OPS', nextNumber: 1234 })).toBe('OPS-1234')
-    expect(nextDocumentNumber(undefined)).toBe('GEN-…')
   })
 
   it('keeps documents at least six years when the workspace handles PHI', () => {

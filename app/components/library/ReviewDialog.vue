@@ -56,7 +56,7 @@ async function save() {
     return
   }
   notify('Review recorded. Revise the document, then send it for approval')
-  await navigateTo(`/library/${doc.id}/edit`)
+  await navigateTo(`/library/${doc.id}?edit=1`)
 }
 </script>
 

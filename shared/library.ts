@@ -140,5 +140,3 @@ export function uniqueCode(name: string, taken: Iterable<string>): string {
 
 export const SIGNATURE_MEANING: Record<'review' | 'approval', string> = { review: 'Reviewed', approval: 'Approved' }
 
-/** The number a new document in a department gets: its code and next number (OPS-014). */
-export const nextDocumentNumber = (d: { code: string; nextNumber: number } | undefined) => (d ? `${d.code}-${String(d.nextNumber).padStart(3, '0')}` : 'GEN-…')

@@ -122,8 +122,6 @@ export interface Department {
   /** Prefix of its documents' numbers (OPS → OPS-001) */
   code: string
   documentCount: number
-  /** The number the next document created in it gets (numbers are never reused) */
-  nextNumber: number
 }
 
 export interface DocReview {

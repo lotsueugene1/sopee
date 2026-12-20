@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhFileArrowUp, PhListNumbers, PhSlidersHorizontal } from '@phosphor-icons/vue'
 import { ClipboardPaste, FileText, FileUp, LoaderCircle, TriangleAlert, X } from 'lucide-vue-next'
-import { REVIEW_INTERVALS, intervalLabel, nextDocumentNumber, type DocType } from '#shared/library'
+import { REVIEW_INTERVALS, intervalLabel, type DocType } from '#shared/library'
 
 /*
  * Import a document from Word, PDF, Markdown or text. The file is read in the browser and turned
@@ -23,7 +23,8 @@ const markdown = ref('')
 const warnings = ref<string[]>([])
 const readError = ref('')
 const reading = ref(false)
-const tab = ref<'preview' | 'markdown'>('preview')
+/** Bumped for each file read or paste, so the editor opens on the new text */
+const opened = ref(0)
 const dragging = ref(false)
 const pasting = ref(false)
 
@@ -35,7 +36,6 @@ watch([departments, () => me.value?.id], () => {
 onMounted(() => (form.interval = org.value.defaultReviewMonths))
 const ownerOptions = useOwnerOptions()
 const intervalOptions = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: intervalLabel(m) })))
-const number = computed(() => nextDocumentNumber(departments.value.find((d) => d.id === form.departmentId)))
 
 const KIND_LABEL: Record<ImportKind, string> = { markdown: 'Markdown', text: 'Text', docx: 'Word', pdf: 'PDF' }
 const sections = computed(() => outline(markdown.value))
@@ -53,8 +53,8 @@ async function read(file: File | undefined | null) {
     // Guess the type from the name: "... policy", "... checklist"
     const name = `${form.title} ${file.name}`.toLowerCase()
     form.docType = /polic/.test(name) ? 'policy' : /checklist/.test(name) ? 'checklist' : /work instruction|\bwi\b/.test(name) ? 'work_instruction' : 'sop'
-    tab.value = 'preview'
     pasting.value = false
+    opened.value++
   } catch (e) {
     readError.value = e instanceof Error ? e.message : 'Could not read that file.'
   } finally {
@@ -70,8 +70,7 @@ function startPaste() {
   source.value = { name: 'Pasted text', kind: 'markdown' }
   markdown.value = ''
   warnings.value = []
-  tab.value = 'markdown'
-  nextTick(() => document.getElementById('imp-md')?.focus())
+  opened.value++
 }
 function clear() {
   source.value = null
@@ -95,7 +94,7 @@ async function create() {
   busy.value = false
   if (r.error || !r.data) return (error.value = r.error ?? 'Could not create the document.')
   notify(`${r.data.number} imported as a draft`)
-  await navigateTo(`/library/${r.data.id}/edit`)
+  await navigateTo(`/library/${r.data.id}?edit=1`)
 }
 </script>
 
@@ -135,35 +134,23 @@ async function create() {
           <div class="flex min-w-0 items-center gap-2.5">
             <FileText class="size-4 shrink-0 text-ink-4" aria-hidden="true" />
             <span class="min-w-0 truncate text-[13px] font-medium text-ink-1">{{ source.name }}</span>
-            <UiPill>{{ KIND_LABEL[source.kind] }}</UiPill>
+            <UiPill v-if="!pasting">{{ KIND_LABEL[source.kind] }}</UiPill>
             <span class="grow" />
-            <div class="flex rounded-[8px] bg-surface-well p-0.5 ring-[0.5px] ring-line-soft" role="tablist" aria-label="View">
-              <button
-                v-for="t in (['preview', 'markdown'] as const)" :key="t" type="button" role="tab" :aria-selected="tab === t"
-                class="h-[26px] rounded-[6px] px-2.5 text-[12.5px] font-medium" :class="tab === t ? 'bg-surface-pill text-ink-1 shadow-sm' : 'text-ink-3 hover:text-ink-2'"
-                @click="tab = t"
-              >{{ t === 'preview' ? 'Preview' : 'Markdown' }}</button>
-            </div>
-            <UiButton size="sm" variant="ghost" icon aria-label="Choose a different file" title="Choose a different file" @click="clear"><X aria-hidden="true" /></UiButton>
+            <UiButton size="sm" variant="ghost" icon :aria-label="pasting ? 'Start over' : 'Choose a different file'" :title="pasting ? 'Start over' : 'Choose a different file'" @click="clear"><X aria-hidden="true" /></UiButton>
           </div>
           <ul v-if="warnings.length" class="flex flex-col gap-1 rounded-lg bg-warn-soft p-3 text-[12.5px]/5 text-ink-2" role="note">
             <li v-for="w in warnings" :key="w" class="flex items-start gap-1.5"><TriangleAlert class="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" /> {{ w }}</li>
           </ul>
-          <UiCard class="min-w-0">
-            <div v-if="tab === 'preview'" class="px-6 py-5 sm:px-8">
-              <div v-if="markdown.trim()" class="sp-prose" v-html="renderMarkdown(markdown)" />
-              <p v-else class="text-[13px] text-ink-4">Nothing to show yet.</p>
-            </div>
-            <div v-else class="p-3">
-              <label for="imp-md" class="sr-only">Markdown</label>
-              <textarea
-                id="imp-md" v-model="markdown" rows="24" maxlength="500000" spellcheck="false"
-                class="sp-field h-auto min-h-[420px] resize-y py-2 font-mono text-[12px]/5"
-                placeholder="## 1. Purpose&#10;&#10;Why this procedure exists.&#10;&#10;## 2. Procedure&#10;&#10;1. First step&#10;2. Next step"
-              />
-              <p class="mt-1.5 px-1 text-[11.5px] text-ink-4">Lines starting with ## become sections. You can also fix things in the editor after importing.</p>
-            </div>
+          <UiCard class="min-w-0 overflow-visible">
+            <LibraryEditor
+              :key="opened" :markdown="markdown" :autofocus="pasting"
+              :placeholder="pasting ? 'Paste your document here. Formatting from Word or Google Docs carries over.' : undefined"
+              @change="markdown = $event"
+            />
           </UiCard>
+          <p class="text-[12px]/5 text-ink-4">
+            Fix anything that didn’t come across right. Section and subsection headings split it into sections: add one from the toolbar, or type <kbd class="font-mono">/</kbd>.
+          </p>
         </template>
       </div>
 
@@ -204,7 +191,7 @@ async function create() {
                 <span class="text-[12.5px]/5 text-ink-1">Everyone confirms they’ve read each new version</span>
               </label>
             </fieldset>
-            <p class="text-[12px] text-ink-4">Numbered <span class="font-mono text-ink-2">{{ number }}</span>. Nothing is in force until its first version is approved.</p>
+            <p class="text-[12px] text-ink-4">Nothing is in force until its first version is approved.</p>
             <p v-if="error" class="flex items-start gap-1.5 text-[12.5px] text-bad" role="alert"><TriangleAlert class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> {{ error }}</p>
             <UiButton variant="primary" type="submit" :disabled="!source || !markdown.trim() || busy">{{ busy ? 'Importing…' : 'Import and edit' }}</UiButton>
           </form>
@@ -217,7 +204,7 @@ async function create() {
             ><span class="truncate">{{ s.heading }}</span></li>
           </ol>
           <p v-else class="px-4 py-3 text-[12.5px]/5 text-ink-4">
-            {{ source ? 'No headings found, so it will be one section. Add ## headings to split it.' : 'Each heading becomes a section that approvers review and decisions are matched to.' }}
+            {{ source ? 'No headings found, so it will be one section. Add a section heading to split it.' : 'Each heading becomes a section that approvers review and decisions are matched to.' }}
           </p>
         </UiTray>
       </aside>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ArrowLeft, FileUp, TriangleAlert } from 'lucide-vue-next'
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
-import { REVIEW_INTERVALS, TEMPLATES, intervalLabel, nextDocumentNumber, type DocType, type Template } from '#shared/library'
+import { REVIEW_INTERVALS, TEMPLATES, intervalLabel, type DocType, type Template } from '#shared/library'
 
 /*
  * New document: pick how to start (a template, a blank page, or importing a file), then the
@@ -37,7 +37,6 @@ function choose(t: Template) {
 const intervals = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b))
 const intervalOptions = computed(() => intervals.value.map((m) => ({ value: String(m), label: intervalLabel(m) })))
 const ownerOptions = useOwnerOptions()
-const preview = computed(() => nextDocumentNumber(departments.value.find((d) => d.id === form.departmentId)))
 
 async function create() {
   error.value = ''
@@ -51,7 +50,7 @@ async function create() {
   if (r.error || !r.data) return (error.value = r.error ?? 'Could not create the document.')
   notify(`${r.data.number} created as a draft`)
   open.value = false
-  await navigateTo(`/library/${r.data.id}/edit`)
+  await navigateTo(`/library/${r.data.id}?edit=1`)
 }
 </script>
 
@@ -122,7 +121,6 @@ async function create() {
               <span class="block text-[11.5px]/4 text-ink-4">For procedures people must follow. Sopee tracks who has acknowledged which version.</span>
             </span>
           </label>
-          <p class="text-[12px] text-ink-4">It will be numbered <span class="font-mono text-ink-2">{{ preview }}</span>. Numbers never change, even if it moves department.</p>
         </form>
 
         <div class="sp-card-foot flex flex-wrap items-center justify-end gap-2">

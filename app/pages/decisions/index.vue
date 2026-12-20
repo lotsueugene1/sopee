@@ -52,8 +52,6 @@ const filters = useListFilters(searched, () => [
 ])
 const rows = computed(() => filters.results)
 const canPropose = computed(() => !!me.value && me.value.access !== 'viewer')
-const drafting = ref<Decision | null>(null)
-const draftOpen = computed({ get: () => !!drafting.value, set: (v) => !v && (drafting.value = null) })
 const canDraft = (d: Decision) => canPropose.value && !revisionFor(d.id) && (d.status === 'detected' || d.status === 'matched') && readyToDraft(d)
 const count = (s: string) => decisions.value.filter((d) => d.status === s).length
 const KIND_TONE = { decision: 'accent', proposal: 'info', suggestion: 'idle' } as const
@@ -127,7 +125,7 @@ async function checkNow() {
             <td class="whitespace-nowrap text-right">
               <span class="flex justify-end gap-1.5">
                 <UiButton size="sm" icon variant="ghost" :to="`/assistant?about=decision:${d.ref}`" :aria-label="`Ask the assistant about ${d.ref}`" title="Ask the assistant about this decision" @click.stop><PhChatsCircle weight="fill" aria-hidden="true" /></UiButton>
-                <UiButton v-if="canDraft(d)" size="sm" @click.stop="drafting = d"><FilePen aria-hidden="true" /> Draft change</UiButton>
+                <UiButton v-if="canDraft(d)" size="sm" :to="`/decisions/${d.ref}`" title="Find the SOP sections it changes and draft the new text" @click.stop><FilePen aria-hidden="true" /> Draft change</UiButton>
               </span>
             </td>
           </tr>
@@ -137,6 +135,5 @@ async function checkNow() {
     <UiEmpty v-else class="border-t-[0.5px] border-line" :title="decisions.length ? 'No decisions match' : 'No decisions yet'" :body="decisions.length ? 'Try another filter or search.' : 'Connect Slack or Teams in Integrations and Sopee will list the decisions it hears here.'">
       <template #icon><PhChatCenteredText :size="20" weight="fill" /></template>
     </UiEmpty>
-    <SopProposeDialog v-if="canPropose" v-model:open="draftOpen" :decision="drafting" />
   </div>
 </template>

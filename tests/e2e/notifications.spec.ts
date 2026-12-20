@@ -159,6 +159,27 @@ test.describe('a workspace of its own', () => {
     }
   })
 
+  test('a document that asks to be read tells each member once per version, and a newer version’s notice replaces an unread one for an older version', async () => {
+    const w = await workspace(test.info(), 'Read notices')
+    try {
+      const notices = async (who: Person) => (await w.db.from('notification').select('detail, read_at').eq('org_id', w.org.id).eq('user_id', who.id).eq('kind', 'acknowledge')).data!
+      // Published with a read confirmation: everyone but whoever published it is asked
+      w.must(await w.db.from('document').update({ status: 'published', current_version: 1, requires_acknowledgment: true }).eq('id', w.doc.id), 'publish version 1')
+      expect((await notices(w.approver)).map((n) => n.detail)).toEqual([{ version: 1 }])
+      // The approver reads their notice; the proposer leaves theirs unread
+      w.must(await w.db.from('notification').update({ read_at: new Date().toISOString() }).eq('org_id', w.org.id).eq('user_id', w.approver.id), 'read it')
+      // Two versions in a row, as a change request that changes two of its sections publishes them
+      w.must(await w.db.from('document').update({ current_version: 2 }).eq('id', w.doc.id), 'publish version 2')
+      w.must(await w.db.from('document').update({ current_version: 3 }).eq('id', w.doc.id), 'publish version 3')
+      expect((await notices(w.proposer)).map((n) => n.detail)).toEqual([{ version: 3 }])
+      const approver = await notices(w.approver)
+      expect(approver.filter((n) => !n.read_at).map((n) => n.detail)).toEqual([{ version: 3 }])
+      expect(approver.filter((n) => n.read_at).map((n) => n.detail)).toEqual([{ version: 1 }])
+    } finally {
+      await w.db.from('organization').delete().eq('id', w.org.id)
+    }
+  })
+
   test('people are reminded of what still waits on them, as often as the workspace chooses, and an admin can send them at once', async ({ page }, info) => {
     test.setTimeout(120_000)
     const w = await workspace(info, 'Reminders')

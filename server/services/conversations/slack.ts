@@ -107,7 +107,8 @@ async function storeMessage(orgId: string, team: string, channelName: string, m:
   // A thread's first message was posted to the channel; it belongs with its replies too
   if (conv.created && parent) {
     const { id: _id, conversation_id: _c, expires_at: _e, ...copy } = parent
-    await db.from('message').insert({ ...copy, conversation_id: conv.id })
+    const { error: copyError } = await db.from('message').insert({ ...copy, conversation_id: conv.id })
+    if (copyError && copyError.code !== '23505') console.error('[slack] could not copy a thread’s first message', copyError.code, copyError.message)
   }
 
   const { error } = await db.from('message').insert({
@@ -146,7 +147,8 @@ async function findMessages(orgId: string, channel: string, ts: string) {
   const db = admin()
   const { data: convs } = await db.from('conversation').select('id').eq('org_id', orgId).eq('source', 'slack').like('external_id', `${channel}:%`)
   if (!convs?.length) return []
-  const { data } = await db.from('message').select('*').eq('org_id', orgId).eq('external_id', ts).in('conversation_id', convs.map((c) => c.id)).order('sent_at')
+  // Named columns, so a copy carries only what can be written (not the generated search column)
+  const { data } = await db.from('message').select('id, org_id, conversation_id, author_name, author_title, author_external_id, author_user_id, body, sent_at, external_id, expires_at').eq('org_id', orgId).eq('external_id', ts).in('conversation_id', convs.map((c) => c.id)).order('sent_at')
   return data ?? []
 }
 

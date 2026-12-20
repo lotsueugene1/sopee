@@ -126,7 +126,7 @@ function onClick(e: MouseEvent) {
       <li v-for="s in sources" :id="`src-${turn.id}-${s.n}`" :key="s.n" class="-mx-1.5 flex gap-2 rounded-[6px] px-1.5 py-0.5 text-[12px]/5 transition-colors">
         <span class="mt-px flex h-4 min-w-4 shrink-0 items-center justify-center rounded-[4px] bg-surface-chip px-1 font-mono text-[10.5px] text-ink-3">{{ s.n }}</span>
         <div class="min-w-0">
-          <NuxtLink :to="s.source" class="font-medium text-ink-2 hover:text-ink-1 hover:underline">{{ s.title }}</NuxtLink>
+          <NuxtLink :to="s.source" :target="/^https?:/.test(s.source) ? '_blank' : undefined" class="font-medium text-ink-2 hover:text-ink-1 hover:underline">{{ s.title }}</NuxtLink>
           <p v-for="(q, i) in s.quotes.slice(0, 2)" :key="i" class="line-clamp-2 text-ink-4">“{{ q }}”</p>
         </div>
       </li>

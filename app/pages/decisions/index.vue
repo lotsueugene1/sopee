@@ -124,7 +124,7 @@ async function checkNow() {
             <td class="text-right whitespace-nowrap text-ink-4">{{ timeAgo(d.detectedAt) }}</td>
             <td class="whitespace-nowrap text-right">
               <span class="flex justify-end gap-1.5">
-                <UiButton size="sm" icon variant="ghost" :to="`/assistant?about=decision:${d.ref}`" :aria-label="`Ask the assistant about ${d.ref}`" title="Ask the assistant about this decision" @click.stop><PhChatsCircle weight="fill" aria-hidden="true" /></UiButton>
+                <UiButton size="sm" icon variant="ghost" :to="`/agent?about=decision:${d.ref}`" :aria-label="`Ask Sopee Agent about ${d.ref}`" title="Ask Sopee Agent about this decision" @click.stop><PhChatsCircle weight="fill" aria-hidden="true" /></UiButton>
                 <UiButton v-if="canDraft(d)" size="sm" :to="`/decisions/${d.ref}`" title="Find the SOP sections it changes and draft the new text" @click.stop><FilePen aria-hidden="true" /> Draft change</UiButton>
               </span>
             </td>

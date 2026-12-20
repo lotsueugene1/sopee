@@ -11,7 +11,7 @@ const ROUTES: Array<[path: string, heading: RegExp]> = [
   ['/library', /^library$/i],
   ['/library/upload', /^import a document$/i],
   ['/meetings', /^meetings$/i],
-  ['/assistant', /^assistant$/i],
+  ['/agent', /^sopee agent$/i],
   ['/analytics', /^analytics$/i],
   ['/audit', /^audit log$/i],
   ['/integrations', /^integrations$/i],

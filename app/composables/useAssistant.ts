@@ -145,7 +145,7 @@ export function useAssistant() {
       body: JSON.stringify({ orgId: c.orgId, ...body }),
     })
     if (!res.ok || !res.body) {
-      return { t: 'error', message: serverSentence(await res.json().catch(() => null)) ?? 'The assistant couldn’t answer. Try again.', messages: [] }
+      return { t: 'error', message: serverSentence(await res.json().catch(() => null)) ?? 'Sopee Agent couldn’t answer. Try again.', messages: [] }
     }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
     let buffer = ''
@@ -197,7 +197,7 @@ export function useAssistant() {
         if (end.stop !== 'continue') {
           turn.status = 'done'
           if (end.stop === 'max_tokens') turn.notice = 'The answer hit its length limit. Ask for the rest, or a shorter answer.'
-          if (end.stop === 'refusal') turn.notice = 'The assistant declined to answer this. Try rephrasing the question.'
+          if (end.stop === 'refusal') turn.notice = 'Sopee Agent declined to answer this. Try rephrasing the question.'
           return
         }
         body = { history: c.history, continue: true }

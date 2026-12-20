@@ -33,14 +33,14 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     id: 'slack', name: 'Slack', group: 'conversations', logo: 'slack', auth: 'oauth',
     summary: 'Reads messages in the channels you switch on and spots decisions that change a procedure.',
-    reads: ['Messages in channels you switch on', 'Channel names', 'Member names and emails, to credit decisions'],
+    reads: ['Messages in channels you switch on, to find decisions and answer questions in Sopee', 'Channel names', 'Member names and emails, to credit decisions'],
     writes: ['Nothing'],
     env: ['SLACK_CLIENT_ID', 'SLACK_CLIENT_SECRET', 'SLACK_SIGNING_SECRET'], consoleUrl: 'https://api.slack.com/apps', consoleName: 'Slack API: Your Apps',
   },
   {
     id: 'notetaker', name: 'Meeting notetaker', group: 'conversations', logo: null, auth: 'built_in',
     summary: 'A bot that joins Zoom, Google Meet and Teams calls when you paste a link, says it is recording, and transcribes.',
-    reads: ['Audio and transcript of meetings you send it to', 'The meeting chat, so anyone can type “stop recording”'],
+    reads: ['Audio and transcript of meetings you send it to, to find decisions and answer questions in Sopee', 'The meeting chat, so anyone can type “stop recording”'],
     writes: ['A message in the meeting chat saying it is recording and how to stop it'],
     env: [],
   },

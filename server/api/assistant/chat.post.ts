@@ -35,8 +35,8 @@ const STEP_DEADLINE_MS = 52_000
 const HOURLY_LIMIT = () => Number(process.env.ASSISTANT_HOURLY_LIMIT || 150)
 
 function friendly(e: unknown): string {
-  if (e instanceof Anthropic.RateLimitError) return 'The assistant is busy right now. Try again in a moment.'
-  if (e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.AuthenticationError) return 'The assistant isn’t available: the AI model isn’t enabled for this workspace’s AWS account. An admin needs to check Bedrock model access.'
+  if (e instanceof Anthropic.RateLimitError) return 'Sopee Agent is busy right now. Try again in a moment.'
+  if (e instanceof Anthropic.PermissionDeniedError || e instanceof Anthropic.AuthenticationError) return 'Sopee Agent isn’t available: the AI model isn’t enabled for this workspace’s AWS account. An admin needs to check Bedrock model access.'
   if (e instanceof Anthropic.BadRequestError) return 'Something in this conversation couldn’t be processed. Start a new conversation and ask again.'
   if (e instanceof Anthropic.InternalServerError) return 'The AI service had a problem. Try again.'
   if (e instanceof Anthropic.APIConnectionError) return 'Couldn’t reach the AI service. Try again.'
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
   // Rate limit: model calls in the last hour, per person
   const since = new Date(Date.now() - 3600_000).toISOString()
   const { count } = await admin().from('assistant_usage').select('id', { count: 'exact', head: true }).eq('user_id', who.userId).gte('at', since)
-  if ((count ?? 0) >= HOURLY_LIMIT()) throw createError({ statusCode: 429, statusMessage: 'You’ve used the assistant a lot in the last hour. Try again a little later.' })
+  if ((count ?? 0) >= HOURLY_LIMIT()) throw createError({ statusCode: 429, statusMessage: 'You’ve used Sopee Agent a lot in the last hour. Try again a little later.' })
 
   const [{ data: org }, { data: docs }, { data: people }, { data: former }] = await Promise.all([
     who.db.from('organization').select('name, time_zone').eq('id', b.orgId).single(),

@@ -2,7 +2,7 @@
 import { DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, VisuallyHidden } from 'reka-ui'
 
 const COLLAPSED_KEY = 'sopee:sidebar-collapsed'
-const collapsed = ref(false)
+const collapsed = useSidebarCollapsed()
 const mobileOpen = ref(false)
 const route = useRoute()
 // A workspace that couldn't be loaded can't be used: a notice takes the place of its pages (your own account page still opens).
@@ -21,6 +21,7 @@ useBackgroundWork()
     <a href="#main" class="sr-only z-50 rounded-md bg-surface-card px-3 py-1.5 text-xs focus:not-sr-only focus:fixed focus:top-2 focus:left-2">Skip to content</a>
 
     <aside
+      data-sidebar
       class="hidden shrink-0 border-r-[0.5px] border-line transition-[width] duration-200 ease-out motion-reduce:transition-none lg:block"
       :class="collapsed ? 'w-14' : 'w-[224px]'"
     >

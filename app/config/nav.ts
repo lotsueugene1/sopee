@@ -20,7 +20,7 @@ export interface NavEntry {
 
 export const PRIMARY_NAV: NavEntry[] = [
   { label: 'Home', to: '/', icon: PhHouse },
-  { label: 'Assistant', to: '/assistant', icon: PhChatsCircle },
+  { label: 'Sopee Agent', to: '/agent', icon: PhChatsCircle },
   { label: 'Meetings', to: '/meetings', icon: PhVideoCamera, count: 'meetings' },
   { label: 'Change requests', to: '/review', icon: PhGitPullRequest, count: 'review' },
   { label: 'Decisions', to: '/decisions', icon: PhChatCenteredText, count: 'decisions' },

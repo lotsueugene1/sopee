@@ -311,7 +311,7 @@ const sectionGap = (depth: number) => (depth >= 3 ? 'mt-7' : 'mt-10')
       </template>
       <template v-else #actions>
         <span class="mr-1 text-[13px] whitespace-nowrap text-ink-4 max-lg:hidden" :title="`Last changed ${shortDate(doc.updatedAt)}`">Edited {{ timeAgo(doc.updatedAt) }}</span>
-        <UiButton :to="`/assistant?about=document:${doc.id}`" title="Ask the assistant about this document"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
+        <UiButton :to="`/agent?about=document:${doc.id}`" title="Ask Sopee Agent about this document"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
         <DropdownMenuRoot v-if="doc.version > 0">
           <DropdownMenuTrigger as-child>
             <UiButton :disabled="!!exporting"><Download aria-hidden="true" /> {{ exporting ? 'Exporting…' : 'Export' }} <ChevronDown class="!size-3.5" aria-hidden="true" /></UiButton>

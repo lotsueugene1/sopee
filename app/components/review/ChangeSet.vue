@@ -43,7 +43,7 @@ const effective = computed(() => set.effectiveOn ? (set.effectiveOn > today() ? 
     <UiPageHeader>
       <template #actions>
         <UiButton v-if="decision" :to="`/decisions/${decision.ref}`">From {{ decision.ref }}</UiButton>
-        <UiButton :to="`/assistant?about=change_request:${changes[0]?.r.ref ?? set.ref}`" title="Ask the assistant"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
+        <UiButton :to="`/agent?about=change_request:${changes[0]?.r.ref ?? set.ref}`" title="Ask Sopee Agent"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
       </template>
     </UiPageHeader>
 

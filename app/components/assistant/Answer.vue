@@ -104,7 +104,7 @@ function onClick(e: MouseEvent) {
         <PhCaretRight :size="11" weight="bold" class="transition-transform motion-reduce:transition-none" :class="showSteps && 'rotate-90'" aria-hidden="true" />
         {{ stepsSummary }}
       </button>
-      <ul v-if="streaming || showSteps" class="flex flex-col gap-1" :class="!streaming && 'border-l-[0.5px] border-line pl-3 ml-[5px]'" aria-label="What the assistant looked up">
+      <ul v-if="streaming || showSteps" class="flex flex-col gap-1" :class="!streaming && 'border-l-[0.5px] border-line pl-3 ml-[5px]'" aria-label="What Sopee Agent looked up">
         <li v-for="s in steps" :key="s.id" class="flex items-center gap-2 text-[12px]/4 text-ink-4">
           <PhCircleNotch v-if="s.state === 'running'" :size="12" class="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden="true" />
           <PhCheck v-else-if="s.state === 'ok'" :size="12" weight="bold" class="shrink-0 text-ink-5" aria-hidden="true" />

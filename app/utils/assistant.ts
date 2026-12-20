@@ -24,6 +24,13 @@ export interface UserTurn {
   historyAt?: number
   at?: string
 }
+/** Questions to try, where nothing has been asked yet */
+export const STARTERS = [
+  'What did we decide recently, and what still needs a change?',
+  'Which documents are due for review in the next month?',
+  'Who has to approve a policy change?',
+] as const
+
 export type FeedbackReason = 'wrong' | 'missing_source' | 'incomplete' | 'not_helpful' | 'other'
 export interface AssistantTurn {
   id: string
@@ -144,7 +151,7 @@ export function answerMarkdown(parts: AnswerPart[], origin = '', sources = answe
     const d = p.proposal
     md += `\n\n**Drafted change: ${d.title}** (${d.documentNumber} ${d.section})\n\n${d.after}`
   }
-  if (sources.length) md += `\n\nSources:\n${sources.map((s) => `[${s.n}] ${s.title}: ${origin}${s.source}`).join('\n')}`
+  if (sources.length) md += `\n\nSources:\n${sources.map((s) => `[${s.n}] ${s.title}: ${/^https?:/.test(s.source) ? '' : origin}${s.source}`).join('\n')}`
   return md
 }
 

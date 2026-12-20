@@ -30,7 +30,7 @@ const effective = computed(() => {
   <div v-if="decision" class="flex min-h-full flex-col px-4 pt-7 pb-6 sm:px-8">
     <UiPageHeader>
       <template #actions>
-        <UiButton :to="`/assistant?about=decision:${decision.ref}`" title="Ask the assistant about this decision"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
+        <UiButton :to="`/agent?about=decision:${decision.ref}`" title="Ask Sopee Agent about this decision"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
       </template>
     </UiPageHeader>
 

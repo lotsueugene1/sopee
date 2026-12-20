@@ -5,6 +5,7 @@ import { isCalendarDay } from '#shared/utils/calendar-day'
 import { CHANGE_TYPES, effectivePolicy, explain, type ChangeType } from '#shared/workflow'
 import { isUuid, UUID_PATTERN } from '#shared/utils/ids'
 import { searchSections, syncIndex } from '../retrieval'
+import { searchMessages, syncMessageIndex } from '../retrieval/messages'
 import { passageBody } from '../retrieval/chunk'
 
 /*
@@ -133,6 +134,57 @@ const searchSops = tool({
         source: sectionHref(h.documentId, h.number),
         title: `${h.documentNumber} ${h.documentTitle} — ${sectionLabel(h)}${status} [section_id ${h.sectionId}]`,
         content: [{ type: 'text', text: text.trim() || '(This section has no text; its subsections hold the content.)' }],
+        citations: { enabled: true },
+      }
+    })
+  },
+})
+
+
+const SOURCE_NAME: Record<string, string> = { slack: 'Slack', teams: 'Teams', meeting: 'a meeting', zoom: 'a Zoom meeting', google_meet: 'a Google Meet call', transcript: 'a transcript' }
+const said = (m: { author_name: string; sent_at: string; body: string }) => `${m.author_name} (${m.sent_at.slice(0, 16).replace('T', ' ')} UTC): ${m.body}`
+
+const searchConversations = tool({
+  def: {
+    name: 'search_conversations',
+    description: 'Searches the Slack messages and meeting transcripts Sopee keeps, by meaning and by exact words: only the channels the workspace switched on and the meetings and transcripts it added. Returns each matching conversation as a citable search result, its lines prefixed with who said them and when. Use it for what was said or agreed in chat or a meeting, by whom and when; decisions Sopee already found come from list_decisions.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: 'What to look for, e.g. "who agreed to replace damaged items instead of refunding"' },
+        limit: { type: 'integer', description: 'How many conversations to return (default 5, at most 10)' },
+      },
+      required: ['query'],
+    },
+  },
+  schema: z.object({ query: z.string().trim().min(1).max(500), limit: z.number().int().min(1).max(10).optional() }),
+  label: (i) => `Searching Slack and meetings for “${clip(i.query, 80)}”`,
+  async run({ query, limit = 5 }, ctx) {
+    try {
+      await syncMessageIndex(ctx.orgId, { budgetMs: 4_000, maxMessages: 400, signal: ctx.signal })
+    } catch (e: any) {
+      if (ctx.signal?.aborted) throw e
+      console.warn('[search] message index sync failed; searching what is indexed', e?.message)
+    }
+    const { hits } = await searchMessages(ctx.who.db as any, ctx.orgId, query, 30, { signal: ctx.signal })
+    const order = [...new Set(hits.map((h) => h.conversationId))].slice(0, limit)
+    if (!order.length) return `No kept Slack messages or meeting transcripts match “${query}”. Only the channels the workspace switched on and the meetings and transcripts it added are kept.`
+
+    const { data: lines } = await ctx.who.db.from('message').select('id, conversation_id, author_name, sent_at, body').in('conversation_id', order).order('sent_at').limit(2_000)
+    const matched = new Set(hits.map((h) => h.messageId))
+    return order.map((id): Anthropic.SearchResultBlockParam => {
+      const hit = hits.find((h) => h.conversationId === id)!
+      const all = (lines ?? []).filter((l) => l.conversation_id === id)
+      // The matching lines with one line either side, so each reads in context
+      const keep = new Set<number>()
+      all.forEach((l, i) => { if (matched.has(l.id)) for (const j of [i - 1, i, i + 1]) if (j >= 0 && j < all.length) keep.add(j) })
+      const text = clip([...keep].sort((a, b) => a - b).map((i) => said(all[i]!)).join('\n'), CHARS.text)
+      const where = hit.source === 'slack' || hit.source === 'teams' ? `${hit.channel} in ${SOURCE_NAME[hit.source]}` : hit.title || hit.channel || SOURCE_NAME[hit.source] || 'a conversation'
+      return {
+        type: 'search_result',
+        source: hit.meetingId ? `/meetings/${hit.meetingId}` : hit.externalUrl ?? `/decisions?focus=${encodeURIComponent(hit.channel)}`,
+        title: `${where} — ${hit.sentAt.slice(0, 10)}`,
+        content: [{ type: 'text', text: text || said({ author_name: hit.authorName, sent_at: hit.sentAt, body: hit.body }) }],
         citations: { enabled: true },
       }
     })
@@ -505,7 +557,7 @@ const proposeChange = tool({
   },
 })
 
-const ALL = [searchSops, getSop, listChangeRequests, getChangeRequest, listDecisions, getDecision, acknowledgments, approvalRoute, listMembers, proposeChange] as ToolSpec<z.ZodTypeAny>[]
+const ALL = [searchSops, searchConversations, getSop, listChangeRequests, getChangeRequest, listDecisions, getDecision, acknowledgments, approvalRoute, listMembers, proposeChange] as ToolSpec<z.ZodTypeAny>[]
 
 /** The tools this person may use, in a fixed order (it keeps the prompt cache stable). */
 export function toolsFor(canEdit: boolean) {

@@ -1414,6 +1414,7 @@ export type Database = {
           conversation_id: string
           expires_at: string | null
           external_id: string | null
+          fts: unknown
           id: string
           org_id: string
           sent_at: string
@@ -1427,6 +1428,7 @@ export type Database = {
           conversation_id: string
           expires_at?: string | null
           external_id?: string | null
+          fts?: unknown
           id?: string
           org_id: string
           sent_at: string
@@ -1440,6 +1442,7 @@ export type Database = {
           conversation_id?: string
           expires_at?: string | null
           external_id?: string | null
+          fts?: unknown
           id?: string
           org_id?: string
           sent_at?: string
@@ -1454,6 +1457,58 @@ export type Database = {
           },
           {
             foreignKeyName: "message_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      message_embedding: {
+        Row: {
+          conversation_id: string
+          created_at: string
+          embedding: string
+          message_id: string
+          model: string
+          org_id: string
+          source_md5: string
+        }
+        Insert: {
+          conversation_id: string
+          created_at?: string
+          embedding: string
+          message_id: string
+          model: string
+          org_id: string
+          source_md5: string
+        }
+        Update: {
+          conversation_id?: string
+          created_at?: string
+          embedding?: string
+          message_id?: string
+          model?: string
+          org_id?: string
+          source_md5?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_embedding_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "conversation"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_embedding_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "message"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_embedding_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organization"
@@ -2424,6 +2479,10 @@ export type Database = {
           status: string
         }[]
       }
+      message_source_md5: {
+        Args: { author_name: string; body: string }
+        Returns: string
+      }
       my_trainings: { Args: { p_org: string }; Returns: Json }
       notify_decision_review: {
         Args: { p_decision: string; p_people: string[] }
@@ -2431,6 +2490,10 @@ export type Database = {
       }
       notify_reviews_due: { Args: { p_org?: string }; Returns: number }
       purge_expired_transcripts: { Args: never; Returns: number }
+      put_message_embeddings: {
+        Args: { p_model: string; p_rows: Json }
+        Returns: number
+      }
       remind_training: {
         Args: { p_note?: string; p_training: string; p_users: string[] }
         Returns: number
@@ -2447,6 +2510,29 @@ export type Database = {
           p_section: string
         }
         Returns: boolean
+      }
+      search_messages: {
+        Args: {
+          p_embedding: string
+          p_limit?: number
+          p_org: string
+          p_query: string
+        }
+        Returns: {
+          author_name: string
+          body: string
+          channel: string
+          conversation_id: string
+          external_url: string
+          lexical_rank: number
+          meeting_id: string
+          message_id: string
+          score: number
+          semantic_rank: number
+          sent_at: string
+          source: string
+          title: string
+        }[]
       }
       search_sections: {
         Args: {
@@ -2473,6 +2559,17 @@ export type Database = {
       send_reminders: {
         Args: { p_at?: string; p_force?: boolean; p_org?: string }
         Returns: number
+      }
+      stale_messages: {
+        Args: { p_limit: number; p_org: string }
+        Returns: {
+          author_name: string
+          body: string
+          channel: string
+          message_id: string
+          source: string
+          source_md5: string
+        }[]
       }
       stale_sections: {
         Args: { p_limit: number; p_org: string }

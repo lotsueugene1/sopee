@@ -151,6 +151,13 @@ describe('copying an answer and what follow-ups see', () => {
     expect(md).not.toContain('section_id')
   })
 
+  it('copies a source outside Sopee with its own link', () => {
+    const u = turn()
+    applyEvent(u, { t: 'text', d: 'James approved it.' })
+    applyEvent(u, { t: 'cite', c: { source: 'https://slack.com/app_redirect?team=T1&channel=C1', title: '#support-ops in Slack — 2026-12-09', text: 'James Chen: Approved.' } })
+    expect(answerMarkdown(u.parts, 'https://app.example')).toContain('[1] #support-ops in Slack · 2026-12-09: https://slack.com/app_redirect?team=T1&channel=C1')
+  })
+
   it('gives follow-up suggestions the words alone', () => {
     expect(answerPlain(t.parts)).toBe('Customers have 30 days. Over $250 needs a team lead.')
   })
@@ -222,6 +229,14 @@ describe('assistant tools', () => {
     expect(schema.safeParse({ query: 'refund window' }).success).toBe(true)
     expect(schema.safeParse({ query: '' }).success).toBe(false)
     expect(schema.safeParse({ query: 'refund', limit: 50 }).success).toBe(false)
+  })
+
+  it('searches kept conversations for everyone who can ask, within bounds', () => {
+    expect(toolsFor(false).byName.has('search_conversations')).toBe(true)
+    const schema = toolsFor(false).byName.get('search_conversations')!.schema
+    expect(schema.safeParse({ query: 'who agreed to replacements' }).success).toBe(true)
+    expect(schema.safeParse({ query: ' ' }).success).toBe(false)
+    expect(schema.safeParse({ query: 'refund', limit: 11 }).success).toBe(false)
   })
 })
 

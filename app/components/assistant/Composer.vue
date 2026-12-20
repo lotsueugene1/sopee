@@ -236,7 +236,7 @@ defineExpose({ focus })
         </li>
       </ul>
       <div class="flex items-end gap-1.5 py-1.5 pr-1.5 pl-3">
-        <label for="assistant-input" class="sr-only">Ask the assistant</label>
+        <label for="assistant-input" class="sr-only">Ask Sopee Agent</label>
         <textarea
           id="assistant-input" ref="input" v-model="text" rows="1" :maxlength="ASSISTANT_LIMITS.message" :placeholder="placeholder"
           role="combobox" :aria-expanded="!!mode && options.length > 0" :aria-controls="listId" :aria-activedescendant="activeId" aria-autocomplete="list"

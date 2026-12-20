@@ -49,7 +49,7 @@ export function meetingPlatform(raw: string): MeetingPlatform | null {
 export function notetakerAnnouncement(orgName: string): string {
   const org = orgName.trim().slice(0, 80) || 'this workspace'
   // Google Meet allows 500 characters; this stays well under
-  return `Hi, I’m Sopee Notetaker. I’m recording and transcribing this meeting for ${org} so its decisions can be added to their procedures. Don’t want to be recorded? Type “stop recording” here and I’ll leave and delete the recording.`
+  return `Hi, I’m Sopee Notetaker. I’m recording and transcribing this meeting for ${org} so its decisions can be added to their procedures and it can answer questions in Sopee. Don’t want to be recorded? Type “stop recording” here and I’ll leave and delete the recording.`
 }
 
 /** What it posts before leaving when someone asks it to stop. */

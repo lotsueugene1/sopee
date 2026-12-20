@@ -41,6 +41,7 @@ describe('notetakerAnnouncement', () => {
     expect(text.length).toBeLessThanOrEqual(500)
     expect(text).toContain('recording')
     expect(text).toContain('stop recording')
+    expect(text).toContain('answer questions in Sopee')
     expect(notetakerAnnouncement('  ')).toContain('this workspace')
   })
 })

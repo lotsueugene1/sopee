@@ -91,7 +91,7 @@ const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 tex
   <div v-else-if="revision" class="flex min-h-full flex-col px-4 pt-7 pb-6 sm:px-8 2xl:h-full 2xl:min-h-0">
     <UiPageHeader>
       <template #actions>
-        <UiButton :to="`/assistant?about=change_request:${revision.ref}`" title="Ask the assistant about this change request"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
+        <UiButton :to="`/agent?about=change_request:${revision.ref}`" title="Ask Sopee Agent about this change request"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
         <UiButton :to="`/library/${document.id}`"><PhBooks weight="fill" aria-hidden="true" /> Open {{ document.number }}</UiButton>
         <DropdownMenuRoot>
           <DropdownMenuTrigger class="sp-btn sp-btn-icon" aria-label="More actions"><MoreHorizontal aria-hidden="true" /></DropdownMenuTrigger>

@@ -1,13 +1,15 @@
 import { detectDecisions } from '../intelligence/detect'
+import { emailNotification } from '../notifications/email'
 import { syncIndex } from '../retrieval'
 
 /*
  * Background jobs, kept in the job table and run by whoever calls runJobs: the scheduled workflow
  * calling POST /api/jobs/run with CRON_SECRET (infra/aws.yaml), and the app itself while someone has
- * Sopee open, after a publish, or when an admin presses "Check now". Jobs are claimed atomically (claim_jobs),
- * retried with backoff, and given up after a few attempts. Errors are kept as short codes, never
- * content. Each run also tells owners of reviews coming due and reminds people of what still waits
- * on them.
+ * Sopee open, after a publish, or when an admin presses "Check now". They read conversations for
+ * decisions, index published sections for search, and email notifications nobody has read. Jobs
+ * are claimed atomically (claim_jobs), retried with backoff, and given up after a few attempts.
+ * Errors are kept as short codes, never content. Each run also tells owners of reviews coming due
+ * and reminds people of what still waits on them.
  */
 
 type Handler = (job: { id: number; org_id: string | null; payload: any }, signal: AbortSignal) => Promise<unknown>
@@ -30,6 +32,9 @@ const HANDLERS: Record<string, Handler> = {
     if (r.failed) throw Object.assign(new Error(`${r.failed} sections were not saved to the index`), { code: 'index_save' })
     return r
   },
+  // A notification nobody has read five minutes on, by email (private.notify queues it). A mail
+  // server that refuses it is tried again; one that isn't set up, or a kind turned off, is skipped.
+  notification_email: async (job) => emailNotification(job.payload ?? {}),
 }
 export const JOB_KINDS = Object.keys(HANDLERS)
 

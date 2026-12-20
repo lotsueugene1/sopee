@@ -1571,6 +1571,7 @@ export type Database = {
           created_at: string
           dedupe_key: string
           detail: Json
+          emailed_at: string | null
           event: string
           id: string
           kind: string
@@ -1589,6 +1590,7 @@ export type Database = {
           created_at?: string
           dedupe_key: string
           detail?: Json
+          emailed_at?: string | null
           event?: string
           id?: string
           kind: string
@@ -1607,6 +1609,7 @@ export type Database = {
           created_at?: string
           dedupe_key?: string
           detail?: Json
+          emailed_at?: string | null
           event?: string
           id?: string
           kind?: string
@@ -1622,6 +1625,64 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "notification_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_email_key: {
+        Row: {
+          org_id: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          org_id: string
+          token?: string
+          user_id: string
+        }
+        Update: {
+          org_id?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_email_key_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_setting: {
+        Row: {
+          email: boolean
+          kind: string
+          org_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          email?: boolean
+          kind: string
+          org_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          email?: boolean
+          kind?: string
+          org_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_setting_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
             referencedRelation: "organization"
@@ -2467,6 +2528,17 @@ export type Database = {
           p_source: string
         }
         Returns: number
+      }
+      email_unsubscribe: {
+        Args: { p_kind: string; p_token: string }
+        Returns: string
+      }
+      email_unsubscribe_preview: {
+        Args: { p_kind: string; p_token: string }
+        Returns: {
+          email: boolean
+          org_name: string
+        }[]
       }
       invitation_preview: {
         Args: { invite_token: string }

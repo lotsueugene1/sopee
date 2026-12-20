@@ -3,7 +3,7 @@ import { runJobs } from '../../services/jobs'
 
 /*
  * Runs due background jobs (reading conversations for decisions, indexing published sections for
- * search).
+ * search, emailing notifications nobody has read).
  *
  * Two callers:
  * - A signed-in member, for their own workspace: the app calls this while it's open and after a

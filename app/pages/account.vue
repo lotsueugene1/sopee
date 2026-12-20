@@ -8,7 +8,8 @@ import { ACCESS_LABEL } from '~/utils/workspace-map'
 
 /*
  * The signed-in person's own settings, opened from the account menu: their name, their password,
- * what they are in this workspace, how Sopee looks for them, and leaving the workspace. Laid out
+ * what they are in this workspace, which notifications also come by email, how Sopee looks for
+ * them, and leaving the workspace. Laid out
  * like the app's panels (icon, label, value; editing opens in place). Title, team and access are
  * shown, not edited: decision authority rules can name titles and teams, so only owners and admins
  * set them (Settings → Members). Workspace settings stay under Settings in the sidebar.
@@ -77,7 +78,7 @@ async function leave() {
 
 <template>
   <div class="mx-auto flex min-h-full w-full max-w-[720px] flex-col gap-5 px-5 pt-5 pb-16 sm:px-10 lg:pt-9">
-    <UiPageHeader title="Your account" description="Your name, your password, and how Sopee looks for you. Workspace settings are under Settings." />
+    <UiPageHeader title="Your account" description="Your name, your password, your notifications, and how Sopee looks for you. Workspace settings are under Settings." />
 
     <UiTray :icon="PhUserCircle" title="Profile">
       <div class="sp-card-row flex items-center gap-3">
@@ -178,6 +179,8 @@ async function leave() {
         <UiButton size="sm" variant="ghost" @click="confirmLeave = true">Leave</UiButton>
       </div>
     </UiTray>
+
+    <AccountNotificationSettings v-if="me" />
 
     <UiTray :icon="PhPaintBrush" title="Appearance" meta="On this device">
       <div :class="ROW">

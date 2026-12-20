@@ -5,16 +5,17 @@
 
 export type NotificationKind = 'approval' | 'changes_requested' | 'outcome' | 'decision' | 'acknowledge' | 'review_due' | 'training'
 
-/** Each kind with when it comes */
-export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; hint: string }[] = [
-  { kind: 'approval', label: 'Waiting for your approval', hint: 'When it’s your turn to approve a change' },
-  { kind: 'changes_requested', label: 'Changes requested', hint: 'When an approver asks for changes to yours' },
-  { kind: 'outcome', label: 'Your change is decided', hint: 'When it’s published or rejected, or can no longer be published' },
-  { kind: 'decision', label: 'A decision needs confirming', hint: 'When Sopee finds one you can confirm' },
-  { kind: 'acknowledge', label: 'A new version to read', hint: 'When a document you must confirm reading changes' },
-  { kind: 'review_due', label: 'A document you own is due for review', hint: '30 days before its review date' },
-  { kind: 'training', label: 'Training assigned to you', hint: 'When it’s assigned, as it comes due, and when someone reminds you' },
+/** Each kind with when it comes, and (`reason`) why someone gets it, for the foot of its email */
+export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; hint: string; reason: string }[] = [
+  { kind: 'approval', label: 'Waiting for your approval', hint: 'When it’s your turn to approve a change', reason: 'it’s your turn to approve this change' },
+  { kind: 'changes_requested', label: 'Changes requested', hint: 'When an approver asks for changes to yours', reason: 'you proposed this change' },
+  { kind: 'outcome', label: 'Your change is decided', hint: 'When it’s published or rejected, or can no longer be published', reason: 'you proposed this change' },
+  { kind: 'decision', label: 'A decision needs confirming', hint: 'When Sopee finds one you can confirm', reason: 'the decision authority rules let you confirm it' },
+  { kind: 'acknowledge', label: 'A new version to read', hint: 'When a document you must confirm reading changes', reason: 'everyone confirms they’ve read this document' },
+  { kind: 'review_due', label: 'A document you own is due for review', hint: '30 days before its review date', reason: 'you own this document' },
+  { kind: 'training', label: 'Training assigned to you', hint: 'When it’s assigned, as it comes due, and when someone reminds you', reason: 'this training is assigned to you' },
 ]
+export const isNotificationKind = (k: string): k is NotificationKind => NOTIFICATION_KINDS.some((n) => n.kind === k)
 
 export interface NotificationLike {
   kind: NotificationKind

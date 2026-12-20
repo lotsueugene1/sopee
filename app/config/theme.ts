@@ -29,7 +29,7 @@ export const THEME_KEY = 'sopee:theme'
  * this on and off as people move between pages; this list is only for the first paint, and a unit
  * test checks it names exactly the pages that use the layout.
  */
-export const SIGN_IN_PATHS = /^\/(?:login|forgot-password|reset-password|onboarding|verify(?:\/[^/]+)?|invite\/[^/]+)\/?$/
+export const SIGN_IN_PATHS = /^\/(?:login|forgot-password|reset-password|unsubscribe|onboarding|verify(?:\/[^/]+)?|invite\/[^/]+)\/?$/
 
 /** Light or dark, and which colour theme, from the saved choices and the computer's setting */
 export function resolveLook(o: { appearance: Appearance; theme: ThemeId; systemDark: boolean; followSystem: boolean }): { dark: boolean; theme: ThemeId } {

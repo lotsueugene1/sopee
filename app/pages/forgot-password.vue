@@ -46,8 +46,8 @@ async function submit() {
       </form>
     </template>
 
-    <p class="mt-6 text-center text-[13px] text-ink-4">
-      Remembered it? <NuxtLink :to="{ path: '/login', query: email ? { email } : {} }" class="font-medium text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1">Back to sign in</NuxtLink>
+    <p class="sp-auth-foot">
+      Remembered it? <NuxtLink :to="{ path: '/login', query: email ? { email } : {} }">Back to sign in</NuxtLink>
     </p>
   </div>
 </template>

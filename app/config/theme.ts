@@ -23,5 +23,20 @@ export const THEMES: ThemeOption[] = [
 export const KEY = 'sopee:appearance'
 export const THEME_KEY = 'sopee:theme'
 
+/**
+ * The pages with the sign-in look (layout 'auth'). Whoever is on them can't reach the Light/Dark
+ * setting, so they follow the computer's setting and the plain Sopee colours. The layout switches
+ * this on and off as people move between pages; this list is only for the first paint, and a unit
+ * test checks it names exactly the pages that use the layout.
+ */
+export const SIGN_IN_PATHS = /^\/(?:login|forgot-password|reset-password|onboarding|invite\/[^/]+)\/?$/
+
+/** Light or dark, and which colour theme, from the saved choices and the computer's setting */
+export function resolveLook(o: { appearance: Appearance; theme: ThemeId; systemDark: boolean; followSystem: boolean }): { dark: boolean; theme: ThemeId } {
+  if (o.followSystem) return { dark: o.systemDark, theme: 'default' }
+  const forces = THEMES.find((t) => t.id === o.theme)?.forces
+  return { dark: forces ? forces === 'dark' : o.appearance === 'dark' || (o.appearance === 'system' && o.systemDark), theme: o.theme }
+}
+
 /** Runs before first paint (see nuxt.config head script) so there is no flash. */
-export const THEME_BOOT_SCRIPT = `(function(){try{var a=localStorage.getItem('${KEY}')||'system';var t=localStorage.getItem('${THEME_KEY}')||'default';var forced={nord:1,dracula:1,gruvbox:1,catppuccin:1,'rose-pine':1,'high-contrast':1};var dark=t in forced?true:t==='solarized'?false:a==='dark'||(a==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;h.classList.toggle('dark',dark);if(t!=='default')h.dataset.theme=t;}catch(e){}})()`
+export const THEME_BOOT_SCRIPT = `(function(){try{var a=localStorage.getItem('${KEY}')||'system';var t=localStorage.getItem('${THEME_KEY}')||'default';if(/${SIGN_IN_PATHS.source}/.test(location.pathname)){a='system';t='default'}var forced={nord:1,dracula:1,gruvbox:1,catppuccin:1,'rose-pine':1,'high-contrast':1};var dark=t in forced?true:t==='solarized'?false:a==='dark'||(a==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;h.classList.toggle('dark',dark);if(t!=='default')h.dataset.theme=t;}catch(e){}})()`

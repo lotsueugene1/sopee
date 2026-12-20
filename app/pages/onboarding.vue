@@ -43,9 +43,9 @@ async function submit() {
       <MailQuestion class="mt-0.5 size-4 shrink-0 text-ink-4" aria-hidden="true" />
       <p>Joining your team instead? Ask an admin to invite <span class="font-medium text-ink-1">{{ user?.email }}</span> from Settings → Members, then open the link they send you.</p>
     </div>
-    <p class="mt-6 text-center text-[13px] text-ink-4">
+    <p class="sp-auth-foot">
       <NuxtLink v-if="adding" to="/" class="hover:text-ink-1">Back to your workspace</NuxtLink>
-      <template v-else>Signed in as {{ user?.email }} · <button type="button" class="font-medium text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1" @click="signOut">Sign out</button></template>
+      <template v-else>Signed in as {{ user?.email }} · <button type="button" @click="signOut">Sign out</button></template>
     </p>
   </div>
 </template>

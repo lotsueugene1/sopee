@@ -75,7 +75,7 @@ async function accept() {
 
       <template v-if="!user">
         <UiButton variant="primary" class="w-full" :to="{ path: '/login', query: { next: here, email: preview.email, signup: '1' } }"><UserPlus aria-hidden="true" /> Create an account to join</UiButton>
-        <p class="mt-6 text-center text-[13px] text-ink-4">Already have one? <NuxtLink :to="{ path: '/login', query: { next: here, email: preview.email } }" class="font-medium text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1">Sign in</NuxtLink></p>
+        <p class="sp-auth-foot">Already have one? <NuxtLink :to="{ path: '/login', query: { next: here, email: preview.email } }">Sign in</NuxtLink></p>
       </template>
       <template v-else-if="wrongAccount">
         <AuthNotice tone="warn">You’re signed in as {{ user.email }}, but this invitation is for {{ preview.email }}. Sign out, then sign in with that address.</AuthNotice>

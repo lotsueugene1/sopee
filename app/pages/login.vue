@@ -77,10 +77,12 @@ async function submit() {
 
 <template>
   <div>
-  <AuthHeading
-    :title="mode === 'signin' ? 'Sign in' : 'Create your account'"
-    :description="mode === 'signin' ? 'Welcome back. Sign in to see what changed.' : 'Turn your team’s decisions into procedures people can trust.'"
-  />
+  <AuthHeading :description="mode === 'signin' ? 'Welcome back. See what’s changed.' : 'Turn decisions into procedures people can trust.'">
+    <template #title>
+      <template v-if="mode === 'signin'">Sign in to <BrandWordmark :size="22" /></template>
+      <template v-else>Create your account</template>
+    </template>
+  </AuthHeading>
 
   <AuthNotice v-if="notice && mode === 'signin'">{{ notice }}</AuthNotice>
   <AuthNotice v-if="error" tone="bad">{{ error }}</AuthNotice>
@@ -126,9 +128,9 @@ async function submit() {
     </UiButton>
   </template>
 
-  <p class="mt-6 text-center text-[13px] text-ink-4">
-    <template v-if="mode === 'signin'">New to Sopee? <button type="button" class="font-medium text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1" @click="switchMode('signup')">Create an account</button></template>
-    <template v-else>Already have an account? <button type="button" class="font-medium text-ink-1 underline decoration-line-strong underline-offset-2 hover:decoration-ink-1" @click="switchMode('signin')">Sign in</button></template>
+  <p class="sp-auth-foot">
+    <template v-if="mode === 'signin'">New to Sopee? <button type="button" @click="switchMode('signup')">Create an account</button></template>
+    <template v-else>Already have an account? <button type="button" @click="switchMode('signin')">Sign in</button></template>
   </p>
   </div>
 </template>

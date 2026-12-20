@@ -199,7 +199,7 @@ const SAFEGUARDS = [
     <UiConfirmDialog
       v-model:open="confirmDisconnect" danger confirm-label="Disconnect"
       :title="`Disconnect ${row.name}?`"
-      :description="hasChannels ? 'Sopee stops reading every channel and forgets the channel list. Decisions it already found stay.' : 'Nobody can send the notetaker until it’s switched on again. Meetings and transcripts already saved stay, under the retention policy.'"
+      :description="hasChannels ? 'Sopee stops reading every channel, forgets the channel list and deletes the messages it kept from them. Decisions it already found stay.' : 'Nobody can send the notetaker until it’s switched on again. Meetings and transcripts already saved stay, under the retention policy.'"
       @confirm="stop"
     />
   </div>

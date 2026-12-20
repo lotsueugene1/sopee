@@ -230,6 +230,7 @@ const AUDIT_LABEL: Record<string, string> = {
   'workflow.removed': 'removed the custom workflow for',
   'integration.connected': 'connected',
   'integration.disconnected': 'disconnected',
+  'messages.deleted': 'deleted the messages kept from',
   'document.imported': 'added SOP',
   'document.created': 'created document',
   'document.draft_started': 'started a new version of',
@@ -287,6 +288,7 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'workflow.removed': 'Custom workflow removed',
   'integration.connected': 'Integration connected',
   'integration.disconnected': 'Integration disconnected',
+  'messages.deleted': 'Kept messages deleted',
   'document.imported': 'Document imported',
   'document.created': 'Document created',
   'document.draft_started': 'New version started',
@@ -323,6 +325,7 @@ function auditAction(e: Row<'audit_event'>): string {
 function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, version: number) => string | undefined): string | undefined {
   const d = (e.detail ?? {}) as Record<string, unknown>
   if (e.action === 'document.reviewed') return `${d.outcome === 'current' ? 'Still current' : 'Needs revising'}${typeof d.note === 'string' && d.note ? `: ${d.note}` : ''}${d.outcome === 'current' && typeof d.next_review_on === 'string' ? ` · next review ${d.next_review_on}` : ''}`
+  if (e.action === 'messages.deleted' && typeof d.messages === 'number') return `${d.messages} ${d.messages === 1 ? 'message' : 'messages'}, ${d.reason === 'removed' ? 'after Sopee was removed from it' : 'after it was disconnected'}`
   if (e.action === 'document.archived') return `${typeof d.reason === 'string' ? d.reason : 'Archived'}${typeof d.retain_until === 'string' ? ` · kept until ${d.retain_until}` : ''}`
   if (e.action === 'document.exported') return `${String(d.format ?? '').toUpperCase()}${typeof d.version === 'string' ? ` · version ${d.version}` : ''}`
   if (e.action === 'library.report_exported') return typeof d.documents === 'number' ? `${d.documents} documents` : undefined

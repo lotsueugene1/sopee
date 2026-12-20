@@ -20,7 +20,7 @@ const label = (id: string) => {
     <template #icon><BrandSource :kind="conversation.source" :size="15" /></template>
 
     <p v-if="!conversation.messages.length && conversation.contentDeleted" class="m-3 rounded-[10px] bg-surface-well px-3.5 py-3 text-[12.5px]/[18px] text-ink-3">
-      <span class="font-medium text-ink-2">Transcript deleted.</span> {{ conversation.contentDeleted.note }}, {{ shortDate(conversation.contentDeleted.at) }}. The decision and this change are kept.
+      <span class="font-medium text-ink-2">{{ conversation.source === 'slack' ? 'Messages deleted.' : 'Transcript deleted.' }}</span> {{ conversation.contentDeleted.note }}, {{ shortDate(conversation.contentDeleted.at) }}. The decision and this change are kept.
     </p>
     <ol v-else class="sp-scroll flex flex-1 flex-col gap-4 px-4 py-4" aria-label="Messages">
       <li v-for="m in conversation.messages" :key="m.id" class="flex gap-3">

@@ -1761,6 +1761,16 @@ export type Database = {
         }
       }
       create_organization: { Args: { org_name: string }; Returns: string }
+      delete_provider_messages: {
+        Args: {
+          p_label: string
+          p_note: string
+          p_org: string
+          p_reason: string
+          p_source: string
+        }
+        Returns: number
+      }
       invitation_preview: {
         Args: { invite_token: string }
         Returns: {

@@ -1,4 +1,4 @@
-import { isProvider, type IntegrationProvider } from '#shared/integrations'
+import { isProvider, providerById, type IntegrationProvider } from '#shared/integrations'
 import type { H3Event } from 'h3'
 import { OAUTH, refreshTokens } from './oauth'
 
@@ -33,4 +33,14 @@ export async function accessToken(orgId: string, provider: IntegrationProvider):
     await db.from('integration').update({ status: 'reconnect', last_error: 'Access was revoked or expired' }).eq('id', integ.id)
     throw createError({ statusCode: 409, statusMessage: 'Access was revoked or expired. Reconnect this integration.' })
   }
+}
+
+/** Slack messages are kept in Sopee, so removing Sopee from Slack deletes what it kept */
+export async function deleteKeptMessages(orgId: string, provider: IntegrationProvider, reason: 'disconnected' | 'removed'): Promise<number> {
+  if (provider !== 'slack') return 0
+  const name = providerById(provider)!.name
+  const note = reason === 'disconnected' ? `Deleted when ${name} was disconnected` : `Deleted when Sopee was removed from ${name}`
+  const { data, error } = await admin().rpc('delete_provider_messages', { p_org: orgId, p_source: provider, p_label: name, p_note: note, p_reason: reason })
+  if (error) throw new Error(`deleting kept messages failed: ${error.code} ${error.message}`)
+  return data ?? 0
 }

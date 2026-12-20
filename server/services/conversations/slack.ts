@@ -48,6 +48,7 @@ export async function ingestSlackEvent(body: SlackEnvelope): Promise<IngestResul
 
   if (ev.type === 'app_uninstalled' || ev.type === 'tokens_revoked') {
     await db.from('integration').update({ status: 'reconnect', last_error: 'Sopee was removed from Slack' }).in('id', links.map((l) => l.id))
+    for (const l of links) out.deleted += await deleteKeptMessages(l.org_id, 'slack', 'removed')
     return { ...out, ignored: 'uninstalled' }
   }
   if (ev.type === 'channel_rename') {

@@ -1,4 +1,4 @@
-import { PROVIDERS, type IntegrationProvider } from '#shared/integrations'
+import { PROVIDERS, type DocumentSource, type IntegrationProvider, type SourceDocument } from '#shared/integrations'
 
 export interface ProviderSetup {
   available: boolean
@@ -63,5 +63,23 @@ export function useIntegrations() {
     }
   }
 
-  return { rows, byId, setup, setupError, loadSetup, connect, disconnect, syncChannels }
+  /** Documents the connected account can open, for importing one */
+  async function listDocuments(id: DocumentSource, query: string): Promise<{ error: string | null; documents: SourceDocument[] }> {
+    try {
+      const r = await api<{ documents: SourceDocument[] }>(`/api/integrations/${id}/documents`, { orgId: sopee.orgId.value, query })
+      return { error: null, documents: r.documents }
+    } catch (e) {
+      return { error: apiError(e, 'Could not load the documents.'), documents: [] }
+    }
+  }
+  async function importDocument(id: DocumentSource, documentId: string): Promise<{ error: string | null; doc?: { title: string; markdown: string; url: string | null; warnings: string[] } }> {
+    try {
+      return { error: null, doc: await api(`/api/integrations/${id}/import`, { orgId: sopee.orgId.value, id: documentId }) }
+    } catch (e) {
+      await sopee.refresh()
+      return { error: apiError(e, 'Could not import that document.') }
+    }
+  }
+
+  return { rows, byId, setup, setupError, loadSetup, connect, disconnect, syncChannels, listDocuments, importDocument }
 }

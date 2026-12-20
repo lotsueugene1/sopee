@@ -47,7 +47,7 @@ The screenshot at the top shows step 5 for an example from the demo: a refund wi
 - **Decision authority**: configurable rules determine who may decide policy, process, contact or wording changes for particular teams. The check is deterministic and can be re-run when authority rules change.
 - **Cross-document impact analysis**: searches the library at section level, identifies potentially affected procedures and explains why each section needs attention. One decision can become a governed change request spanning several documents.
 - **Change requests**: current and proposed wording, evidence, rationale, effective date, approval chain and status in one review surface. Stale-text checks prevent a draft from publishing over content that changed underneath it.
-- **Document library**: native SOPs, policies, checklists and work instructions with permanent document numbers, departments, owners, review dates, archives, controlled PDF and Word exports, version history and read acknowledgments. Existing Word, PDF, Markdown and text documents can be imported into a draft and reviewed before publication.
+- **Document library**: native SOPs, policies, checklists and work instructions with permanent document numbers, departments, owners, review dates, archives, controlled PDF and Word exports, version history and read acknowledgments. Existing Word, PDF, Markdown and text documents, Google Docs and Notion pages can be imported into a draft and reviewed before publication.
 - **Grounded assistant**: answers questions from the organization's current documents, cites the exact sections it used and keeps drafts or future-effective versions separate from what is in force today. It can prepare change proposals, but it cannot edit or approve a document by itself.
 - **Meetings**: an opt-in notetaker joins Google Meet, Zoom and Teams calls, visibly announces recording, accepts a stop request from anyone in the meeting chat and transcribes by speaker. A transcript saved from any meeting app (WebVTT or SubRip captions, a Word file or text with each speaker named) can be uploaded or pasted instead. Either way the transcript enters the decision pipeline, while provider media and retained transcript text follow explicit deletion rules.
 - **Approval governance**: ordered approval stages can route by affected team, document, change type, source, keywords or confidence. Self-approval, delegation, requests for changes, rejection and signatures are enforced outside the model.
@@ -56,7 +56,7 @@ The screenshot at the top shows step 5 for an example from the demo: a refund wi
 
 ### Current integration boundary
 
-Slack, the meeting notetaker and uploaded meeting transcripts feed the decision pipeline today, and existing SOPs come in by uploading a Word, PDF, Markdown or text file. Microsoft Teams channels, Google Docs, Notion, Confluence, SharePoint and calendars are not connected yet, so the app doesn't offer them. Meeting summaries and action items, recap delivery and outbound change notifications are not complete either, so this README does not present them as working features.
+Slack, the meeting notetaker and uploaded meeting transcripts feed the decision pipeline today, and existing SOPs come in by uploading a Word, PDF, Markdown or text file, or from a Google Doc or Notion page once an admin connects them. Those imports read a document once, into a draft; Sopee never writes back to Google Docs or Notion. Microsoft Teams channels, Confluence, SharePoint and calendars are not connected yet, so the app doesn't offer them. Meeting summaries and action items, recap delivery and outbound change notifications are not complete either, so this README does not present them as working features.
 
 The current impact analysis detects drift caused by a specific decision. A general-purpose scan for unrelated contradictions across the entire library is a future extension. Background decision jobs are durable and retryable, but are currently run while the app is open or when an admin asks it to check now; the scheduler entry point is prepared for a future always-on worker.
 
@@ -108,7 +108,7 @@ Then, in a second terminal, fill in the demo company:
 node scripts/seed-demo.ts      # add --reset to start it over
 ```
 
-Open http://localhost:3000 and you are in. Decision detection, impact analysis, drafting and the assistant all call models on Amazon Bedrock, so they need AWS credentials that can use them. Each external integration needs its own app keys, and the Integrations page tells you which ones are missing.
+Open http://localhost:3000 and you are in. Decision detection, impact analysis, drafting and the assistant all call models on Amazon Bedrock, so they need AWS credentials that can use them. Each external integration needs its own app keys, and the Integrations page tells you which ones are missing. While you develop, Google Docs and Notion connect to stand-ins the dev server serves, with a few sample SOPs, so importing works without their keys; set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, or `NOTION_CLIENT_ID` and `NOTION_CLIENT_SECRET`, to use the real services. A deployed Sopee always uses the real ones.
 
 The landing page lives in its own folder:
 
@@ -122,6 +122,7 @@ To check your changes and put them online:
 
 ```sh
 npm test                       # unit tests
+npm run test:e2e               # browser tests, against the local stack
 npm run typecheck
 aws amplifygen3 deploy         # a preview environment; add -e production for the real one
 ```

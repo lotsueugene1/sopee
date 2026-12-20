@@ -1,5 +1,6 @@
 import { htmlToMarkdown } from '#shared/utils/html-to-markdown'
 import { pdfLinesToMarkdown, type PdfLine } from '#shared/utils/pdf-text'
+import { levelHeadings } from '#shared/utils/level-headings'
 
 /*
  * Reads a file someone imports into the Library and turns it into Markdown, in the browser:
@@ -32,13 +33,8 @@ export async function importFile(file: File): Promise<Imported> {
   return fromPdf(file)
 }
 
-/** A leading "# Title" is the document's title, not a section. */
-export function fromMarkdown(source: string): { markdown: string; title: string | null } {
-  const text = source.replace(/\r\n?/g, '\n').replace(/^﻿/, '')
-  const m = /^\s*#\s+(.+?)\s*#*\s*\n/.exec(text)
-  if (m && !/\n#\s+/.test(text.slice(m[0].length))) return { title: m[1]!.trim(), markdown: text.slice(m[0].length).replace(/^\n+/, '') }
-  return { title: null, markdown: text }
-}
+/** A leading "# Title" is the document's title, not a section; the rest are leveled as sections */
+export const fromMarkdown = (source: string): { markdown: string; title: string | null } => levelHeadings(source)
 
 async function fromDocx(file: File): Promise<Imported> {
   const mammoth = (await import('mammoth/mammoth.browser.js')).default

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { PhChatCircleText, PhClockCounterClockwise, PhEye, PhIdentificationBadge, PhPlugsConnected, PhShieldCheck, PhTrash, PhUserCheck, PhVideoCamera } from '@phosphor-icons/vue'
+import { PhChatCircleText, PhClockCounterClockwise, PhEye, PhFileArrowUp, PhIdentificationBadge, PhPlugsConnected, PhShieldCheck, PhTrash, PhUserCheck, PhVideoCamera } from '@phosphor-icons/vue'
 import { retentionLabel } from '#shared/meetings'
 import { CircleAlert, Eye, Hash, PenLine, RefreshCw, Unplug } from 'lucide-vue-next'
 import { SwitchRoot, SwitchThumb } from 'reka-ui'
-import { isProvider, providerById, type IntegrationProvider } from '#shared/integrations'
+import { isDocumentSource, isProvider, providerById, type IntegrationProvider } from '#shared/integrations'
 
 definePageMeta({ crumbs: ({ params }) => [{ label: 'Integrations', to: '/integrations' }, { label: providerById(String(params.provider))?.name ?? 'Integration' }] })
 
@@ -72,9 +72,17 @@ const shownChannels = computed(() => row.value.channels
 // What connecting looks like for a customer: sign in with their own account, approve, done
 const STEPS: Record<IntegrationProvider, string[]> = {
   slack: ['Click Connect and sign in to Slack.', 'Choose your Slack workspace and approve Sopee’s access.', 'Back here, switch on the channels Sopee should read. Nothing is read until you do.'],
+  google_docs: ['Click Connect and sign in with the Google account that can open your SOPs.', 'Approve Sopee reading your Google Docs. It can’t change or delete anything there.', 'In Library, choose Import, then Google Docs, and pick a Doc. It comes in as a draft you can correct before sending it for approval.'],
+  notion: ['Click Connect and sign in to Notion.', 'Choose the pages Sopee may read: the ones that hold your SOPs. It can’t change anything there.', 'In Library, choose Import, then Notion, and pick a page. It comes in as a draft you can correct before sending it for approval.'],
   notetaker: ['Click Connect to switch on the notetaker for this workspace.', 'In Meetings, paste a Zoom, Google Meet or Teams link and confirm everyone in the meeting knows it will be recorded.', 'It joins as “Sopee Notetaker (recording)”, says so in the chat and on its video, and leaves without keeping anything if someone types “stop recording”. The transcript is saved with the meeting.'],
 }
 const connectSteps = computed(() => STEPS[provider])
+const importsDocuments = isDocumentSource(provider)
+const disconnectText = hasChannels
+  ? 'Sopee stops reading every channel, forgets the channel list and deletes the messages it kept from them. Decisions it already found stay.'
+  : importsDocuments
+    ? `Nobody can import from ${providerById(provider)!.name} until it’s connected again. Documents already imported stay in the library.`
+    : 'Nobody can send the notetaker until it’s switched on again. Meetings and transcripts already saved stay, under the retention policy.'
 
 const SAFEGUARDS = [
   { icon: PhUserCheck, title: 'The requester confirms consent', body: 'Whoever sends the notetaker confirms that everyone in the meeting knows it will be recorded. Sopee keeps who confirmed it and when.' },
@@ -150,6 +158,14 @@ const SAFEGUARDS = [
           <p v-else class="p-4 text-[13px] text-ink-4">{{ channelFilter.trim() ? `No channels match “${channelFilter.trim()}”.` : `No channels are ${channelShow === 'on' ? 'on' : 'off'}.` }}</p>
         </UiTray>
 
+        <!-- Google Docs, Notion: where importing happens -->
+        <UiTray v-if="importsDocuments && row.connection?.status === 'connected'" :icon="PhFileArrowUp" title="Import a document" :meta="`Brings a ${provider === 'notion' ? 'page' : 'Doc'} into the library as a draft. Nothing in ${row.name} changes.`">
+          <div class="flex flex-wrap items-center justify-between gap-3 p-4">
+            <p class="max-w-[440px] text-[13px]/5 text-ink-3">Pick it, check how it came across and correct anything, then send it for approval like any new document.</p>
+            <UiButton v-if="sopee.canEdit.value" variant="primary" :to="`/library/upload?from=${provider}`"><BrandLogo :name="row.logo!" :size="15" /> Import from {{ row.name }}</UiButton>
+          </div>
+        </UiTray>
+
         <!-- The notetaker: where to use it, and the safeguards that are always on -->
         <UiTray v-if="provider === 'notetaker' && row.connection" :icon="PhShieldCheck" title="Recording safeguards" meta="Always on. Nobody in the workspace can turn these off.">
           <template #actions><UiButton size="sm" to="/meetings"><PhVideoCamera aria-hidden="true" /> Open Meetings</UiButton></template>
@@ -199,7 +215,7 @@ const SAFEGUARDS = [
     <UiConfirmDialog
       v-model:open="confirmDisconnect" danger confirm-label="Disconnect"
       :title="`Disconnect ${row.name}?`"
-      :description="hasChannels ? 'Sopee stops reading every channel, forgets the channel list and deletes the messages it kept from them. Decisions it already found stay.' : 'Nobody can send the notetaker until it’s switched on again. Meetings and transcripts already saved stay, under the retention policy.'"
+      :description="disconnectText"
       @confirm="stop"
     />
   </div>

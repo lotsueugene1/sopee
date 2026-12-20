@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
 import { PROVIDERS, type IntegrationProvider } from '#shared/integrations'
+import { appClient, appHost, clientVarsMissing, groupOf, type AppGroup } from './app-hosts'
 
 /*
  * OAuth 2 authorization-code flow for each provider. Client IDs and secrets come from the
@@ -20,6 +21,8 @@ interface OAuthProvider {
   tokenFormat: 'form' | 'json'
   clientIdVar: string
   clientSecretVar: string
+  /** Its client and hosts come from app-hosts.ts, so it runs on the stand-in while developing */
+  group?: AppGroup
   account: (t: Tokens) => Promise<Account>
   revoke?: (accessToken: string) => Promise<void>
 }
@@ -34,7 +37,31 @@ export const OAUTH: Partial<Record<IntegrationProvider, OAuthProvider>> = {
     account: async (t) => ({ label: t.raw.team?.name ?? 'Slack workspace', externalId: t.raw.team?.id ?? null, extra: { bot_user_id: t.raw.bot_user_id } }),
     revoke: async (token) => { await fetch('https://slack.com/api/auth.revoke', { method: 'POST', headers: { authorization: `Bearer ${token}` } }) },
   },
+  google_docs: {
+    get authorize() { return `${appHost('google', 'accounts')}/o/oauth2/v2/auth` },
+    get token() { return `${appHost('google', 'oauth')}/token` },
+    // Reading Docs to import them; Drive's own read scope is what lists them and exports one as Markdown
+    scopes: ['https://www.googleapis.com/auth/drive.readonly'],
+    authorizeParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true' },
+    tokenAuth: 'body', tokenFormat: 'form', clientIdVar: 'GOOGLE_CLIENT_ID', clientSecretVar: 'GOOGLE_CLIENT_SECRET', group: 'google',
+    account: async (t) => {
+      const r = await fetch(`${appHost('google', 'drive')}/drive/v3/about?fields=user(emailAddress,displayName)`, { headers: { authorization: `Bearer ${t.access_token}` } })
+      const about = await r.json().catch(() => ({})) as { user?: { emailAddress?: string; displayName?: string } }
+      return { label: about.user?.emailAddress ?? about.user?.displayName ?? 'Google account', externalId: about.user?.emailAddress ?? null }
+    },
+    revoke: async (token) => { await fetch(`${appHost('google', 'oauth')}/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' }) },
+  },
+  notion: {
+    get authorize() { return `${appHost('notion', 'api')}/v1/oauth/authorize` },
+    get token() { return `${appHost('notion', 'api')}/v1/oauth/token` },
+    scopes: [],
+    authorizeParams: { owner: 'user' },
+    tokenAuth: 'basic', tokenFormat: 'json', clientIdVar: 'NOTION_CLIENT_ID', clientSecretVar: 'NOTION_CLIENT_SECRET', group: 'notion',
+    account: async (t) => ({ label: t.raw.workspace_name ?? 'Notion workspace', externalId: t.raw.workspace_id ?? null }),
+  },
 }
+
+const clientOf = (p: OAuthProvider) => (p.group ? appClient(p.group) : { id: process.env[p.clientIdVar], secret: process.env[p.clientSecretVar] })
 
 // ── deployment setup ─────────────────────────────────────────────────────────────────────
 const isProd = () => process.env.NODE_ENV === 'production'
@@ -50,7 +77,8 @@ function stateSecret(): string | null {
 export function missingVars(provider: IntegrationProvider): string[] {
   if (provider === 'notetaker') return meetingProvider().missingConfig()
   const info = PROVIDERS.find((p) => p.id === provider)!
-  const missing = info.env.filter((v) => !process.env[v])
+  const group = groupOf(provider)
+  const missing = group ? clientVarsMissing(group) : info.env.filter((v) => !process.env[v])
   if (info.auth === 'oauth' && !stateSecret()) missing.push('OAUTH_STATE_SECRET')
   return missing
 }
@@ -92,7 +120,7 @@ export function readState(event: H3Event, raw: unknown): OAuthState {
 export function authorizeUrl(event: H3Event, provider: IntegrationProvider, state: string): string {
   const p = OAUTH[provider]!
   const u = new URL(p.authorize)
-  u.searchParams.set('client_id', process.env[p.clientIdVar]!)
+  u.searchParams.set('client_id', clientOf(p).id!)
   u.searchParams.set('redirect_uri', callbackUrl(event, provider))
   u.searchParams.set('response_type', 'code')
   u.searchParams.set('state', state)
@@ -102,8 +130,7 @@ export function authorizeUrl(event: H3Event, provider: IntegrationProvider, stat
 }
 
 async function tokenRequest(p: OAuthProvider, params: Record<string, string>): Promise<Tokens> {
-  const id = process.env[p.clientIdVar]!
-  const secret = process.env[p.clientSecretVar]!
+  const { id, secret } = clientOf(p) as { id: string; secret: string }
   const headers: Record<string, string> = { accept: 'application/json' }
   const fields: Record<string, string> = { ...params }
   if (p.tokenAuth === 'basic') headers.authorization = `Basic ${Buffer.from(`${id}:${secret}`).toString('base64')}`

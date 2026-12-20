@@ -3,7 +3,7 @@
  * OAuth routes. `env` lists the deployment variables a provider needs before anyone can
  * connect it; the server reports which are missing, never their values.
  */
-export type IntegrationProvider = 'slack' | 'notetaker'
+export type IntegrationProvider = 'slack' | 'notetaker' | 'google_docs' | 'notion'
 export type IntegrationGroup = 'conversations' | 'sops'
 
 export interface ProviderInfo {
@@ -11,7 +11,7 @@ export interface ProviderInfo {
   name: string
   group: IntegrationGroup
   /** Brand logo key, or null for Sopee's own meeting notetaker */
-  logo: 'slack' | null
+  logo: 'slack' | 'google_docs' | 'notion' | null
   summary: string
   reads: string[]
   writes: string[]
@@ -44,7 +44,29 @@ export const PROVIDERS: ProviderInfo[] = [
     writes: ['A message in the meeting chat saying it is recording and how to stop it'],
     env: [],
   },
+  {
+    id: 'google_docs', name: 'Google Docs', group: 'sops', logo: 'google_docs', auth: 'oauth',
+    summary: 'Imports a Google Doc into the library as a draft, ready to correct and send for approval.',
+    reads: ['The names of Google Docs the connected account can open, when someone imports one', 'The text of the Doc someone chooses to import', 'The connected account’s email address'],
+    writes: ['Nothing'],
+    env: ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'], consoleUrl: 'https://console.cloud.google.com/apis/credentials', consoleName: 'Google Cloud: Credentials',
+  },
+  {
+    id: 'notion', name: 'Notion', group: 'sops', logo: 'notion', auth: 'oauth',
+    summary: 'Imports a Notion page into the library as a draft, ready to correct and send for approval.',
+    reads: ['The pages shared with Sopee when it was connected', 'The text of the page someone chooses to import'],
+    writes: ['Nothing'],
+    env: ['NOTION_CLIENT_ID', 'NOTION_CLIENT_SECRET'], consoleUrl: 'https://www.notion.so/profile/integrations', consoleName: 'Notion: Integrations',
+  },
 ]
+
+/** Providers documents can be imported from */
+export type DocumentSource = 'google_docs' | 'notion'
+export const DOCUMENT_SOURCES: DocumentSource[] = ['google_docs', 'notion']
+export const isDocumentSource = (id: string): id is DocumentSource => (DOCUMENT_SOURCES as string[]).includes(id)
+
+/** One document offered for import */
+export interface SourceDocument { id: string; title: string; editedAt: string | null; url: string | null }
 
 export const providerById = (id: string) => PROVIDERS.find((p) => p.id === id)
 export const isProvider = (id: string): id is IntegrationProvider => PROVIDERS.some((p) => p.id === id)

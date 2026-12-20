@@ -1,6 +1,7 @@
 import { isProvider, providerById, type IntegrationProvider } from '#shared/integrations'
 import type { H3Event } from 'h3'
 import { OAUTH, refreshTokens } from './oauth'
+import { SourceError } from '../doc-sources/fetch'
 
 export function providerParam(event: H3Event): IntegrationProvider {
   const p = getRouterParam(event, 'provider') ?? ''
@@ -43,4 +44,21 @@ export async function deleteKeptMessages(orgId: string, provider: IntegrationPro
   const { data, error } = await admin().rpc('delete_provider_messages', { p_org: orgId, p_source: provider, p_label: name, p_note: note, p_reason: reason })
   if (error) throw new Error(`deleting kept messages failed: ${error.code} ${error.message}`)
   return data ?? 0
+}
+
+/** What to tell someone when a connected app wouldn't hand over a document; a revoked token marks the connection for reconnecting */
+export async function sourceProblem(e: unknown, integrationId: string, name: string) {
+  if ((e as { statusCode?: number })?.statusCode) return e
+  if (!(e instanceof SourceError)) {
+    console.warn('[integrations] import failed', name, e instanceof Error ? e.message : e)
+    return createError({ statusCode: 502, statusMessage: `${name} didn’t answer. Try again in a moment.` })
+  }
+  if (e.kind === 'revoked') {
+    await admin().from('integration').update({ status: 'reconnect', last_error: 'Access was revoked or expired' }).eq('id', integrationId)
+    return createError({ statusCode: 409, statusMessage: `Sopee’s access to ${name} was revoked or expired. An admin needs to reconnect it.` })
+  }
+  if (e.kind === 'not_found') return createError({ statusCode: 404, statusMessage: `That document isn’t in ${name}, or the connected account can’t open it` })
+  if (e.kind === 'too_large') return createError({ statusCode: 413, statusMessage: 'That document is too large to import' })
+  console.warn('[integrations] import failed', name, e.message)
+  return createError({ statusCode: 502, statusMessage: `${name} didn’t answer. Try again in a moment.` })
 }

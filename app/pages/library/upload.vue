@@ -2,23 +2,24 @@
 import { PhFileArrowUp, PhListNumbers, PhSlidersHorizontal } from '@phosphor-icons/vue'
 import { ClipboardPaste, FileText, FileUp, LoaderCircle, TriangleAlert, X } from 'lucide-vue-next'
 import { REVIEW_INTERVALS, intervalLabel, type DocType } from '#shared/library'
+import { DOCUMENT_SOURCES, isDocumentSource, type DocumentSource } from '#shared/integrations'
 
 /*
- * Import a document from Word, PDF, Markdown or text. The file is read in the browser and turned
- * into Markdown you can check and correct; it's created as a draft and opens in the editor, and
- * goes through approval like any new document.
+ * Import a document from Word, PDF, Markdown or text, or from a connected Google Docs or Notion.
+ * A file is read in the browser; either way it becomes Markdown you can check and correct, is
+ * created as a draft that opens in the editor, and goes through approval like any new document.
  */
 definePageMeta({ crumbs: [{ label: 'Library', to: '/library' }, { label: 'Import' }] })
 useHead({ title: 'Import a document · Sopee' })
 
 const sopee = useSopee()
-const { departments, me, org, canEdit } = sopee
+const { departments, me, org, canEdit, isAdmin } = sopee
 const { notify } = useToast()
 onMounted(() => {
   if (!canEdit.value) navigateTo('/library', { replace: true })
 })
 
-const source = ref<{ name: string; kind: ImportKind } | null>(null)
+const source = ref<{ name: string; kind: ImportKind | DocumentSource } | null>(null)
 const markdown = ref('')
 const warnings = ref<string[]>([])
 const readError = ref('')
@@ -37,7 +38,7 @@ onMounted(() => (form.interval = org.value.defaultReviewMonths))
 const ownerOptions = useOwnerOptions()
 const intervalOptions = computed(() => [...new Set([...REVIEW_INTERVALS, org.value.defaultReviewMonths])].sort((a, b) => a - b).map((m) => ({ value: String(m), label: intervalLabel(m) })))
 
-const KIND_LABEL: Record<ImportKind, string> = { markdown: 'Markdown', text: 'Text', docx: 'Word', pdf: 'PDF' }
+const KIND_LABEL: Record<ImportKind | DocumentSource, string> = { markdown: 'Markdown', text: 'Text', docx: 'Word', pdf: 'PDF', google_docs: 'Google Docs', notion: 'Notion' }
 const sections = computed(() => outline(markdown.value))
 
 async function read(file: File | undefined | null) {
@@ -50,9 +51,7 @@ async function read(file: File | undefined | null) {
     markdown.value = r.markdown
     warnings.value = r.warnings
     form.title = r.title?.slice(0, 200) || file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 200)
-    // Guess the type from the name: "... policy", "... checklist"
-    const name = `${form.title} ${file.name}`.toLowerCase()
-    form.docType = /polic/.test(name) ? 'policy' : /checklist/.test(name) ? 'checklist' : /work instruction|\bwi\b/.test(name) ? 'work_instruction' : 'sop'
+    guessType(`${form.title} ${file.name}`)
     pasting.value = false
     opened.value++
   } catch (e) {
@@ -61,6 +60,41 @@ async function read(file: File | undefined | null) {
     reading.value = false
   }
 }
+// Guess the type from the name: "... policy", "... checklist"
+function guessType(name: string) {
+  const n = name.toLowerCase()
+  form.docType = /polic/.test(n) ? 'policy' : /checklist/.test(n) ? 'checklist' : /work instruction|\bwi\b/.test(n) ? 'work_instruction' : 'sop'
+}
+
+// Google Docs and Notion, once an admin has connected them
+const integrations = useIntegrations()
+onMounted(() => integrations.loadSetup())
+const sources = computed(() => DOCUMENT_SOURCES.map((id) => integrations.byId(id)!))
+const connectedSources = computed(() => sources.value.filter((s) => s.connection?.status === 'connected'))
+const connectable = computed(() => isAdmin.value && sources.value.some((s) => s.state === 'available'))
+const picking = ref<DocumentSource | null>(null)
+const pickerOpen = computed({ get: () => !!picking.value, set: (v) => !v && (picking.value = null) })
+const lastSource = ref<DocumentSource>('google_docs')
+function openSource(id: DocumentSource) {
+  lastSource.value = id
+  picking.value = id
+}
+const route = useRoute()
+onMounted(() => {
+  const from = String(route.query.from ?? '')
+  if (isDocumentSource(from)) openSource(from)
+})
+function fromSource(doc: { title: string; markdown: string; warnings: string[] }) {
+  readError.value = ''
+  source.value = { name: doc.title, kind: lastSource.value }
+  markdown.value = doc.markdown
+  warnings.value = doc.warnings
+  form.title = doc.title.slice(0, 200)
+  guessType(doc.title)
+  pasting.value = false
+  opened.value++
+}
+
 function onDrop(e: DragEvent) {
   dragging.value = false
   void read(e.dataTransfer?.files?.[0])
@@ -125,7 +159,11 @@ async function create() {
               <input type="file" :accept="IMPORT_ACCEPT" class="sr-only" :disabled="reading" @change="read(($event.target as HTMLInputElement).files?.[0]); ($event.target as HTMLInputElement).value = ''">
             </label>
             <UiButton :disabled="reading" @click="startPaste"><ClipboardPaste aria-hidden="true" /> Paste text</UiButton>
+            <UiButton v-for="s in connectedSources" :key="s.id" :disabled="reading" @click="openSource(s.id as DocumentSource)"><BrandLogo :name="s.logo!" :size="15" /> {{ s.name }}</UiButton>
           </div>
+          <p v-if="connectable && !connectedSources.length" class="text-[12.5px] text-ink-4">
+            Your SOPs are in Google Docs or Notion? <NuxtLink to="/integrations" class="text-ink-2 underline decoration-line-strong underline-offset-2 hover:text-ink-1">Connect them</NuxtLink> to import from there.
+          </p>
           <p v-if="readError" class="flex max-w-md items-start gap-1.5 text-left text-[12.5px] text-bad" role="alert"><TriangleAlert class="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> {{ readError }}</p>
         </div>
 
@@ -136,7 +174,7 @@ async function create() {
             <span class="min-w-0 truncate text-[13px] font-medium text-ink-1">{{ source.name }}</span>
             <UiPill v-if="!pasting">{{ KIND_LABEL[source.kind] }}</UiPill>
             <span class="grow" />
-            <UiButton size="sm" variant="ghost" icon :aria-label="pasting ? 'Start over' : 'Choose a different file'" :title="pasting ? 'Start over' : 'Choose a different file'" @click="clear"><X aria-hidden="true" /></UiButton>
+            <UiButton size="sm" variant="ghost" icon :aria-label="pasting || isDocumentSource(source.kind) ? 'Start over' : 'Choose a different file'" :title="pasting || isDocumentSource(source.kind) ? 'Start over' : 'Choose a different file'" @click="clear"><X aria-hidden="true" /></UiButton>
           </div>
           <ul v-if="warnings.length" class="flex flex-col gap-1 rounded-lg bg-warn-soft p-3 text-[12.5px]/5 text-ink-2" role="note">
             <li v-for="w in warnings" :key="w" class="flex items-start gap-1.5"><TriangleAlert class="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" /> {{ w }}</li>
@@ -152,6 +190,7 @@ async function create() {
             Fix anything that didn’t come across right. Section and subsection headings split it into sections: add one from the toolbar, or type <kbd class="font-mono">/</kbd>.
           </p>
         </template>
+        <LibrarySourceDialog v-if="picking" v-model:open="pickerOpen" :source="picking" @imported="fromSource" />
       </div>
 
       <aside class="flex min-w-0 flex-col gap-3">

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import tailwindcss from '@tailwindcss/vite'
 import { THEME_BOOT_SCRIPT } from './app/config/theme'
 
@@ -49,6 +50,12 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: '@aws-amplifygen3/adapter-nuxt/nitro.config',
+  },
+  // Stand-ins for Google and Notion, so connecting and importing run locally without their credentials. Never in a build.
+  $development: {
+    nitro: {
+      handlers: [{ route: '/_standin/**', handler: fileURLToPath(new URL('./server/standin/index.ts', import.meta.url)) }],
+    },
   },
 
   app: {

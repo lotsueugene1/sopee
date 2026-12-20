@@ -67,6 +67,7 @@ async function savePassword() {
 
 // ── leave ───────────────────────────────────────────────────────────────────────────────
 const confirmLeave = ref(false)
+const myWaits = computed(() => waitingOnPerson(sopee.revisions.value, sopee.me.value?.id).map((r) => r.ref))
 async function leave() {
   const r = await sopee.leaveWorkspace()
   if (r.error) return notify(r.error)
@@ -209,6 +210,8 @@ async function leave() {
       v-model:open="confirmLeave" danger confirm-label="Leave"
       :title="`Leave ${org.name}?`" description="You lose access right away. Approvals you gave stay in the history, and an admin can invite you back."
       @confirm="leave"
-    />
+    >
+      <p v-if="myWaits.length">{{ handOnNote(myWaits, 'your') }}</p>
+    </UiConfirmDialog>
   </div>
 </template>

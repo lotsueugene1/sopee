@@ -4,7 +4,7 @@ import {
   answerHtml, answerMarkdown, answerPlain, answerSources, applyEvent, cleanTitle, groupConversations, provisionalTitle, type AssistantTurn,
 } from '~~/app/utils/assistant'
 import { systemPrompt } from '~~/server/services/assistant/prompt'
-import { toolsFor } from '~~/server/services/assistant/tools'
+import { rosterOf, toolsFor } from '~~/server/services/assistant/tools'
 import { chunkText, passageBody, passageContent } from '~~/server/services/retrieval/chunk'
 
 const turn = (): AssistantTurn => ({ id: 't1', role: 'assistant', parts: [], status: 'streaming' })
@@ -246,5 +246,15 @@ describe('systemPrompt', () => {
   it('tells the assistant when the person is a viewer', () => {
     expect(systemPrompt({ ...base, canEdit: false })[1]!.text).toContain('is a viewer')
     expect(systemPrompt(base)[1]!.text).not.toContain('is a viewer')
+  })
+})
+
+describe('who the assistant can name', () => {
+  it('names people who left as former members, and someone who came back as the member they are now', () => {
+    const members = new Map([['back', { name: 'Rae Moss', role: 'approver', team: 'Legal', title: 'Counsel' }]])
+    const roster = rosterOf(members, [{ user_id: 'gone', name: 'Michael Osei' }, { user_id: 'back', name: 'Rae Old' }])
+    expect(roster.get('gone')).toEqual({ name: 'Michael Osei (former member)', role: 'former member', team: '', title: '' })
+    expect(roster.get('back')).toEqual({ name: 'Rae Moss', role: 'approver', team: 'Legal', title: 'Counsel' })
+    expect(roster.size).toBe(2)
   })
 })

@@ -108,3 +108,45 @@ describe('workspace mapping', () => {
     expect(ws.auditEvents[1]?.detail).toBe('New version')
   })
 })
+
+describe('records of people who left', () => {
+  const revId = '00000000-0000-0000-0000-0000000000b1'
+  const approval = (id: string, user: string, action: string) => ({
+    id, org_id: 'o', revision_id: revId, stage: 1, stage_label: 'Review', mode: 'all', approver_user_id: user, action,
+    acted_at: action === 'pending' ? null : '2026-12-09T12:00:00Z', acted_by: action === 'pending' ? null : user, note: null, signed_name: null, meaning: null,
+  })
+  const event = (id: number, actor: string, label: string) => ({
+    id, org_id: 'o', at: '2026-12-10T09:00:00Z', actor_user_id: actor, actor_label: label, action: 'revision.proposed', target_type: 'revision', target_id: 'REV-3', target_label: 'REV-3', detail: {},
+  })
+  const raw = {
+    org: { id: 'o', name: 'Acme', draft_threshold: 0.7, time_zone: 'UTC' },
+    members: [{ org_id: 'o', user_id: 'back', role: 'approver', display_name: 'Rae Moss', email: 'rae@example.com', title: 'Analyst', team: '', joined_at: '2026-12-01T00:00:00Z' }],
+    // Rae left once and came back: the member she is now wins over the name she left with
+    formerMembers: [{ user_id: 'gone', name: 'Michael Osei' }, { user_id: 'back', name: 'Rae Old' }],
+    conversations: [], decisions: [], documents: [], workflows: [],
+    revisions: [{
+      id: revId, ref: 'REV-3', title: 'Policy', decision_id: null, document_id: 'd', section_id: 's', base_version: 1, before: '', after: '', rationale: '', status: 'changes_requested',
+      created_at: '2026-12-09T12:00:00Z', published_at: null, published_version: null, workflow_id: null, proposed_by: 'gone', change_type: 'policy', effective_on: null, self_approval: false,
+      approval: [approval('b1', 'gone', 'changes_requested'), approval('b2', 'back', 'pending'), approval('b3', 'before-names-were-kept', 'skipped')],
+    }],
+    // The log keeps the name from someone's session at the time; the name the workspace knew them by comes first
+    audit: [event(5, 'gone', 'Mike Osei'), event(6, 'before-names-were-kept', 'Priya Nair')],
+    integrations: [], channels: [], invitations: [], meetings: [],
+  } as unknown as RawWorkspace
+  const ws = buildWorkspace(raw)
+
+  it('names someone who left, and says they left', () => {
+    const rev = ws.revisions[0]!
+    expect(rev.proposedBy).toMatchObject({ name: 'Michael Osei', role: 'Former member' })
+    expect(rev.approvers.map((a) => [a.person.name, a.person.role])).toEqual([
+      ['Former member', ''],
+      ['Michael Osei', 'Former member'],
+      ['Rae Moss', 'Analyst'],
+    ])
+  })
+
+  it('names who acted in the audit log as the workspace knew them, else as the log recorded them', () => {
+    const actors = ws.auditEvents.map((e) => (e.actor === 'sopee' ? e.actor : e.actor.name))
+    expect(actors).toEqual(['Michael Osei', 'Priya Nair'])
+  })
+})

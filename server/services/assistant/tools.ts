@@ -24,8 +24,21 @@ export interface ToolContext {
   emit: (e: AssistantEvent) => void
   /** Aborted when the person stops the answer or leaves */
   signal?: AbortSignal
-  /** Members of the workspace, loaded once per turn */
-  people: () => Promise<Map<string, { name: string; role: string; team: string; title: string }>>
+  /** Members of the workspace, and people who have left it, loaded once per turn */
+  people: () => Promise<Roster>
+}
+
+type Roster = Map<string, { name: string; role: string; team: string; title: string }>
+
+/**
+ * Everyone the tools may name: the members, and people who have left (the history still names
+ * them), marked so the assistant doesn't suggest asking them. Someone who came back is a member.
+ */
+export function rosterOf(members: Map<string, { name: string; role: string; team: string | null; title: string | null }>, former: { user_id: string; name: string }[]): Roster {
+  return new Map([
+    ...former.filter((f) => !members.has(f.user_id)).map((f) => [f.user_id, { name: `${f.name} (former member)`, role: 'former member', team: '', title: '' }] as const),
+    ...[...members].map(([id, p]) => [id, { name: p.name, role: p.role, team: p.team ?? '', title: p.title ?? '' }] as const),
+  ])
 }
 
 interface ToolSpec<S extends z.ZodTypeAny> {

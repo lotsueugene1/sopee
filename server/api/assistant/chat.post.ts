@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 import { ASSISTANT_LIMITS, contextText, type AssistantEvent } from '#shared/assistant'
 import { systemPrompt } from '../../services/assistant/prompt'
-import { toolsFor, type ToolContext } from '../../services/assistant/tools'
+import { rosterOf, toolsFor, type ToolContext } from '../../services/assistant/tools'
 
 /*
  * One step of a conversation with the assistant, streamed as JSON lines (AssistantEvent).
@@ -59,10 +59,11 @@ export default defineEventHandler(async (event) => {
   const { count } = await admin().from('assistant_usage').select('id', { count: 'exact', head: true }).eq('user_id', who.userId).gte('at', since)
   if ((count ?? 0) >= HOURLY_LIMIT()) throw createError({ statusCode: 429, statusMessage: 'You’ve used the assistant a lot in the last hour. Try again a little later.' })
 
-  const [{ data: org }, { data: docs }, { data: people }] = await Promise.all([
+  const [{ data: org }, { data: docs }, { data: people }, { data: former }] = await Promise.all([
     who.db.from('organization').select('name, time_zone').eq('id', b.orgId).single(),
     who.db.from('document').select('id, number, title, status, owner_user_id, next_review_on, department(name)').eq('org_id', b.orgId).neq('status', 'archived'),
     who.db.from('org_member').select('user_id, display_name, role, team, title').eq('org_id', b.orgId),
+    who.db.from('former_member').select('user_id, name').eq('org_id', b.orgId),
   ])
   const directory = new Map((people ?? []).map((p) => [p.user_id, { name: p.display_name, role: p.role, team: p.team, title: p.title }]))
   const me = directory.get(who.userId)
@@ -103,7 +104,7 @@ export default defineEventHandler(async (event) => {
       const added: Anthropic.MessageParam[] = []
       const usage: Record<string, unknown>[] = []
       let stop: string | null = null
-      const roster = new Map([...directory].map(([id, p]) => [id, { name: p.name, role: p.role, team: p.team ?? '', title: p.title ?? '' }]))
+      const roster = rosterOf(directory, former ?? [])
       const ctx: ToolContext = { orgId: b.orgId, who, today, emit: send, signal: request.signal, people: async () => roster }
 
       try {

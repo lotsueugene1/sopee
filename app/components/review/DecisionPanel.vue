@@ -41,11 +41,11 @@ const stages = computed(() => {
 const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
 const sources = computed(() => (conversation && decision ? conversation.messages.filter((m) => decision.evidenceMessageIds.includes(m.id)) : []))
-const approvedCount = computed(() => revision.approvers.filter((a) => a.action === 'approved').length)
+const tally = computed(() => approvalTally(revision.approvers))
 
 const stageMeta = computed(() => {
   if (revision.status === 'draft') return 'Not sent yet'
-  if (!open.value || stages.value.length < 2) return `${approvedCount.value} of ${revision.approvers.length} approved`
+  if (!open.value || stages.value.length < 2) return `${tally.value.done} of ${tally.value.needed} approved`
   const i = stages.value.findIndex((st) => st.n === currentStage.value)
   return `Stage ${i + 1} of ${stages.value.length} · ${stages.value[i]?.label ?? ''}`
 })
@@ -56,6 +56,13 @@ const myMeaning = computed(() => (currentStage.value >= lastStage.value ? 'appro
 const signature = (a: Revision['approvers'][number]) =>
   `${SIGNATURE_MEANING[a.meaning ?? ((a.stage ?? 1) >= lastStage.value ? 'approval' : 'review')]} · signed ${a.signedName ?? a.actedBy?.name ?? a.person.name}${a.actedAt ? ` · ${shortDate(a.actedAt)}` : ''}`
 const whole = computed(() => revision.kind === 'document')
+
+/** Why Sopee took someone off a step, without their name twice: "Aisha Bello is now a viewer" under Aisha Bello reads "Now a viewer" */
+function reason(a: Revision['approvers'][number]): string {
+  const note = a.note ?? ''
+  const own = `${a.person.name} is `
+  return note.startsWith(own) && note.length > own.length ? note.charAt(own.length).toUpperCase() + note.slice(own.length + 1) : note
+}
 
 const actionTone = { pending: 'warn', approved: 'ok', changes_requested: 'bad', rejected: 'bad', skipped: 'idle' } as const
 const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requested: 'Changes requested', rejected: 'Rejected', skipped: 'Not needed' } as const
@@ -130,7 +137,7 @@ const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requeste
         <CollapsibleTrigger class="group flex w-full items-center gap-2.5 text-left">
           <Workflow class="size-4 text-ink-4" aria-hidden="true" />
           <span class="flex-1 text-[13px] font-medium text-ink-1">Approval chain</span>
-          <span class="text-[12px] text-ink-4 tabular-nums">{{ approvedCount }}/{{ revision.approvers.length }} approved</span>
+          <span class="text-[12px] text-ink-4 tabular-nums">{{ tally.done }}/{{ tally.needed }} approved</span>
           <ChevronDown class="size-4 text-ink-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
         </CollapsibleTrigger>
         <CollapsibleContent class="overflow-hidden">
@@ -145,11 +152,13 @@ const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requeste
                   <UiAvatar :initials="a.person.initials" :size="28" />
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-[13px] font-medium text-ink-1">{{ a.person.name }}<span v-if="a.person.id === viewerId" class="font-normal text-ink-4"> (you)</span></p>
-                    <p class="truncate text-[12px] text-ink-4">
+                    <!-- Why Sopee took someone off a step ("Michael Osei is no longer in this workspace") is Sopee's, not a quote -->
+                    <p v-if="a.action === 'skipped' && a.note" class="text-[12px]/4 text-pretty text-ink-4">{{ reason(a) }}</p>
+                    <p v-else class="truncate text-[12px] text-ink-4">
                       <template v-if="a.action === 'approved'">{{ signature(a) }}{{ a.actedBy && a.actedBy.id !== a.person.id ? ', on their behalf' : '' }}</template>
                       <template v-else>{{ a.person.role }}</template>
                     </p>
-                    <p v-if="a.note && !(a.actedBy && a.actedBy.id !== a.person.id && a.action === 'approved')" class="mt-1 rounded-md bg-surface-well px-2 py-1 text-[12px] text-ink-2">“{{ a.note }}”</p>
+                    <p v-if="a.note && a.action !== 'skipped' && !(a.actedBy && a.actedBy.id !== a.person.id && a.action === 'approved')" class="mt-1 rounded-md bg-surface-well px-2 py-1 text-[12px] text-ink-2">“{{ a.note }}”</p>
                   </div>
                   <UiPill :tone="actionTone[a.action]" class="self-start">{{ a.action === 'approved' && a.meaning === 'review' ? 'Reviewed' : actionLabel[a.action] }}</UiPill>
                 </li>

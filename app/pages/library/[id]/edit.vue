@@ -31,7 +31,8 @@ const draft = computed(() => doc.value?.openDraft ?? null)
 const first = computed(() => doc.value?.status === 'draft')
 const withApprovers = computed(() => !!draft.value && draft.value.status !== 'draft')
 const signedAlready = computed(() => draft.value?.approvers.filter((a) => a.action === 'approved') ?? [])
-const changeNotes = computed(() => draft.value?.approvers.filter((a) => a.action === 'changes_requested' && a.note) ?? [])
+// One note per person: someone asked at two steps (an admin step, say) asks for changes at both at once
+const changeNotes = computed(() => [...new Map((draft.value?.approvers ?? []).filter((a) => a.action === 'changes_requested' && a.note).map((a) => [a.person.id, a])).values()])
 const canDiscard = computed(() => !!draft.value && (isAdmin.value || draft.value.proposedBy?.id === me.value?.id))
 
 // ── open the draft ────────────────────────────────────────────────────────────────────────

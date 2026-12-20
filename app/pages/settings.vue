@@ -121,8 +121,10 @@ const pending = computed(() => invitations.value.filter((i) => i.status === 'pen
 
 async function setRole(m: Member, access: Access) {
   if (access === m.access) return
+  // A viewer can't approve: the changes waiting on them go to the step's other approvers, or to an admin
+  const waiting = access === 'viewer' ? waitingOnPerson(sopee.revisions.value, m.id).map((r) => r.ref) : []
   const r = await sopee.changeRole(m.id, access)
-  notify(r.error ?? `${m.name} is now ${access === 'admin' ? 'an admin' : `a ${access}`}`)
+  notify(r.error ?? `${m.name} is now ${access === 'admin' ? 'an admin' : `a ${access}`}.${waiting.length ? ` ${handOnNote(waiting, 'their')}` : ''}`, waiting.length ? 8000 : undefined)
 }
 
 // Kept after the dialog closes: it closes before its confirm handler runs
@@ -132,6 +134,7 @@ function askRemove(m: Member) {
   removing.value = m
   confirmRemove.value = true
 }
+const removingWaits = computed(() => waitingOnPerson(sopee.revisions.value, removing.value?.id).map((r) => r.ref))
 async function remove() {
   const m = removing.value
   if (!m) return
@@ -360,7 +363,9 @@ async function revoke(id: string, email: string) {
       :title="`Remove ${removing?.name ?? ''}?`"
       :description="`They lose access to ${org.name} right away. Approvals they already gave stay in the history. You can invite them again later.`"
       @confirm="remove"
-    />
+    >
+      <p v-if="removingWaits.length">{{ handOnNote(removingWaits, 'their') }}</p>
+    </UiConfirmDialog>
     <UiConfirmDialog
       v-model:open="confirmProfile" confirm-label="Save"
       :title="`Change what ${proposed?.m.id === me?.id ? 'you' : proposed?.m.name ?? ''} can decide?`"

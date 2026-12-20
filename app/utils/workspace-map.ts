@@ -40,6 +40,8 @@ export interface RawWorkspace {
   departments?: Row<'department'>[]
   changeSets?: Row<'change_set'>[]
   authority?: Row<'decision_authority'> | null
+  /** People who have left: the name the workspace knew them by */
+  formerMembers?: Pick<Row<'former_member'>, 'user_id' | 'name'>[]
 }
 
 export function initials(name: string): string {
@@ -53,11 +55,18 @@ export function toMember(m: Row<'org_member'>): Member {
 }
 
 const UNKNOWN: Person = { id: 'unknown', name: 'Former member', role: '', initials: '?' }
+/** An approver nobody knows the name of any more: a signature keeps their name */
+const formerApprover = (approvalId: string, signedName: string | null): Person => {
+  const name = signedName || 'Former member'
+  return { id: `former:${approvalId}`, name, role: '', initials: signedName ? initials(signedName) : '?' }
+}
 
 export function buildWorkspace(raw: RawWorkspace) {
   const members = raw.members.map(toMember).sort((a, b) => ACCESS_ORDER[a.access] - ACCESS_ORDER[b.access] || a.name.localeCompare(b.name))
   const memberById = new Map(members.map((m) => [m.id, m]))
-  const person = (id: string | null | undefined): Person | null => (id ? memberById.get(id) ?? UNKNOWN : null)
+  const formerById = new Map((raw.formerMembers ?? []).filter((f) => !memberById.has(f.user_id)).map((f): [string, Person] => [f.user_id, { id: f.user_id, name: f.name, role: 'Former member', initials: initials(f.name) }]))
+  const known = (id: string | null | undefined): Person | undefined => (id ? memberById.get(id) ?? formerById.get(id) : undefined)
+  const person = (id: string | null | undefined): Person | null => (id ? known(id) ?? UNKNOWN : null)
 
   const conversations: Conversation[] = raw.conversations.map((c) => ({
     id: c.id,
@@ -105,9 +114,10 @@ export function buildWorkspace(raw: RawWorkspace) {
     selfApproval: !!r.self_approval,
     changeSetId: r.change_set_id ?? null,
     approvers: [...r.approval]
-      .sort((a, b) => a.stage - b.stage || (person(a.approver_user_id)?.name ?? '').localeCompare(person(b.approver_user_id)?.name ?? ''))
-      .map((a): Approver => ({
-        person: person(a.approver_user_id)!, action: a.action as Approver['action'], actedAt: a.acted_at ?? undefined, note: a.note ?? undefined,
+      .map((a) => ({ a, who: known(a.approver_user_id) ?? formerApprover(a.id, a.signed_name) }))
+      .sort((x, y) => x.a.stage - y.a.stage || x.who.name.localeCompare(y.who.name))
+      .map(({ a, who }): Approver => ({
+        person: who, action: a.action as Approver['action'], actedAt: a.acted_at ?? undefined, note: a.note ?? undefined,
         stage: a.stage, stageLabel: a.stage_label, mode: a.mode as 'all' | 'any', actedBy: person(a.acted_by),
         signedName: a.signed_name, meaning: (a.meaning ?? null) as Approver['meaning'],
       })),
@@ -152,7 +162,7 @@ export function buildWorkspace(raw: RawWorkspace) {
   const labels = new Map(documents.flatMap((d) => (d.versions ?? []).map((v) => [`${d.id}:${v.version}`, v.label] as const)))
   const labelOf = (documentId: string, version: number) => labels.get(`${documentId}:${version}`)
   const auditEvents: AuditEvent[] = raw.audit.map((e) => ({
-    id: String(e.id), at: e.at, actor: e.actor_user_id ? person(e.actor_user_id)! : e.actor_label && e.actor_label !== 'Sopee' ? { id: 'label', name: e.actor_label, initials: initials(e.actor_label) } : 'sopee',
+    id: String(e.id), at: e.at, actor: known(e.actor_user_id) ?? (e.actor_label && e.actor_label !== 'Sopee' ? { id: 'label', name: e.actor_label, initials: initials(e.actor_label) } : e.actor_user_id ? UNKNOWN : 'sopee'),
     action: auditAction(e), code: e.action, subject: e.target_label || e.target_id, detail: auditDetail(e, labelOf),
   }))
 
@@ -213,6 +223,7 @@ const AUDIT_LABEL: Record<string, string> = {
   'revision.reject': 'rejected',
   'revision.published': 'published',
   'revision.stale': 'flagged as outdated',
+  'revision.approvers_changed': 'changed the approvers of',
   'revision.edited': 'edited the draft of',
   'revision.proposed': 'proposed a change to',
   'workflow.saved': 'updated the',
@@ -271,6 +282,7 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'revision.reject': 'Change rejected',
   'revision.published': 'Change published',
   'revision.stale': 'Change flagged as outdated',
+  'revision.approvers_changed': 'Approvers changed',
   'workflow.saved': 'Approval rules changed',
   'workflow.removed': 'Custom workflow removed',
   'integration.connected': 'Integration connected',
@@ -323,6 +335,11 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if (e.action === 'change_set.published' && typeof d.documents === 'number') return `${d.documents} ${d.documents === 1 ? 'document' : 'documents'} published together`
   if (e.action === 'decision_authority.updated' && typeof d.rules === 'number') return `${d.rules} ${d.rules === 1 ? 'rule' : 'rules'}${typeof d.changed === 'number' && d.changed ? ` · ${d.changed} open ${d.changed === 1 ? 'decision' : 'decisions'} re-checked with a new result` : ''}`
   if (e.action === 'decision.superseded' && typeof d.by === 'string') return `Overturned by ${d.by}`
+  // Someone could no longer approve: "Aisha Bello is now a viewer. “SOP owner” goes to the owners and admins"
+  if (e.action === 'revision.approvers_changed' && typeof d.reason === 'string') {
+    const step = typeof d.step === 'string' && d.step ? `“${d.step}”` : 'The step'
+    return `${d.reason}. ${step} ${d.to_admins ? 'goes to the owners and admins' : 'goes on without them'}`
+  }
   if (e.action === 'member.updated') {
     const field = (k: 'title' | 'team', label: string) => Array.isArray(d[k]) ? `${label}: ${d[k][0] || 'none'} → ${d[k][1] || 'none'}` : null
     const changed = typeof d.decisions_changed === 'number' && d.decisions_changed ? `${d.decisions_changed} open ${d.decisions_changed === 1 ? 'decision' : 'decisions'} re-checked with a new result` : null

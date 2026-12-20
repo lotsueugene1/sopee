@@ -1090,6 +1090,35 @@ export type Database = {
           },
         ]
       }
+      former_member: {
+        Row: {
+          left_at: string
+          name: string
+          org_id: string
+          user_id: string
+        }
+        Insert: {
+          left_at?: string
+          name: string
+          org_id: string
+          user_id: string
+        }
+        Update: {
+          left_at?: string
+          name?: string
+          org_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "former_member_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       integration: {
         Row: {
           account_label: string

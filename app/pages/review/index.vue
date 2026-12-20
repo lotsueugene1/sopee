@@ -137,7 +137,7 @@ const rows = computed(() => filters.results)
             <td>
               <span class="flex -space-x-1.5">
                 <template v-if="row.kind === 'rev'">
-                  <span v-for="a in row.r.approvers" :key="a.person.id" class="rounded-full ring-2 ring-surface-app" :title="`${a.person.name}: ${a.action.replace('_', ' ')}`">
+                  <span v-for="a in row.r.approvers" :key="`${a.stage}:${a.person.id}`" class="rounded-full ring-2 ring-surface-app" :title="`${a.person.name}: ${a.action.replace('_', ' ')}`">
                     <UiAvatar :initials="a.person.initials" :size="22" />
                   </span>
                 </template>

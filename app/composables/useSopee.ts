@@ -113,7 +113,7 @@ export function useSopee() {
 
   async function fetchWorkspace(id: string): Promise<RawWorkspace> {
     const db = await backend()
-    const [org, members, documents, conversations, decisions, revisions, workflows, audit, integrations, channels, invitations, meetings, departments, changeSets, authority] = await Promise.all([
+    const [org, members, documents, conversations, decisions, revisions, workflows, audit, integrations, channels, invitations, meetings, departments, changeSets, authority, formerMembers] = await Promise.all([
       db.from('organization').select('*').eq('id', id).single(),
       // Each list is read to the end, a page at a time in an order that doesn't change between pages:
       // the Data API answers at most 1,000 rows a request
@@ -131,13 +131,15 @@ export function useSopee() {
       readAll((from, to) => db.from('department').select('*').eq('org_id', id).order('created_at').order('id').range(from, to)),
       readAll((from, to) => db.from('change_set').select('*').eq('org_id', id).order('created_at').order('id').range(from, to)),
       db.from('decision_authority').select('*').eq('org_id', id).maybeSingle(),
+      readAll((from, to) => db.from('former_member').select('user_id, name').eq('org_id', id).order('left_at').order('user_id').range(from, to)),
     ])
-    const failed = [org, members, documents, conversations, decisions, revisions, workflows, audit, integrations, channels, invitations, meetings, departments, changeSets, authority].find((r) => r.error)
+    const failed = [org, members, documents, conversations, decisions, revisions, workflows, audit, integrations, channels, invitations, meetings, departments, changeSets, authority, formerMembers].find((r) => r.error)
     if (failed) throw failed.error
     return {
       org: org.data!, members: members.data!, documents: documents.data as any, conversations: conversations.data as any, decisions: decisions.data as any,
       revisions: revisions.data as any, workflows: workflows.data!, audit: audit.data!, integrations: integrations.data!, channels: channels.data!,
       invitations: invitations.data!, meetings: meetings.data!, departments: departments.data!, changeSets: changeSets.data!, authority: authority.data,
+      formerMembers: formerMembers.data!,
     }
   }
 

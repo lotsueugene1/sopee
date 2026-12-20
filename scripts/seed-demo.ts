@@ -337,7 +337,7 @@ async function main() {
         org_id: orgId, revision_id: rev.id, stage: n + 1, stage_label: st.label, mode: st.mode, approver_user_id: a,
         action: acted ? f!.action : 'pending', note: f?.note ?? (f?.action === 'changes_requested' ? 'Say “personal data” to match the DPA wording.' : null),
         acted_by: acted ? a : null, acted_at: acted ? ago(600) : null,
-        signed_name: acted && f!.action === 'approved' ? nameOf[a] ?? null : null,
+        signed_name: acted ? nameOf[a] ?? null : null, // the app records the printed name on a request for changes too
         meaning: acted && f!.action === 'approved' ? (n === stages.length - 1 ? 'approval' : 'review') : null,
       }
     }))), `approvals ${r.ref}`)

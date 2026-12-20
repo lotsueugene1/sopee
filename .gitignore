@@ -23,3 +23,4 @@ amplify.local.json
 /amplify.local.json
 /test-results/
 /playwright-report/
+/playwright/.auth/

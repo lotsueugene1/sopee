@@ -10,9 +10,6 @@
 // Runs as service_role (bypasses RLS), so it is server-side tooling only. The demo login is
 // DEMO_EMAIL (the workspace owner's own address); its password is read from DEMO_PASSWORD or generated once and kept in
 // .secrets/demo-login.txt (gitignored).
-import { createClient } from '@aws-amplifygen3/backend-client-js'
-import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
-import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import { randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fixturesAt } from '../app/fixtures/index.ts'
@@ -20,32 +17,14 @@ import { DOCUMENT_OWNER, changeSource, route, validate, type ApprovalPolicy } fr
 import { seedMeetings } from './seed-demo-meetings.ts'
 import { addMonths, suggestCode } from '../shared/library.ts'
 import { sectionize } from '../server/services/documents/sectionize.ts'
+import { db, ensureUser, must, root } from './backend.ts'
 
-const root = new URL('../', import.meta.url)
-const url = process.env.AMPLIFY_BACKEND_URL ?? JSON.parse(readFileSync(new URL('amplify.local.json', root), 'utf8')).local.endpoint
-const LOCAL = /^http:\/\/(localhost|127\.0\.0\.1)/.test(url)
-if (!LOCAL && !process.argv.includes('--allow-remote')) {
-  throw new Error(`Refusing to seed a non-local backend (${url}) without --allow-remote`)
-}
-if (!LOCAL && !process.env.AWS_REGION && !process.env.AWS_DEFAULT_REGION) {
-  throw new Error('Set AWS_REGION to the deployed backend\'s region: requests to it are signed for that region')
-}
 const RESET = process.argv.includes('--reset')
 // SEED_ORG_NAME seeds a second, throwaway workspace (to try a seed change without touching the demo one)
 const ORG_NAME = process.env.SEED_ORG_NAME?.trim() || 'VECINTI'
 const DOMAIN = 'example.com'
 // The demo account is the owner's own; everyone else in the workspace is made up
 const DEMO_EMAIL = process.env.DEMO_EMAIL?.trim() || 'lotsueugene@gmail.com'
-
-// The local stack only checks that a request is signed; a deployed backend takes real AWS credentials
-const credentials = LOCAL ? async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) : fromNodeProviderChain()
-const admin = createServerAdmin({ baseUrl: `${url}/auth`, ...(LOCAL ? {} : { awsCredentialsProvider: credentials }) })
-const db = createClient(url, { awsCredentialsProvider: credentials })
-
-function must<T>(res: { data: T | null; error: unknown }, what: string): T {
-  if (res.error) throw new Error(`${what}: ${JSON.stringify(res.error)}`)
-  return res.data as T
-}
 
 function demoPassword(): string {
   if (process.env.DEMO_PASSWORD) return process.env.DEMO_PASSWORD
@@ -74,19 +53,6 @@ const PEOPLE: Record<string, { name: string; title: string; team: string; role: 
 }
 const emailOf = (key: string) => (key === 'me' ? DEMO_EMAIL : `${PEOPLE[key]!.name.toLowerCase().replace(/[^a-z]+/g, '.')}@${DOMAIN}`)
 const keyOfPerson = (personId: string) => (personId === 'u_me' ? 'me' : personId.replace(/^u_/, ''))
-
-async function ensureUser(key: string, password: string): Promise<string> {
-  const email = emailOf(key)
-  const found = await admin.listUsers({ search: { field: 'email', value: email } })
-  const existing = (found.data as any)?.users?.find((u: any) => u.email?.toLowerCase() === email)
-  if (existing) {
-    if (key === 'me') await admin.setUserPassword({ userId: existing.id, newPassword: password })
-    return existing.id
-  }
-  const created = await admin.createUser({ email, password, name: PEOPLE[key]!.name, data: { emailVerified: true } } as any)
-  if (created.error) throw new Error(`createUser ${email}: ${JSON.stringify(created.error)}`)
-  return ((created.data as any).user ?? created.data).id
-}
 
 // ── history the SOPs' current wording came from (each becomes a published revision) ─────────
 interface Past {
@@ -182,7 +148,7 @@ const DECISION_STATUS: Record<string, string> = { pending: 'drafted', detected: 
 async function main() {
   const password = demoPassword()
   const users: Record<string, string> = {}
-  for (const key of Object.keys(PEOPLE)) users[key] = await ensureUser(key, key === 'me' ? password : randomBytes(18).toString('base64url'))
+  for (const key of Object.keys(PEOPLE)) users[key] = await ensureUser(emailOf(key), PEOPLE[key]!.name, key === 'me' ? password : undefined)
   console.log(`users ready: ${Object.keys(users).length}`)
 
   const existing = must(await db.from('organization').select('id').eq('name', ORG_NAME).eq('created_by', users.me!), 'find org') as { id: string }[]

@@ -4,6 +4,7 @@
  * (server/utils/meeting-provider.ts); these are the provider-neutral rules, shared by the
  * server routes and the pages, so they live in one place and are unit tested.
  */
+import { DETECTION_READS } from './decisions'
 
 export type MeetingPlatform = 'zoom' | 'google_meet' | 'teams'
 export type MeetingStatus = 'requested' | 'joining' | 'waiting_room' | 'recording' | 'processing' | 'done' | 'failed' | 'left' | 'cancelled'
@@ -13,6 +14,10 @@ export const PLATFORM_LABEL: Record<MeetingPlatform | 'other', string> = {
 }
 
 /** Statuses where the notetaker is (or is about to be) in the call */
+/** "Weekly ops sync", or "Zoom meeting" when it has no name */
+export const meetingName = (m: { title: string; platform: string }) =>
+  m.title || (m.platform in PLATFORM_LABEL && m.platform !== 'other' ? `${PLATFORM_LABEL[m.platform as MeetingPlatform]} meeting` : 'Meeting')
+
 export const LIVE_STATUSES: MeetingStatus[] = ['requested', 'joining', 'waiting_room', 'recording']
 export const isLive = (s: string) => (LIVE_STATUSES as string[]).includes(s)
 /** Discarded, but the notetaker hasn't confirmed leaving yet: leaving can be retried */
@@ -129,6 +134,124 @@ export function transcriptToMessages(utterances: Utterance[], startedAt: string)
     out.push({ key, author_name: named || `Speaker ${speakerNo.get(key)}`, author_external_id: u.speakerId, body, sent_at: at })
   }
   return out.map(({ key: _key, ...m }) => m)
+}
+
+/*
+ * Transcripts people save from their meeting app. Three shapes are read:
+ * - captions (WebVTT or SubRip), the speaker in a <v Name> tag or before a colon;
+ * - one turn per line, "Maria Lopez: words", maybe after a timestamp;
+ * - a heading per turn, "Maria Lopez  0:42" or "[Maria Lopez] 10:02:33", the words below it.
+ * Timestamps count from the first one. Turns with no time of their own are placed after the turn
+ * before at an ordinary speaking pace, so the order always holds.
+ */
+const CLOCK = String.raw`(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?`
+const NAME = String.raw`\p{L}[\p{L}\p{M}\p{N}'’.\-() ]{0,38}[\p{L}\p{M}\p{N}.)]`
+const CUE_TIME = new RegExp(String.raw`^\s*(${CLOCK})\s*-->`)
+const CLOCK_ONLY = new RegExp(String.raw`^[\[(]?(${CLOCK})[\])]?$`)
+const TURN_LINE = new RegExp(String.raw`^(?:[\[(]?(${CLOCK})[\])]?\s*[-–]?\s*)?(${NAME})\s*:\s+(.+)$`, 'u')
+const TURN_HEADING = new RegExp(String.raw`^(?:\[(${NAME})\]|(${NAME}))\s+[\[(]?(${CLOCK})[\])]?$`, 'u')
+const VOICE = /<v(?:\.[^\s>]*)?\s+([^>]+)>/
+const WORDS_PER_SECOND = 2.5
+
+const seconds = (clock: string) => {
+  const [whole = '', fraction] = clock.split(/[.,]/)
+  return whole.split(':').reduce((sum, part) => sum * 60 + Number(part), 0) + (fraction ? Number(`0.${fraction}`) : 0)
+}
+const wordCount = (text: string) => text.split(/\s+/).filter(Boolean).length
+const plausibleName = (name: string) => wordCount(name) <= 5
+const decode = (text: string) => text.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+
+interface Turn { name: string | null; text: string; clock: number | null }
+
+function fromCaptions(blocks: string[][]): Turn[] {
+  const turns: Turn[] = []
+  let speaker: string | null = null
+  for (const block of blocks) {
+    const at = block.findIndex((l) => CUE_TIME.test(l))
+    if (at < 0) continue
+    const raw = block.slice(at + 1).join(' ')
+    const voice = VOICE.exec(raw)?.[1]?.trim()
+    let text = decode(raw).trim()
+    const said = voice ? null : TURN_LINE.exec(text)
+    if (voice) speaker = voice
+    else if (said && !said[1] && plausibleName(said[2]!)) {
+      speaker = said[2]!.trim()
+      text = said[3]!
+    }
+    if (text) turns.push({ name: speaker, text, clock: seconds(CUE_TIME.exec(block[at]!)![1]!) })
+  }
+  return turns
+}
+
+function fromLines(lines: string[], headings: boolean): Turn[] {
+  const turns: Turn[] = []
+  let clock: number | null = null
+  for (const line of lines) {
+    const alone = CLOCK_ONLY.exec(line)
+    if (alone) {
+      clock = seconds(alone[1]!)
+      continue
+    }
+    const heading = headings ? TURN_HEADING.exec(line) : null
+    const said = headings ? null : TURN_LINE.exec(line)
+    if (heading && plausibleName(heading[1] ?? heading[2]!)) {
+      turns.push({ name: (heading[1] ?? heading[2]!).trim(), text: '', clock: seconds(heading[3]!) })
+    } else if (said && plausibleName(said[2]!)) {
+      turns.push({ name: said[2]!.trim(), text: said[3]!, clock: said[1] ? seconds(said[1]) : clock })
+    } else if (turns.length) {
+      const last = turns.at(-1)!
+      last.text = last.text ? `${last.text} ${line}` : line
+      continue
+    }
+    clock = null
+  }
+  return turns
+}
+
+/** The turns in a saved transcript, with seconds counted from its first timestamp. Empty when nobody is named in it. */
+export function parseTranscript(raw: string): Utterance[] {
+  const text = raw.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n')
+  const lines = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  let turns: Turn[]
+  if (lines.some((l) => CUE_TIME.test(l))) {
+    turns = fromCaptions(text.split(/\n\s*\n/).map((b) => b.split('\n').map((l) => l.trim()).filter(Boolean)))
+  } else {
+    const headings = lines.filter((l) => TURN_HEADING.test(l)).length
+    const said = lines.filter((l) => TURN_LINE.test(l)).length
+    turns = fromLines(lines, headings >= 2 && headings >= said)
+  }
+  turns = turns.filter((t) => t.text.trim())
+  if (!turns.some((t) => t.name)) return []
+
+  const first = turns.find((t) => t.clock != null)?.clock ?? 0
+  let previous = -Infinity
+  let base = 0
+  let wordsSince = 0
+  return turns.map((t) => {
+    let offset: number
+    if (t.clock != null) {
+      base = Math.max(0, t.clock - first)
+      wordsSince = 0
+      offset = base
+    } else {
+      offset = base + wordsSince / WORDS_PER_SECOND
+    }
+    wordsSince += wordCount(t.text)
+    offset = Math.max(offset, previous + 0.001)
+    previous = offset
+    return { speakerId: null, speakerName: t.name, text: t.text.trim(), at: null, offsetSec: Math.round(offset * 1000) / 1000 }
+  })
+}
+
+/** Why a transcript is more than decision detection reads from one meeting, or null if it fits */
+export function transcriptTooLong(messages: Pick<TranscriptMessage, 'author_name' | 'body'>[]): string | null {
+  if (messages.length > DETECTION_READS.messages) {
+    return `It has ${messages.length} speaker turns, and Sopee reads up to ${DETECTION_READS.messages} from one meeting. Split it into parts and add each one.`
+  }
+  // Each line also carries its number, date, time and the speaker's role
+  const chars = messages.reduce((sum, m) => sum + m.author_name.length + m.body.length + 60, 0)
+  if (chars > DETECTION_READS.chars) return 'It’s longer than Sopee reads from one meeting, about two hours of talk. Split it into parts and add each one.'
+  return null
 }
 
 /** Each speaker's share of the words spoken, largest first. */

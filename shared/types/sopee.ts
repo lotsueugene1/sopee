@@ -36,7 +36,10 @@ export interface Conversation {
 export interface Meeting {
   id: string
   title: string
-  url: string
+  /** The call's link; null for a transcript someone added */
+  url: string | null
+  /** Uploaded or pasted by someone, not recorded by the notetaker */
+  added: boolean
   platform: 'zoom' | 'google_meet' | 'teams' | 'other'
   status: 'requested' | 'joining' | 'waiting_room' | 'recording' | 'processing' | 'done' | 'failed' | 'left' | 'cancelled'
   statusDetail: string | null

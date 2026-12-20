@@ -1,5 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
+import { DETECTION_READS } from '#shared/decisions'
 import { isCalendarDay } from '#shared/utils/calendar-day'
 import { CHANGE_TYPES, type ChangeType } from '#shared/workflow'
 import { dayIn, insertDecision, knownTeams, loadDirectory, makerFor, verdictFor, type Directory } from './workspace'
@@ -15,8 +16,7 @@ import { dayIn, insertDecision, knownTeams, loadDirectory, makerFor, verdictFor,
  * repeating them, and a decision that overturns an earlier one is linked to it.
  */
 
-const MAX_MESSAGES = 400
-const MAX_CHARS = 120_000
+const { messages: MAX_MESSAGES, chars: MAX_CHARS } = DETECTION_READS
 const MIN_CONFIDENCE = 0.35
 
 const KINDS = ['decision', 'proposal', 'suggestion'] as const

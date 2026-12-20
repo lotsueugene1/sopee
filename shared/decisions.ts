@@ -5,6 +5,9 @@ import { z } from 'zod'
  * allowed to, which messages show it, and which SOP sections it changes. Pure, no I/O.
  */
 
+/** How much of one conversation decision detection reads: its latest messages, up to both limits */
+export const DETECTION_READS = { messages: 400, chars: 120_000 }
+
 export type DecisionKind = 'decision' | 'proposal' | 'suggestion'
 export type AuthorityStatus = 'authorized' | 'unauthorized' | 'unclear' | 'unchecked'
 export type EvidenceRole = 'suggested' | 'proposed' | 'agreed' | 'decided' | 'context'

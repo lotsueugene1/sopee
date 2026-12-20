@@ -2,7 +2,7 @@
 import { PhChatCenteredText, PhInfo, PhShieldCheck, PhTextAlignLeft, PhUsersThree } from '@phosphor-icons/vue'
 import { Copy, Download, Link2, LogOut, MoreHorizontal, Trash2 } from 'lucide-vue-next'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger, TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
-import { PLATFORM_LABEL, clockOffset, durationLabel, isLive, retentionLabel, speakerShares } from '#shared/meetings'
+import { PLATFORM_LABEL, clockOffset, durationLabel, isLive, meetingName, retentionLabel, speakerShares } from '#shared/meetings'
 
 const route = useRoute()
 const sopee = useSopee()
@@ -12,7 +12,7 @@ const { shortDate, clockTime, timeAgo, dayLabel } = useFormat()
 
 const meeting = computed(() => sopee.meetingById(String(route.params.id)))
 if (!meeting.value) throw createError({ statusCode: 404, statusMessage: 'Meeting not found', fatal: true })
-const name = computed(() => meeting.value?.title || `${PLATFORM_LABEL[meeting.value?.platform ?? 'other']} meeting`)
+const name = computed(() => (meeting.value ? meetingName(meeting.value) : 'Meeting'))
 definePageMeta({ crumbs: () => [{ label: 'Meetings', to: '/meetings' }, { label: 'Meeting' }] })
 useHead(() => ({ title: `${name.value} · Meetings · Sopee` }))
 
@@ -105,8 +105,15 @@ async function deleteTranscript() {
   const r = await sopee.deleteMeetingTranscript(meeting.value!.id)
   notify(r.error ?? 'Transcript deleted')
 }
+const where = computed(() => {
+  const m = meeting.value!
+  if (!m.added) return `${PLATFORM_LABEL[m.platform]} call`
+  return m.platform === 'other' ? 'Transcript' : `${PLATFORM_LABEL[m.platform]} transcript`
+})
+const hasMenu = computed(() => !!meeting.value?.url || (isAdmin.value && messages.value.length > 0))
 async function copyLink() {
-  await navigator.clipboard.writeText(meeting.value!.url)
+  if (!meeting.value?.url) return
+  await navigator.clipboard.writeText(meeting.value.url)
   notify('Meeting link copied')
 }
 function download() {
@@ -130,13 +137,13 @@ const DD = 'min-w-0 text-ink-2'
       <template #actions>
         <UiButton v-if="canEdit && isLive(meeting.status)" @click="removeOpen = true"><LogOut aria-hidden="true" /> <span class="max-sm:sr-only">Remove notetaker</span></UiButton>
         <UiButton v-if="messages.length" @click="download"><Download aria-hidden="true" /> <span class="max-sm:sr-only">Download transcript</span></UiButton>
-        <DropdownMenuRoot>
+        <DropdownMenuRoot v-if="hasMenu">
           <DropdownMenuTrigger class="sp-btn sp-btn-icon" aria-label="More actions"><MoreHorizontal aria-hidden="true" /></DropdownMenuTrigger>
           <DropdownMenuPortal>
             <DropdownMenuContent align="end" :side-offset="6" class="z-50 w-56 rounded-[10px] bg-surface-card p-1 shadow-pop ring-[0.5px] ring-line-card">
-              <DropdownMenuItem :class="menuItem" @select="copyLink"><Link2 class="size-4" aria-hidden="true" /> Copy meeting link</DropdownMenuItem>
+              <DropdownMenuItem v-if="meeting.url" :class="menuItem" @select="copyLink"><Link2 class="size-4" aria-hidden="true" /> Copy meeting link</DropdownMenuItem>
               <template v-if="isAdmin && messages.length">
-                <DropdownMenuSeparator class="my-1 h-px bg-line-soft" />
+                <DropdownMenuSeparator v-if="meeting.url" class="my-1 h-px bg-line-soft" />
                 <DropdownMenuItem :class="[menuItem, '!text-bad']" @select="confirmDelete = true"><Trash2 class="size-4" aria-hidden="true" /> Delete transcript</DropdownMenuItem>
               </template>
             </DropdownMenuContent>
@@ -156,13 +163,13 @@ const DD = 'min-w-0 text-ink-2'
         <template v-if="lengthLabel"><span aria-hidden="true">·</span><span>{{ lengthLabel }}</span></template>
         <template v-if="speakers.length"><span aria-hidden="true">·</span><span>{{ speakers.length }} {{ speakers.length === 1 ? 'speaker' : 'speakers' }}</span></template>
         <span aria-hidden="true">·</span>
-        <span>sent by {{ meeting.requestedBy?.name ?? 'a former member' }}</span>
+        <span>{{ meeting.added ? 'added' : 'sent' }} by {{ meeting.requestedBy?.name ?? 'a former member' }}</span>
       </p>
     </header>
 
     <div class="mt-6 grid min-h-0 flex-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
       <TabsRoot v-model="tab" class="flex min-w-0 flex-col">
-        <UiTray :title="`${PLATFORM_LABEL[meeting.platform]} call`" :meta="messages.length ? `${messages.length} ${messages.length === 1 ? 'turn' : 'turns'}` : undefined" class="min-h-[420px]">
+        <UiTray :title="where" :meta="messages.length ? `${messages.length} ${messages.length === 1 ? 'turn' : 'turns'}` : undefined" class="min-h-[420px]">
           <template #icon><BrandSource :kind="meeting.platform === 'other' ? 'meeting' : meeting.platform" :size="15" /></template>
           <div class="flex flex-wrap items-center gap-x-2 border-b-[0.5px] border-line pr-3">
             <TabsList class="sp-tabs min-w-0 flex-1 border-b-0" aria-label="Meeting views">
@@ -232,10 +239,12 @@ const DD = 'min-w-0 text-ink-2'
               <template v-if="meeting.consentConfirmedAt">{{ meeting.requestedBy?.name ?? 'The sender' }} confirmed everyone knew, {{ shortDate(meeting.consentConfirmedAt) }} {{ clockTime(meeting.consentConfirmedAt) }}</template>
               <template v-else>Not recorded (sent before Sopee asked)</template>
             </dd>
-            <dt :class="DT">Notice</dt>
-            <dd :class="DD">{{ joined ? 'Its name, its video and a chat message said it was recording' : 'It never joined' }}</dd>
-            <dt :class="DT">Recording service copy</dt>
-            <dd :class="DD">{{ providerCopy }}</dd>
+            <template v-if="!meeting.added">
+              <dt :class="DT">Notice</dt>
+              <dd :class="DD">{{ joined ? 'Its name, its video and a chat message said it was recording' : 'It never joined' }}</dd>
+              <dt :class="DT">Recording service copy</dt>
+              <dd :class="DD">{{ providerCopy }}</dd>
+            </template>
             <dt :class="DT">Transcript kept</dt>
             <dd :class="DD">{{ keptUntil }}<span v-if="messages.length && org.meetingRetentionDays != null" class="text-ink-4"> · policy: {{ retentionLabel(org.meetingRetentionDays).toLowerCase() }}</span></dd>
           </dl>
@@ -243,16 +252,23 @@ const DD = 'min-w-0 text-ink-2'
 
         <UiTray :icon="PhInfo" title="Details">
           <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-4 py-3.5 text-[12.5px]/[18px]">
-            <dt :class="DT">Platform</dt><dd :class="DD">{{ PLATFORM_LABEL[meeting.platform] }}</dd>
-            <dt :class="DT">Link</dt>
-            <dd :class="DD" class="flex items-center gap-1.5">
-              <span class="truncate font-mono text-[11.5px]">{{ meeting.url.replace(/^https:\/\//, '').replace(/\?.*$/, '') }}</span>
-              <button type="button" class="shrink-0 text-ink-4 hover:text-ink-1" aria-label="Copy meeting link" @click="copyLink"><Copy class="size-3.5" aria-hidden="true" /></button>
-            </dd>
+            <template v-if="meeting.added">
+              <dt :class="DT">Recorded in</dt><dd :class="DD">{{ meeting.platform === 'other' ? 'Another app' : PLATFORM_LABEL[meeting.platform] }}</dd>
+            </template>
+            <template v-else>
+              <dt :class="DT">Platform</dt><dd :class="DD">{{ PLATFORM_LABEL[meeting.platform] }}</dd>
+            </template>
+            <template v-if="meeting.url">
+              <dt :class="DT">Link</dt>
+              <dd :class="DD" class="flex items-center gap-1.5">
+                <span class="truncate font-mono text-[11.5px]">{{ meeting.url.replace(/^https:\/\//, '').replace(/\?.*$/, '') }}</span>
+                <button type="button" class="shrink-0 text-ink-4 hover:text-ink-1" aria-label="Copy meeting link" @click="copyLink"><Copy class="size-3.5" aria-hidden="true" /></button>
+              </dd>
+            </template>
             <template v-if="meeting.statusDetail"><dt :class="DT">Status</dt><dd :class="DD">{{ meeting.statusDetail }}</dd></template>
-            <dt :class="DT">Sent</dt><dd :class="DD">{{ shortDate(meeting.requestedAt) }} {{ clockTime(meeting.requestedAt) }}</dd>
-            <template v-if="meeting.startedAt"><dt :class="DT">Recording began</dt><dd :class="DD">{{ clockTime(meeting.startedAt) }}</dd></template>
-            <template v-if="meeting.endedAt"><dt :class="DT">Ended</dt><dd :class="DD">{{ shortDate(meeting.endedAt) }} {{ clockTime(meeting.endedAt) }}</dd></template>
+            <dt :class="DT">{{ meeting.added ? 'Added' : 'Sent' }}</dt><dd :class="DD">{{ shortDate(meeting.requestedAt) }} {{ clockTime(meeting.requestedAt) }}</dd>
+            <template v-if="meeting.startedAt"><dt :class="DT">{{ meeting.added ? 'Began' : 'Recording began' }}</dt><dd :class="DD">{{ meeting.added ? `${shortDate(meeting.startedAt)} ` : '' }}{{ clockTime(meeting.startedAt) }}</dd></template>
+            <template v-if="meeting.endedAt"><dt :class="DT">{{ meeting.added ? 'Last turn' : 'Ended' }}</dt><dd :class="DD">{{ shortDate(meeting.endedAt) }} {{ clockTime(meeting.endedAt) }}</dd></template>
           </dl>
         </UiTray>
       </aside>

@@ -1,5 +1,5 @@
 import { queueDetection } from '../services/jobs'
-import { PLATFORM_LABEL, transcriptToMessages, type MeetingPlatform } from '#shared/meetings'
+import { meetingName, transcriptToMessages } from '#shared/meetings'
 import type { Tables } from '#shared/types/db'
 
 /*
@@ -11,9 +11,6 @@ import type { Tables } from '#shared/types/db'
  */
 
 type Meeting = Tables<'meeting'>
-
-const label = (m: Pick<Meeting, 'title' | 'platform'>) =>
-  m.title || (m.platform in PLATFORM_LABEL && m.platform !== 'other' ? `${PLATFORM_LABEL[m.platform as MeetingPlatform]} meeting` : 'Meeting')
 
 /** How long the provider may keep its copy if Sopee's own deletion never runs */
 export const providerRetentionHours = (handlesPhi: boolean) => (handlesPhi ? 24 : 72)
@@ -66,7 +63,7 @@ export async function importMeetingTranscript(meetingId: string): Promise<'done'
     return 'empty'
   }
 
-  const name = label(m)
+  const name = meetingName(m)
   const { data: conv, error: convError } = await db.from('conversation').upsert(
     { org_id: m.org_id, source: 'meeting', channel: name, title: m.title, external_id: `${m.provider}:${m.external_id}`, started_at: messages[0]!.sent_at },
     { onConflict: 'org_id,source,external_id' },

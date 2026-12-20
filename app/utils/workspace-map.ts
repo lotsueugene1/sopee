@@ -173,7 +173,7 @@ export function buildWorkspace(raw: RawWorkspace) {
     .map((i) => ({ id: i.id, email: i.email, access: i.role as Invitation['access'], status: i.status as Invitation['status'], token: i.token, createdAt: i.created_at, expiresAt: i.expires_at, invitedBy: person(i.invited_by) }))
 
   const meetings: Meeting[] = (raw.meetings ?? []).map((m) => ({
-    id: m.id, title: m.title, url: m.url, platform: m.platform as Meeting['platform'], status: m.status as Meeting['status'],
+    id: m.id, title: m.title, url: m.url, added: m.provider === 'upload', platform: m.platform as Meeting['platform'], status: m.status as Meeting['status'],
     statusDetail: m.status_detail, requestedBy: person(m.requested_by), requestedAt: m.created_at,
     consentConfirmedAt: m.consent_attested_at, startedAt: m.started_at, endedAt: m.ended_at, conversationId: m.conversation_id,
     mediaDeletedAt: m.media_deleted_at, transcriptDeletedAt: m.transcript_deleted_at,
@@ -253,6 +253,7 @@ const AUDIT_LABEL: Record<string, string> = {
   'meeting.left': 'removed the notetaker from',
   'meeting.stopped': 'stopped the recording of',
   'meeting.transcribed': 'saved the transcript of',
+  'meeting.transcript_added': 'added the transcript of',
   'meeting.transcript_deleted': 'deleted the transcript of',
   'transcript.expired': 'deleted expired transcript lines from',
 }
@@ -310,6 +311,7 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'meeting.left': 'Notetaker removed',
   'meeting.stopped': 'Recording stopped',
   'meeting.transcribed': 'Transcript saved',
+  'meeting.transcript_added': 'Transcript added',
   'meeting.transcript_deleted': 'Transcript deleted',
   'transcript.expired': 'Expired transcript lines deleted',
 }
@@ -362,6 +364,7 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if (e.action === 'meeting.stopped') return typeof d.by === 'string' ? `${d.by} typed “stop recording” in the chat. Nothing was kept` : 'Someone typed “stop recording” in the chat. Nothing was kept'
   if (e.action === 'meeting.left' && d.discarded) return 'The recording was discarded'
   if ((e.action === 'meeting.transcribed' || e.action === 'transcript.expired') && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'line' : 'lines'}`
+  if (e.action === 'meeting.transcript_added' && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'turn' : 'turns'} from ${d.speakers} ${d.speakers === 1 ? 'speaker' : 'speakers'}. Confirmed everyone knew it was being recorded`
   if ('handles_phi' in d) return d.handles_phi ? 'Handles protected health information' : 'Doesn’t handle protected health information'
   if ('meeting_retention_days' in d) return `Meeting transcripts kept: ${retentionLabel(d.meeting_retention_days as number | null).toLowerCase()}`
   if (typeof d.role === 'string') return ACCESS_LABEL[d.role as MemberRole] ?? d.role

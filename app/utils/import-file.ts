@@ -121,3 +121,19 @@ async function fromPdf(file: File): Promise<Imported> {
 function finish(l: PdfLine & { allBold: boolean }): PdfLine {
   return { page: l.page, text: l.text, size: l.size, top: l.top, bold: l.allBold }
 }
+
+export const TRANSCRIPT_ACCEPT = '.vtt,.srt,.txt,.docx,text/vtt,text/plain,application/x-subrip,application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+/** A transcript saved from a meeting app, as text: caption and text files as they are, a Word file's paragraphs */
+export async function transcriptText(file: File): Promise<string> {
+  if (file.size > 10 * 1024 * 1024) throw new Error('That file is larger than 10 MB.')
+  if (/\.docx$/i.test(file.name)) {
+    const mammoth = (await import('mammoth/mammoth.browser.js')).default
+    const result = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() }).catch(() => {
+      throw new Error('That Word file couldn’t be read. It may be damaged or password protected.')
+    })
+    return result.value
+  }
+  if (/\.(vtt|srt|txt)$/i.test(file.name) || file.type.startsWith('text/')) return file.text()
+  throw new Error('Choose a caption file (.vtt or .srt), a text file or a Word file.')
+}

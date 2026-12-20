@@ -1335,7 +1335,7 @@ export type Database = {
           status_detail: string | null
           title: string
           transcript_deleted_at: string | null
-          url: string
+          url: string | null
         }
         Insert: {
           attendee_emails?: string[]
@@ -1357,7 +1357,7 @@ export type Database = {
           status_detail?: string | null
           title?: string
           transcript_deleted_at?: string | null
-          url: string
+          url?: string | null
         }
         Update: {
           attendee_emails?: string[]
@@ -1379,7 +1379,7 @@ export type Database = {
           status_detail?: string | null
           title?: string
           transcript_deleted_at?: string | null
-          url?: string
+          url?: string | null
         }
         Relationships: [
           {

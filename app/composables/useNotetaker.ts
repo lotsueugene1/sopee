@@ -16,7 +16,7 @@ export function useNotetaker() {
     const r = row.value
     const admin = sopee.isAdmin.value
     if (r.setup && !r.setup.available) {
-      return { title: 'The meeting notetaker isn’t available yet', body: 'This Sopee deployment hasn’t been connected to a recording service. Meetings already recorded stay here.' }
+      return { title: 'The meeting notetaker isn’t available yet', body: 'This Sopee deployment hasn’t been connected to a recording service. You can still add transcripts saved from your meeting app.' }
     }
     if (!r.setup && !r.connection) return null // still checking
     if (r.connection?.status !== 'connected') {

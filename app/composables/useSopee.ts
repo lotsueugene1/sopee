@@ -350,6 +350,12 @@ export function useSopee() {
   const sendNotetaker = (url: string, title: string, consent: boolean) => viaApi('/api/meetings', { url, title: title || undefined, consent }, 'Could not send the notetaker.')
   /** Takes it out of the call; `discard` throws away what it recorded */
   const removeNotetaker = (id: string, discard = false) => viaApi(`/api/meetings/${id}/leave`, { discard }, 'Could not remove the notetaker.')
+  /** A transcript saved from a meeting app: kept like a recorded one, and read for decisions at once */
+  async function addTranscript(input: { text: string; title: string; platform: string; startedAt?: string; consent: boolean }) {
+    const r = await viaApi('/api/meetings/transcript', { ...input, title: input.title || undefined }, 'Could not add the transcript.')
+    if (!r.error) void runJobs()
+    return r
+  }
   const deleteMeetingTranscript = (id: string) => viaApi(`/api/meetings/${id}/delete-transcript`, {}, 'Could not delete the transcript.')
 
   // ── library (server routes: they check the caller, number documents and route approvals) ──
@@ -433,7 +439,7 @@ export function useSopee() {
   return {
     status, loadError, memberships, orgId, ensureLoaded, refresh, switchOrg, reset,
     org, members, me, myAccess, isAdmin, canEdit, currentUser, documents, conversations, decisions, revisions, auditEvents, invitations, policy, policyUpdatedAt,
-    integrations, channels, meetings, meetingById, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
+    integrations, channels, meetings, meetingById, addTranscript, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
     documentById, decisionById, conversationById, revisionById, revisionByRef, sectionById, memberById,
     createOrganization, updateOrganization, invite, revokeInvite, changeRole, updateMember, renameMe, removeMember, leaveWorkspace,
     act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript,

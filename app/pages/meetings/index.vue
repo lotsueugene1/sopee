@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { PhCircleHalf, PhClock, PhHourglassMedium, PhPlus, PhUser, PhVideoCamera } from '@phosphor-icons/vue'
+import { PhCircleHalf, PhClock, PhFileText, PhHourglassMedium, PhPlus, PhUser, PhVideoCamera } from '@phosphor-icons/vue'
 import { LogOut } from 'lucide-vue-next'
-import { PLATFORM_LABEL, durationLabel, isLive } from '#shared/meetings'
+import { PLATFORM_LABEL, durationLabel, isLive, meetingName } from '#shared/meetings'
 import type { Meeting } from '#shared/types/sopee'
 
 definePageMeta({ crumbs: [{ label: 'Meetings' }] })
@@ -25,7 +25,7 @@ const searched = computed(() => {
   const q = query.value.trim().toLowerCase()
   return meetings.value
     .filter(FILTERS[filter.value] ?? FILTERS.all!)
-    .filter((m) => !q || `${m.title} ${PLATFORM_LABEL[m.platform]} ${m.requestedBy?.name ?? ''} ${m.statusDetail ?? ''}`.toLowerCase().includes(q))
+    .filter((m) => !q || `${meetingName(m)} ${PLATFORM_LABEL[m.platform]} ${m.requestedBy?.name ?? ''} ${m.statusDetail ?? ''}`.toLowerCase().includes(q))
 })
 
 // Filters: which platform, how it went, who sent the notetaker, and whether decisions came of it
@@ -34,13 +34,12 @@ const STATES = Object.keys(MEETING_STATE_LABEL) as MeetingState[]
 const filters = useListFilters(searched, () => [
   { key: 'platform', label: 'Platform', keepEmpty: true, choices: (['zoom', 'google_meet', 'teams', 'other'] as const).map((v) => ({ value: v, label: v === 'other' ? 'Other' : PLATFORM_LABEL[v] })), values: (m) => [m.platform] },
   { key: 'state', label: 'Status', choices: STATES.map((v) => ({ value: v, label: MEETING_STATE_LABEL[v] })), values: (m) => [meetingState(m)] },
-  personFacet<Meeting>('by', 'Sent by', (m) => [m.requestedBy]),
+  personFacet<Meeting>('by', 'Added by', (m) => [m.requestedBy]),
   { key: 'found', label: 'Decisions', choices: [{ value: 'yes', label: 'Decisions found' }, { value: 'no', label: 'None found' }], test: (m, v) => (!!m.conversationId && withDecisions.value.has(m.conversationId)) === (v === 'yes') },
   dateFacet<Meeting>('when', 'Date', (m) => m.startedAt ?? m.requestedAt),
 ])
 const rows = computed(() => filters.results)
 
-const name = (m: Meeting) => m.title || `${PLATFORM_LABEL[m.platform]} meeting`
 // The link without its query string: Zoom puts the passcode there
 const shortLink = (url: string) => {
   try {
@@ -62,6 +61,7 @@ watch(watching, (on) => {
 onBeforeUnmount(() => clearInterval(timer))
 
 const sending = ref(false)
+const adding = ref(false)
 const removing = ref<Meeting | null>(null)
 const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (removing.value = null) })
 </script>
@@ -70,11 +70,12 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
   <div class="flex min-h-full flex-col">
     <UiPageHeader title="Meetings" hidden>
       <template v-if="canEdit" #actions>
-        <UiButton variant="primary" :disabled="!!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
+        <UiButton :variant="blocked ? 'primary' : undefined" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> Add transcript</UiButton>
+        <UiButton :variant="blocked ? undefined : 'primary'" :disabled="!!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
       </template>
     </UiPageHeader>
 
-    <div v-if="blocked && meetings.length" role="status" class="mx-5 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-warn-soft px-3.5 py-2.5 text-[13px]/5 text-ink-2">
+    <div v-if="blocked && canEdit" role="status" class="mx-5 mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[10px] bg-warn-soft px-3.5 py-2.5 text-[13px]/5 text-ink-2">
       <span class="font-medium text-ink-1">{{ blocked.title }}.</span>
       <!-- Beside the title when there's room, on its own line when there isn't (a phone) -->
       <span class="min-w-0 flex-[1_1_18rem]">{{ blocked.body }}</span>
@@ -99,7 +100,7 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
           <tr>
             <UiTh :icon="PhVideoCamera" class="w-full">Meeting</UiTh>
             <UiTh :icon="PhCircleHalf">Status</UiTh>
-            <UiTh :icon="PhUser">Sent by</UiTh>
+            <UiTh :icon="PhUser">Added by</UiTh>
             <UiTh :icon="PhClock">When</UiTh>
             <UiTh :icon="PhHourglassMedium" align="right">Length</UiTh>
             <th class="w-px"><span class="sr-only">Actions</span></th>
@@ -111,8 +112,8 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
               <span class="flex min-w-0 items-center gap-2.5">
                 <BrandSource :kind="m.platform === 'other' ? 'meeting' : m.platform" :size="16" />
                 <span class="min-w-0">
-                  <NuxtLink :to="`/meetings/${m.id}`" class="block truncate font-medium text-ink-1 hover:underline" @click.stop>{{ name(m) }}</NuxtLink>
-                  <span class="block truncate text-[12px]/4 text-ink-4">{{ m.statusDetail || shortLink(m.url) }}</span>
+                  <NuxtLink :to="`/meetings/${m.id}`" class="block truncate font-medium text-ink-1 hover:underline" @click.stop>{{ meetingName(m) }}</NuxtLink>
+                  <span class="block truncate text-[12px]/4 text-ink-4">{{ m.statusDetail || (m.url ? shortLink(m.url) : 'Transcript added') }}</span>
                 </span>
               </span>
             </td>
@@ -133,13 +134,16 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
     <UiEmpty v-else-if="meetings.length" class="border-t-[0.5px] border-line" title="No meetings match" body="Try another filter or search." >
       <template #icon><PhVideoCamera :size="20" weight="fill" /></template>
     </UiEmpty>
-    <UiEmpty v-else class="border-t-[0.5px] border-line" :title="blocked?.title ?? 'No meetings yet'" :body="blocked?.body ?? (canEdit ? 'Send the notetaker to a Zoom, Google Meet or Teams call. It says it’s recording, transcribes the meeting, and Sopee finds the decisions in it.' : 'When someone sends the notetaker to a call, the meeting and its transcript show up here.')">
+    <UiEmpty v-else class="border-t-[0.5px] border-line" title="No meetings yet" :body="canEdit ? 'Add a transcript saved from Zoom, Google Meet or Teams, or send the notetaker to a call. Sopee finds the decisions in what was said.' : 'When someone adds a meeting transcript or sends the notetaker to a call, it shows up here.'">
       <template #icon><PhVideoCamera :size="20" weight="fill" /></template>
-      <UiButton v-if="blocked?.action" :to="blocked.action.to">{{ blocked.action.label }}</UiButton>
-      <UiButton v-else-if="canEdit && !blocked" variant="primary" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
+      <div v-if="canEdit" class="flex flex-wrap justify-center gap-2">
+        <UiButton variant="primary" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> Add transcript</UiButton>
+        <UiButton v-if="!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
+      </div>
     </UiEmpty>
 
     <MeetingsSendDialog v-if="canEdit" v-model:open="sending" @sent="(id) => navigateTo(`/meetings/${id}`)" />
+    <MeetingsTranscriptDialog v-if="canEdit" v-model:open="adding" @added="(id) => navigateTo(`/meetings/${id}`)" />
     <MeetingsRemoveDialog v-model:open="removeOpen" :meeting="removing" />
   </div>
 </template>

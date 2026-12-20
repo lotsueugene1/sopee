@@ -1,7 +1,8 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
-  clockOffset, durationLabel, isStopRequest, meetingPlatform, notetakerAnnouncement, retentionLabel, speakerShares, stillLeaving, transcriptToMessages,
+  clockOffset, durationLabel, isStopRequest, meetingPlatform, notetakerAnnouncement, parseTranscript, retentionLabel, speakerShares, stillLeaving, transcriptToMessages,
+  transcriptTooLong,
 } from '#shared/meetings'
 import { parseRecallWebhook, recallSegmentsToUtterances, recallStatusChange, verifySignature } from '../../server/meeting-providers/recall'
 
@@ -126,5 +127,102 @@ describe('Recall adapter', () => {
     expect(verifySignature(h, body, secret, now + 6 * 60_000)).toBeNull() // replayed later
     expect(verifySignature({ ...h, signature: `v2,${sig}` }, body, secret, now)).toBeNull()
     expect(verifySignature(h, body, 'not-a-whsec', now)).toBeNull()
+  })
+})
+
+describe('parseTranscript', () => {
+  const turns = (raw: string) => parseTranscript(raw).map((u) => [u.speakerName, u.text, u.offsetSec])
+
+  it('reads WebVTT captions with voice tags, the way Teams saves them', () => {
+    const vtt = `WEBVTT
+
+NOTE saved from the meeting
+
+1
+00:00:03.120 --> 00:00:06.480
+<v Maria Lopez>From Monday refunds over $500 need a manager.</v>
+
+2
+00:00:07.000 --> 00:00:09.250
+<v Maria Lopez>That includes gift cards.</v>
+
+3
+00:00:10.500 --> 00:00:12.000
+<v.loud James Chen>Agreed &amp; I’ll tell support.</v>`
+    expect(turns(vtt)).toEqual([
+      ['Maria Lopez', 'From Monday refunds over $500 need a manager.', 0],
+      ['Maria Lopez', 'That includes gift cards.', 3.88],
+      ['James Chen', 'Agreed & I’ll tell support.', 7.38],
+    ])
+  })
+
+  it('reads captions that name the speaker before a colon, and keeps them on until the next name', () => {
+    const vtt = 'WEBVTT\n\n00:01.000 --> 00:04.000\nPriya Nair: Let’s move the cutoff to 3pm.\n\n00:04.500 --> 00:06.000\nStarting next week.\n\n00:07.000 --> 00:08.000\nTom: Fine by me.'
+    expect(turns(vtt)).toEqual([
+      ['Priya Nair', 'Let’s move the cutoff to 3pm.', 0],
+      ['Priya Nair', 'Starting next week.', 3.5],
+      ['Tom', 'Fine by me.', 6],
+    ])
+  })
+
+  it('reads SubRip captions', () => {
+    const srt = '1\r\n00:00:01,500 --> 00:00:03,000\r\nAna: Hello\r\n\r\n2\r\n00:00:04,000 --> 00:00:05,000\r\nBen: Hi Ana\r\n'
+    expect(turns(srt)).toEqual([['Ana', 'Hello', 0], ['Ben', 'Hi Ana', 2.5]])
+  })
+
+  it('reads one turn per line, with continuation lines, timestamp lines and a preamble', () => {
+    const text = `Weekly ops sync (Dec 18) - Transcript
+Attendees
+Maria Lopez, James Chen
+
+00:00:00
+Maria Lopez: Refunds over $500 now need a manager.
+That starts Monday.
+James Chen: Okay.
+00:05:00
+[00:05:12] Maria Lopez: One more thing: the 3pm cutoff stays.`
+    expect(turns(text)).toEqual([
+      ['Maria Lopez', 'Refunds over $500 now need a manager. That starts Monday.', 0],
+      ['James Chen', 'Okay.', 4],
+      ['Maria Lopez', 'One more thing: the 3pm cutoff stays.', 312],
+    ])
+  })
+
+  it('reads a heading per turn, with the time beside the name', () => {
+    const otter = 'Maria Lopez  0:03\nRefunds over $500 need a manager.\n\nJames Chen  0:09\nAgreed.\nI’ll tell support.'
+    expect(turns(otter)).toEqual([
+      ['Maria Lopez', 'Refunds over $500 need a manager.', 0],
+      ['James Chen', 'Agreed. I’ll tell support.', 6],
+    ])
+    const zoom = '[Maria Lopez] 14:03:22\nHello everyone\n[James Chen] 14:03:30\nHi'
+    expect(turns(zoom)).toEqual([['Maria Lopez', 'Hello everyone', 0], ['James Chen', 'Hi', 8]])
+  })
+
+  it('places turns without times after the turn before, so the order holds', () => {
+    const out = parseTranscript('Ana: one two three four five\nBen: six\nAna: seven')
+    expect(out.map((u) => u.offsetSec)).toEqual([0, 2, 2.4])
+    const stamped = parseTranscript('00:10 Ana: a\n00:05 Ben: b')
+    expect(stamped[1]!.offsetSec).toBeGreaterThan(stamped[0]!.offsetSec!)
+  })
+
+  it('finds no turns where nobody is named, or in ordinary prose', () => {
+    expect(parseTranscript('We agreed refunds over $500 need a manager.\n\nStarting Monday.')).toEqual([])
+    expect(parseTranscript('WEBVTT\n\n00:01.000 --> 00:02.000\njust captions')).toEqual([])
+    expect(parseTranscript('See https://example.com for details at 10:30 today.')).toEqual([])
+    expect(parseTranscript('This sentence is far too long to be anyone’s name at all: really')).toEqual([])
+  })
+
+  it('becomes messages that keep the speakers and their order', () => {
+    const messages = transcriptToMessages(parseTranscript('Ana: one\nAna: two\nBen: three'), '2026-12-18T15:00:00Z')
+    expect(messages.map((m) => [m.author_name, m.body])).toEqual([['Ana', 'one two'], ['Ben', 'three']])
+    expect(messages[1]!.sent_at > messages[0]!.sent_at).toBe(true)
+  })
+})
+
+describe('transcriptTooLong', () => {
+  it('lets through what detection reads, and says why a longer one is refused', () => {
+    expect(transcriptTooLong([{ author_name: 'Ana', body: 'hello' }])).toBeNull()
+    expect(transcriptTooLong(Array.from({ length: 401 }, () => ({ author_name: 'Ana', body: 'hi' })))).toMatch(/401 speaker turns/)
+    expect(transcriptTooLong([{ author_name: 'Ana', body: 'x'.repeat(130_000) }])).toMatch(/two hours/)
   })
 })

@@ -9,7 +9,7 @@ const EVERY_MS = 60_000
 export function useBackgroundWork() {
   if (import.meta.server) return
   const sopee = useSopee()
-  const listening = computed(() => sopee.integrations.value.some((i) => ['slack', 'teams', 'notetaker'].includes(i.provider) && i.status === 'connected'))
+  const listening = computed(() => sopee.integrations.value.some((i) => ['slack', 'notetaker'].includes(i.provider) && i.status === 'connected'))
   let timer: ReturnType<typeof setInterval> | undefined
   let running = false
 

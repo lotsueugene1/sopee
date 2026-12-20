@@ -156,7 +156,7 @@ describe('overlapping rules', () => {
     expect(w).toEqual([{ ruleId: 'finpol', otherId: 'fin', kind: 'never' }])
   })
   it('does not warn about rules that can never both match', () => {
-    expect(overlaps(p(rule('a', [{ id: 'a', field: 'source', values: ['slack'] }]), rule('b', [{ id: 'b', field: 'source', values: ['teams'] }])))).toEqual([])
+    expect(overlaps(p(rule('a', [{ id: 'a', field: 'source', values: ['slack'] }]), rule('b', [{ id: 'b', field: 'source', values: ['meeting'] }])))).toEqual([])
   })
   it('flags a rule whose conditions contradict each other', () => {
     expect(overlaps(p(rule('x', [{ id: 'a', field: 'source', values: ['slack'] }, { id: 'b', field: 'source', values: ['meeting'] }])))).toEqual([{ ruleId: 'x', otherId: 'x', kind: 'impossible' }])

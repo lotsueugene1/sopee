@@ -355,7 +355,7 @@ export function weekStarts(count: number, now = Date.now()): Date[] {
   return Array.from({ length: count }, (_, i) => new Date(d.getTime() - (count - 1 - i) * 7 * 86_400_000))
 }
 
-const SOURCE_GROUP: Record<string, 'slack' | 'meeting' | 'teams'> = { slack: 'slack', teams: 'teams', meeting: 'meeting', zoom: 'meeting', google_meet: 'meeting', transcript: 'meeting' }
+const SOURCE_GROUP: Record<string, 'slack' | 'meeting'> = { slack: 'slack', meeting: 'meeting', zoom: 'meeting', google_meet: 'meeting', transcript: 'meeting' }
 
 /** Decisions per week by source, and median hours from drafting to publishing, for the last `count` weeks. */
 export function analyticsSeries(decisions: Decision[], revisions: Revision[], count = 16, now = Date.now()) {
@@ -365,7 +365,7 @@ export function analyticsSeries(decisions: Decision[], revisions: Revision[], co
     for (let i = starts.length - 1; i >= 0; i--) if (t >= starts[i]!.getTime()) return t < starts[i]!.getTime() + 7 * 86_400_000 ? i : -1
     return -1
   }
-  const series = { slack: Array(count).fill(0) as number[], meeting: Array(count).fill(0) as number[], teams: Array(count).fill(0) as number[] }
+  const series = { slack: Array(count).fill(0) as number[], meeting: Array(count).fill(0) as number[] }
   for (const d of decisions) {
     const i = index(d.detectedAt)
     if (i >= 0) series[SOURCE_GROUP[d.source] ?? 'slack'][i]!++

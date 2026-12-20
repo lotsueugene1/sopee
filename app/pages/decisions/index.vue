@@ -68,7 +68,7 @@ function authorityOf(d: Decision): { label: string; tone: 'ok' | 'warn' | 'idle'
 }
 
 // "Check now": read conversations that have arrived since, without waiting for them to go quiet
-const listening = computed(() => integrations.value.some((i) => (i.provider === 'slack' || i.provider === 'teams' || i.provider === 'notetaker') && i.status === 'connected'))
+const listening = computed(() => integrations.value.some((i) => (i.provider === 'slack' || i.provider === 'notetaker') && i.status === 'connected'))
 const checking = ref(false)
 const { notify } = useToast()
 async function checkNow() {

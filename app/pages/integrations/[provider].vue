@@ -13,7 +13,7 @@ if (!isProvider(id)) throw createError({ statusCode: 404, statusMessage: 'Unknow
 const provider = id as IntegrationProvider
 
 const sopee = useSopee()
-const { isAdmin, documents, memberById } = sopee
+const { isAdmin, memberById } = sopee
 const { byId, setupError, loadSetup, connect, disconnect, syncChannels } = useIntegrations()
 const { notify } = useToast()
 const { timeAgo, shortDate } = useFormat()
@@ -50,12 +50,11 @@ async function stop() {
   notify(err ?? `${row.value.name} disconnected`)
 }
 
-// Channels (Slack and Teams)
-const hasChannels = provider === 'slack' || provider === 'teams'
+const hasChannels = provider === 'slack'
 const syncing = ref(false)
 async function sync() {
   syncing.value = true
-  const r = await syncChannels(provider as 'slack' | 'teams')
+  const r = await syncChannels('slack')
   syncing.value = false
   notify(r.error ?? (r.added ? `${r.added} new ${r.added === 1 ? 'channel' : 'channels'} found, switched off until you turn them on` : `Channel list is up to date (${r.count})`))
 }
@@ -70,19 +69,10 @@ const shownChannels = computed(() => row.value.channels
   .filter((c) => c.name.toLowerCase().includes(channelFilter.value.trim().toLowerCase()))
   .sort((a, b) => Number(b.enabled) - Number(a.enabled) || a.name.localeCompare(b.name)))
 
-// SOPs that came from this source
-const linkedSops = computed(() => documents.value.filter((d) => d.platform === provider || (provider === 'sharepoint' && d.platform === 'word')))
-
 // What connecting looks like for a customer: sign in with their own account, approve, done
 const STEPS: Record<IntegrationProvider, string[]> = {
   slack: ['Click Connect and sign in to Slack.', 'Choose your Slack workspace and approve Sopee’s access.', 'Back here, switch on the channels Sopee should read. Nothing is read until you do.'],
-  teams: ['Click Connect and sign in with your Microsoft work account.', 'Approve Sopee’s access. Your Microsoft admin may need to approve it once for the whole company.', 'Back here, switch on the channels Sopee should read.'],
   notetaker: ['Click Connect to switch on the notetaker for this workspace.', 'In Meetings, paste a Zoom, Google Meet or Teams link and confirm everyone in the meeting knows it will be recorded.', 'It joins as “Sopee Notetaker (recording)”, says so in the chat and on its video, and leaves without keeping anything if someone types “stop recording”. The transcript is saved with the meeting.'],
-  google_docs: ['Click Connect and sign in with your Google account.', 'Approve access to the documents you choose.', 'Import SOPs from Google Docs into the library.'],
-  notion: ['Click Connect and sign in to Notion.', 'Pick the pages Sopee can see.', 'Import those pages into the library as SOPs.'],
-  confluence: ['Click Connect and sign in to Atlassian.', 'Choose your Confluence site and approve access.', 'Import pages from the spaces you choose.'],
-  sharepoint: ['Click Connect and sign in with your Microsoft work account.', 'Approve access to SharePoint and OneDrive files.', 'Import Word documents into the library as SOPs.'],
-  google_calendar: ['Click Connect and sign in with your Google account.', 'Approve read-only access to your calendar.', 'Upcoming meetings show up in Meetings, ready to send the notetaker.'],
 }
 const connectSteps = computed(() => STEPS[provider])
 
@@ -123,7 +113,7 @@ const SAFEGUARDS = [
     <div class="grid gap-3 md:grid-cols-[minmax(0,1fr)_300px]">
       <div class="flex min-w-0 flex-col gap-3">
         <!-- How connecting works, or that it isn't offered yet -->
-        <UiTray v-if="!row.connection" :title="row.state === 'available' ? 'How connecting works' : `${row.name} isn’t available yet`" :meta="row.state === 'available' ? 'Takes about a minute. You can disconnect any time.' : 'It’s coming to Sopee. When it’s ready, connecting takes about a minute.'">
+        <UiTray v-if="!row.connection" :title="row.state === 'available' ? 'How connecting works' : `${row.name} isn’t set up here yet`" :meta="row.state === 'available' ? 'Takes about a minute. You can disconnect any time.' : 'Whoever runs this Sopee adds its app keys first. Then connecting takes about a minute.'">
           <ol class="flex flex-col gap-3 p-4 text-[13px]/5 text-ink-2">
             <li v-for="(step, n) in connectSteps" :key="n" class="flex gap-3">
               <span class="grid size-5 shrink-0 place-items-center rounded-full bg-surface-well text-[11px] font-semibold text-ink-3">{{ n + 1 }}</span>
@@ -181,16 +171,6 @@ const SAFEGUARDS = [
           </ul>
         </UiTray>
 
-        <!-- SOPs from this source -->
-        <UiTray v-if="row.group === 'sops'" :title="`SOPs from ${row.name}`" :meta="linkedSops.length ? 'Approved changes to these are written back to the original.' : 'None in the library yet.'">
-          <ul v-if="linkedSops.length">
-            <li v-for="d in linkedSops" :key="d.id" class="sp-card-row flex items-center gap-3">
-              <BrandPlatform :kind="d.platform" :size="16" />
-              <NuxtLink :to="`/library/${d.id}`" class="min-w-0 flex-1 truncate text-[13px] text-ink-1 hover:underline">{{ d.title }}</NuxtLink>
-              <span class="font-mono text-[12px] text-ink-4">{{ d.versionLabel }}</span>
-            </li>
-          </ul>
-        </UiTray>
       </div>
 
       <div class="flex flex-col gap-3">
@@ -219,7 +199,7 @@ const SAFEGUARDS = [
     <UiConfirmDialog
       v-model:open="confirmDisconnect" danger confirm-label="Disconnect"
       :title="`Disconnect ${row.name}?`"
-      :description="hasChannels ? 'Sopee stops reading every channel and forgets the channel list. Decisions it already found stay.' : provider === 'notetaker' ? 'Nobody can send the notetaker until it’s switched on again. Meetings and transcripts already saved stay, under the retention policy.' : 'Sopee loses access. SOPs already imported stay in the library, but approved changes won’t be written back until you reconnect.'"
+      :description="hasChannels ? 'Sopee stops reading every channel and forgets the channel list. Decisions it already found stay.' : 'Nobody can send the notetaker until it’s switched on again. Meetings and transcripts already saved stay, under the retention policy.'"
       @confirm="stop"
     />
   </div>

@@ -56,7 +56,7 @@ The screenshot at the top shows step 5 for an example from the demo: a refund wi
 
 ### Current integration boundary
 
-Slack ingestion and the meeting notetaker are wired into the decision pipeline today. The application also includes OAuth connection flows and management screens for Microsoft Teams, Google Docs, Notion, Confluence, SharePoint and Google Calendar. Continuous Teams ingestion, external document import and write-back, calendar-driven meeting automation, meeting summaries and action items, recap delivery and outbound change notifications are not yet complete, so this README does not present them as working features.
+Slack and the meeting notetaker feed the decision pipeline today, and existing SOPs come in by uploading a Word, PDF, Markdown or text file. Microsoft Teams channels, Google Docs, Notion, Confluence, SharePoint and calendars are not connected yet, so the app doesn't offer them. Meeting summaries and action items, recap delivery and outbound change notifications are not complete either, so this README does not present them as working features.
 
 The current impact analysis detects drift caused by a specific decision. A general-purpose scan for unrelated contradictions across the entire library is a future extension. Background decision jobs are durable and retryable, but are currently run while the app is open or when an admin asks it to check now; the scheduler entry point is prepared for a future always-on worker.
 

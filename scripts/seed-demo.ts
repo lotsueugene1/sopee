@@ -95,7 +95,7 @@ interface Past {
   before: string
   title: string
   rationale: string
-  source: 'slack' | 'teams' | 'meeting'
+  source: 'slack' | 'meeting'
   channel: string
   messages: [string, string][]
   approvers: string[]
@@ -136,14 +136,14 @@ const HISTORY: Past[] = [
     section: 'd_remote_s0',
     before: 'All full-time employees may work remotely up to two days a week.',
     title: 'Remote work up to three days a week', changeType: 'policy', rationale: 'Leadership approved a third remote day after the pilot.',
-    source: 'teams', channel: 'People Ops', teams: ['People'], daysAgo: 50, approvers: ['aisha', 'james'],
+    source: 'slack', channel: '#people-ops', teams: ['People'], daysAgo: 50, approvers: ['aisha', 'james'],
     messages: [['aisha', 'The three-day remote pilot went well: engagement up, no drop in output. Proposing we make it policy.'], ['james', 'Approved from leadership. Three days it is.']],
   },
   {
     section: 'd_onboarding_s1',
     before: 'The new hire meets their onboarding buddy.',
     title: 'Security training in the first week', changeType: 'procedure', rationale: 'Security asked for training before system access is widened.',
-    source: 'teams', channel: 'People Ops', teams: ['People', 'Security'], daysAgo: 20, approvers: ['aisha'],
+    source: 'slack', channel: '#people-ops', teams: ['People', 'Security'], daysAgo: 20, approvers: ['aisha'],
     messages: [['tom', 'New hires are getting broad access before security training. Can training move into week one?'], ['aisha', 'Yes, adding it to the first-week checklist.']],
   },
 ]

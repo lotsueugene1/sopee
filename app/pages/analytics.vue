@@ -35,7 +35,6 @@ const slice = <T,>(xs: T[]) => xs.slice(-n.value)
 const SOURCES = [
   { key: 'slack', label: 'Slack' },
   { key: 'meeting', label: 'Meetings' },
-  { key: 'teams', label: 'Teams' },
 ] as const
 const bySource = computed(() => SOURCES.map((s) => ({ ...s, values: slice(weeklyDecisions.value[s.key]) })))
 /** Median hours per week; null where nothing was published that week (drawn as a gap, never as 0). */

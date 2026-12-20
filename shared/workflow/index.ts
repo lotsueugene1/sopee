@@ -13,7 +13,7 @@
 
 export type ConditionField = 'team' | 'document' | 'change_type' | 'keyword' | 'source' | 'confidence_below'
 export type ApprovalMode = 'all' | 'any'
-export type ChangeSource = 'slack' | 'teams' | 'meeting' | 'person'
+export type ChangeSource = 'slack' | 'meeting' | 'person'
 export type ChangeType = 'policy' | 'procedure' | 'contact' | 'wording'
 
 export interface Condition { id: string; field: ConditionField; values: string[] }
@@ -70,19 +70,19 @@ export const CONDITION_FIELDS: Record<ConditionField, { label: string; verb: str
   source: { label: 'Comes from', verb: 'is', placeholder: 'Slack' },
   confidence_below: { label: 'Sopee’s confidence', verb: 'is below', placeholder: '80%' },
 }
-export const SOURCES: Record<ChangeSource, string> = { slack: 'Slack', teams: 'Microsoft Teams', meeting: 'A meeting', person: 'Someone proposing it' }
+export const SOURCES: Record<ChangeSource, string> = { slack: 'Slack', meeting: 'A meeting', person: 'Someone proposing it' }
 export const CHANGE_TYPES: Record<ChangeType, { label: string; hint: string }> = {
   policy: { label: 'Policy change', hint: 'What’s allowed, limits, or who decides' },
   procedure: { label: 'Process change', hint: 'Steps, their order, timing or handoffs' },
   contact: { label: 'Contacts or tools', hint: 'Who to contact, or which system or link to use' },
   wording: { label: 'Wording only', hint: 'Clearer wording, same meaning' },
 }
-const SOURCE_NOUN: Record<ChangeSource, string> = { slack: 'Slack', teams: 'Microsoft Teams', meeting: 'a meeting', person: 'someone proposing it directly' }
+const SOURCE_NOUN: Record<ChangeSource, string> = { slack: 'Slack', meeting: 'a meeting', person: 'someone proposing it directly' }
 
 /** Maps a conversation's source to the coarser source rules match on. */
 export function changeSource(conversationSource: string | null | undefined): ChangeSource {
   if (!conversationSource) return 'person'
-  if (conversationSource === 'slack' || conversationSource === 'teams') return conversationSource
+  if (conversationSource === 'slack') return 'slack'
   return 'meeting'
 }
 

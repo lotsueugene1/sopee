@@ -53,7 +53,7 @@ export function useIntegrations() {
       return apiError(e, 'Could not disconnect.')
     }
   }
-  async function syncChannels(id: 'slack' | 'teams'): Promise<{ error: string | null; count?: number; added?: number }> {
+  async function syncChannels(id: 'slack'): Promise<{ error: string | null; count?: number; added?: number }> {
     try {
       const r = await api<{ count: number; added: number }>(`/api/integrations/${id}/channels`, { orgId: sopee.orgId.value })
       await sopee.refresh()

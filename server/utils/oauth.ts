@@ -24,42 +24,6 @@ interface OAuthProvider {
   revoke?: (accessToken: string) => Promise<void>
 }
 
-const jwtClaims = (jwt?: string) => {
-  try { return jwt ? JSON.parse(Buffer.from(jwt.split('.')[1]!, 'base64url').toString('utf8')) : {} } catch { return {} }
-}
-async function getJson(url: string, token: string) {
-  const r = await fetch(url, { headers: { authorization: `Bearer ${token}`, accept: 'application/json' } })
-  if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`)
-  return r.json() as Promise<any>
-}
-
-const google = (scopes: string[]): OAuthProvider => ({
-  authorize: 'https://accounts.google.com/o/oauth2/v2/auth',
-  token: 'https://oauth2.googleapis.com/token',
-  scopes: ['openid', 'email', ...scopes],
-  authorizeParams: { access_type: 'offline', prompt: 'consent', include_granted_scopes: 'true' },
-  tokenAuth: 'body', tokenFormat: 'form', clientIdVar: 'GOOGLE_CLIENT_ID', clientSecretVar: 'GOOGLE_CLIENT_SECRET',
-  account: async (t) => {
-    const c = jwtClaims(t.raw.id_token)
-    return { label: c.email ?? 'Google account', externalId: c.sub ?? null }
-  },
-  revoke: async (token) => { await fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' }) },
-})
-
-const microsoft = (scopes: string[]): OAuthProvider => ({
-  authorize: 'https://login.microsoftonline.com/common/oauth2/v2.0/authorize',
-  token: 'https://login.microsoftonline.com/common/oauth2/v2.0/token',
-  scopes: ['offline_access', 'User.Read', ...scopes],
-  tokenAuth: 'body', tokenFormat: 'form', clientIdVar: 'MICROSOFT_CLIENT_ID', clientSecretVar: 'MICROSOFT_CLIENT_SECRET',
-  account: async (t) => {
-    const org = await getJson('https://graph.microsoft.com/v1.0/organization?$select=id,displayName', t.access_token).catch(() => null)
-    const tenant = org?.value?.[0]
-    if (tenant) return { label: tenant.displayName, externalId: tenant.id }
-    const me = await getJson('https://graph.microsoft.com/v1.0/me?$select=id,userPrincipalName', t.access_token)
-    return { label: me.userPrincipalName, externalId: me.id }
-  },
-})
-
 export const OAUTH: Partial<Record<IntegrationProvider, OAuthProvider>> = {
   slack: {
     authorize: 'https://slack.com/oauth/v2/authorize',
@@ -70,30 +34,6 @@ export const OAUTH: Partial<Record<IntegrationProvider, OAuthProvider>> = {
     account: async (t) => ({ label: t.raw.team?.name ?? 'Slack workspace', externalId: t.raw.team?.id ?? null, extra: { bot_user_id: t.raw.bot_user_id } }),
     revoke: async (token) => { await fetch('https://slack.com/api/auth.revoke', { method: 'POST', headers: { authorization: `Bearer ${token}` } }) },
   },
-  notion: {
-    authorize: 'https://api.notion.com/v1/oauth/authorize',
-    token: 'https://api.notion.com/v1/oauth/token',
-    scopes: [],
-    authorizeParams: { owner: 'user' },
-    tokenAuth: 'basic', tokenFormat: 'json', clientIdVar: 'NOTION_CLIENT_ID', clientSecretVar: 'NOTION_CLIENT_SECRET',
-    account: async (t) => ({ label: t.raw.workspace_name ?? 'Notion workspace', externalId: t.raw.workspace_id ?? null, extra: { bot_id: t.raw.bot_id } }),
-  },
-  confluence: {
-    authorize: 'https://auth.atlassian.com/authorize',
-    token: 'https://auth.atlassian.com/oauth/token',
-    scopes: ['read:confluence-content.all', 'write:confluence-content', 'read:confluence-space.summary', 'search:confluence', 'offline_access'],
-    authorizeParams: { audience: 'api.atlassian.com', prompt: 'consent' },
-    tokenAuth: 'body', tokenFormat: 'json', clientIdVar: 'ATLASSIAN_CLIENT_ID', clientSecretVar: 'ATLASSIAN_CLIENT_SECRET',
-    account: async (t) => {
-      const sites = await getJson('https://api.atlassian.com/oauth/token/accessible-resources', t.access_token)
-      const site = sites?.[0]
-      return { label: site?.name ?? 'Atlassian site', externalId: site?.id ?? null, extra: { site_url: site?.url } }
-    },
-  },
-  google_docs: google(['https://www.googleapis.com/auth/drive.readonly', 'https://www.googleapis.com/auth/documents']),
-  google_calendar: google(['https://www.googleapis.com/auth/calendar.events.readonly']),
-  teams: microsoft(['Team.ReadBasic.All', 'Channel.ReadBasic.All', 'ChannelMessage.Read.All']),
-  sharepoint: microsoft(['Sites.ReadWrite.All', 'Files.ReadWrite.All']),
 }
 
 // ── deployment setup ─────────────────────────────────────────────────────────────────────

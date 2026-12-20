@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PhBooks, PhCalendarBlank, PhChatsCircle } from '@phosphor-icons/vue'
+import { PhBooks, PhChatsCircle } from '@phosphor-icons/vue'
 import { CircleCheck, Upload } from 'lucide-vue-next'
 import { GROUPS, type IntegrationProvider } from '#shared/integrations'
 
@@ -25,13 +25,13 @@ async function start(id: IntegrationProvider) {
 const connectedCount = computed(() => rows.value.filter((r) => r.connection).length)
 const monitored = computed(() => sopee.channels.value.filter((c) => c.enabled).length)
 
-const GROUP_ICON = { conversations: PhChatsCircle, sops: PhBooks, calendars: PhCalendarBlank } as const
+const GROUP_ICON = { conversations: PhChatsCircle, sops: PhBooks } as const
 const TILE = 'flex flex-col rounded-[10px] border-[0.5px] border-line-soft bg-surface-app p-4 transition-colors hover:border-line-control'
 const query = ref('')
 const show = ref('all')
 const matches = (text: string) => text.toLowerCase().includes(query.value.trim().toLowerCase())
 // Uploading needs no connection, so its tile shows under All only
-const showUpload = computed(() => show.value === 'all' && matches('Upload a file Markdown text SOP'))
+const showUpload = computed(() => show.value === 'all' && matches('Upload a file Word PDF Markdown text SOP'))
 const groups = computed(() => GROUPS
   .map((g) => ({ ...g, items: rows.value.filter((r) => r.group === g.id && (show.value === 'all' || r.connection) && matches(`${r.name} ${r.summary}`)) }))
   .filter((g) => g.items.length || (g.id === 'sops' && showUpload.value)))
@@ -74,7 +74,7 @@ const groups = computed(() => GROUPS
               <UiPill tone="ok" :icon="CircleCheck">Always on</UiPill>
             </div>
             <NuxtLink to="/library/upload" class="mt-3 text-[13.5px]/5 font-medium text-ink-1 hover:underline">Upload a file</NuxtLink>
-            <p class="mt-1 flex-1 text-[12.5px]/[18px] text-ink-3">Paste or upload a Markdown or text SOP. Sopee keeps it and publishes approved changes as new versions.</p>
+            <p class="mt-1 flex-1 text-[12.5px]/[18px] text-ink-3">Upload a Word, PDF, Markdown or text file, or paste one in. It comes in as a draft to check before it’s published.</p>
             <div class="mt-4"><UiButton size="sm" to="/library/upload">Upload</UiButton></div>
           </li>
         </ul>

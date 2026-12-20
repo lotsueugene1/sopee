@@ -4,7 +4,8 @@ import { TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import type { Revision, SopDocument, SopSection } from '#shared/types/sopee'
 import { diffRows, diffStats } from '#shared/utils/diff-rows'
 
-const { revision, document, section = null } = defineProps<{ revision: Revision; document: SopDocument; section?: SopSection | null }>()
+// `sources`: the messages it rests on
+const { revision, document, section = null, sources } = defineProps<{ revision: Revision; document: SopDocument; section?: SopSection | null; sources?: string[] }>()
 const whole = computed(() => revision.kind === 'document')
 const first = computed(() => whole.value && revision.baseVersion === 0)
 /** What the change is to: one section, the whole document, or its first version */
@@ -21,6 +22,7 @@ const joined = (segments: { text: string }[] | null) => (segments ?? []).map((s)
 <template>
   <UiTray :title="`${document.number} ${document.title}`" :meta="scope" :icon="PhFileText" class="min-h-0">
     <template #actions>
+      <DecisionSourceChips v-if="sources" :change="revision.id" :message-ids="sources" />
       <span class="hidden text-[12px] text-ink-4 tabular-nums sm:inline">
         <span class="text-ok">+{{ stats.added + stats.modified }}</span> <span class="text-bad">−{{ stats.removed + stats.modified }}</span>
       </span>

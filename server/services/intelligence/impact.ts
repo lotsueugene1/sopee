@@ -33,8 +33,9 @@ const ANALYZE_TOOL: Anthropic.Tool = {
             reason: { type: 'string', description: 'One sentence: what in the section would be wrong, missing or contradictory once the decision applies' },
             change: { type: 'string', description: 'One or two sentences: what has to change in the section' },
             confidence: { type: 'number', description: '0 to 1: how sure you are this section has to change' },
+            messages: { type: 'array', items: { type: 'string' }, description: 'The ids of the messages in What was said that this change rests on, e.g. M2' },
           },
-          required: ['section', 'reason', 'change', 'confidence'],
+          required: ['section', 'reason', 'change', 'confidence', 'messages'],
         },
       },
       note: { type: 'string', description: 'Only about documents and teams: a document or section the library seems to be missing, a team to tell. One or two plain sentences to the person sending the change ("No travel policy turned up in the library. If you have one, it needs the economy-class rule too."). Never mention candidate sections, section ids like S3 or the search, and never who decided, their authority or sign-off. Empty if nothing.' },
@@ -87,8 +88,10 @@ export interface DecisionContext {
   effectiveOn: string | null
   changeType: string | null
   teams: string[]
-  /** The conversation behind it, as quoted lines, oldest first */
+  /** The conversation behind it, as quoted lines, oldest first, each starting with its id (M1, M2 …) */
   said: string[]
+  /** The message each of those lines quotes */
+  saidIds: string[]
   /** Changes can be drafted from it: a decision nobody has to confirm, or one that was confirmed */
   ready: boolean
   status: string
@@ -104,16 +107,16 @@ export function assertReady(c: DecisionContext) {
 /** The decision and what was said, read through the caller's session (RLS checks they can see it) */
 export async function decisionContext(db: Db, orgId: string, decisionId: string): Promise<DecisionContext> {
   const { data: d } = await db.from('decision')
-    .select('id, ref, org_id, kind, status, authority, confirmed_at, summary, detail, scope_note, effective_on, change_type, impacted_teams, decision_evidence(role, message:message_id(author_name, author_title, body, sent_at))')
+    .select('id, ref, org_id, kind, status, authority, confirmed_at, summary, detail, scope_note, effective_on, change_type, impacted_teams, decision_evidence(role, message:message_id(id, author_name, author_title, body, sent_at))')
     .eq('id', decisionId).maybeSingle()
   if (!d || d.org_id !== orgId) throw createError({ statusCode: 404, statusMessage: 'That decision no longer exists' })
-  const said = ((d as any).decision_evidence as { role: string; message: { author_name: string; author_title: string; body: string; sent_at: string } | null }[])
+  const evidence = ((d as any).decision_evidence as { role: string; message: { id: string; author_name: string; author_title: string; body: string; sent_at: string } | null }[])
     .filter((e) => e.message)
     .sort((a, b) => a.message!.sent_at.localeCompare(b.message!.sent_at))
-    .map((e) => `${e.message!.author_name}${e.message!.author_title ? ` (${e.message!.author_title})` : ''}, ${e.role}: ${e.message!.body.replace(/\s+/g, ' ').trim().slice(0, 1500)}`)
+  const said = evidence.map((e, i) => `M${i + 1} ${e.message!.author_name}${e.message!.author_title ? ` (${e.message!.author_title})` : ''}, ${e.role}: ${e.message!.body.replace(/\s+/g, ' ').trim().slice(0, 1500)}`)
   return {
     id: d.id, ref: d.ref, orgId, kind: d.kind, summary: d.summary, detail: d.detail ?? '', scopeNote: d.scope_note ?? '',
-    effectiveOn: d.effective_on, changeType: d.change_type, teams: d.impacted_teams ?? [], said,
+    effectiveOn: d.effective_on, changeType: d.change_type, teams: d.impacted_teams ?? [], said, saidIds: evidence.map((e) => e.message!.id),
     ready: readyToDraft({ kind: d.kind as DecisionKind, authority: d.authority as AuthorityStatus, confirmedAt: d.confirmed_at }), status: d.status,
   }
 }
@@ -168,7 +171,7 @@ export async function analyzeImpact(who: { db: Db; userId: string }, c: Decision
 
   const call = msg.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === ANALYZE_TOOL.name)
   const out = z.object({
-    sections: z.array(z.object({ section: z.string(), reason: z.string().trim().max(600), change: z.string().trim().max(800), confidence: z.number().min(0).max(1) })).max(8).default([]),
+    sections: z.array(z.object({ section: z.string(), reason: z.string().trim().max(600), change: z.string().trim().max(800), confidence: z.number().min(0).max(1), messages: z.array(z.string()).max(40).default([]) })).max(8).default([]),
     note: z.string().trim().max(800).default(''),
   }).safeParse(call?.input ?? {})
   if (!call || !out.success) throw createError({ statusCode: 502, statusMessage: 'Impact analysis didn’t come back as expected. Try again.' })
@@ -179,9 +182,10 @@ export async function analyzeImpact(who: { db: Db; userId: string }, c: Decision
     const h = candidates[Number(/^S?(\d+)$/i.exec(s.section.trim())?.[1] ?? 0) - 1]
     if (!h || seen.has(h.sectionId) || s.confidence < 0.3) continue
     seen.add(h.sectionId)
+    const messageIds = [...new Set(s.messages.map((m) => c.saidIds[Number(/^M?(\d+)$/i.exec(m.trim())?.[1] ?? 0) - 1]).filter((id): id is string => !!id))]
     sections.push({
       sectionId: h.sectionId, documentId: h.documentId, documentNumber: h.documentNumber, documentTitle: h.documentTitle,
-      number: h.number ?? '', heading: h.heading ?? '', reason: s.reason, change: s.change, confidence: Math.round(s.confidence * 100) / 100,
+      number: h.number ?? '', heading: h.heading ?? '', reason: s.reason, change: s.change, confidence: Math.round(s.confidence * 100) / 100, messageIds,
     })
   }
   sections.sort((a, b) => a.documentNumber.localeCompare(b.documentNumber, undefined, { numeric: true }) || a.number.localeCompare(b.number, undefined, { numeric: true }))

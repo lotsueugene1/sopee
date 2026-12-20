@@ -16,6 +16,19 @@ export const KIND_HINT: Record<DecisionKind, string> = {
   suggestion: 'An idea nobody has acted on yet',
 }
 export const ROLE_LABEL: Record<EvidenceRole, string> = { suggested: 'Suggested', proposed: 'Proposed', agreed: 'Agreed', decided: 'Decided', context: 'Context' }
+/** The messages a decision rests on, the one that decided it always among them */
+export const citedMessageIds = (d: { evidenceMessageIds: string[]; decidedMessageId: string | null }) =>
+  [...new Set([...d.evidenceMessageIds, ...(d.decidedMessageId ? [d.decidedMessageId] : [])])]
+/** The messages a change drafted from the decision rests on: all of them when its analysis didn't say */
+export function changeSources(d: { evidenceMessageIds: string[]; decidedMessageId: string | null; impact: DecisionImpact | null }, sectionId: string | null) {
+  const named = d.impact?.sections.find((s) => s.sectionId === sectionId)?.messageIds
+  return named?.length ? named : citedMessageIds(d)
+}
+/** Those of the conversation's messages, in the order they were said */
+export function sourceMessages<M extends { id: string }>(d: { evidenceMessageIds: string[]; decidedMessageId: string | null }, messages: M[]) {
+  const cited = new Set(citedMessageIds(d))
+  return messages.filter((m) => cited.has(m.id))
+}
 
 /** One SOP section a decision changes, as found by impact analysis */
 export interface ImpactSection {
@@ -30,6 +43,8 @@ export interface ImpactSection {
   /** What has to change in it */
   change: string
   confidence: number
+  /** The messages the change rests on; an analysis from before these were kept names none */
+  messageIds: string[]
 }
 
 export interface DecisionImpact {
@@ -44,6 +59,7 @@ export interface DecisionImpact {
 const ImpactSectionSchema = z.object({
   sectionId: z.string(), documentId: z.string(), documentNumber: z.string(), documentTitle: z.string(),
   number: z.string(), heading: z.string(), reason: z.string(), change: z.string(), confidence: z.number(),
+  messageIds: z.array(z.string()).default([]),
 })
 const ImpactSchema = z.object({ analyzedAt: z.string(), sections: z.array(ImpactSectionSchema), note: z.string().default(''), searched: z.number().default(0) })
 

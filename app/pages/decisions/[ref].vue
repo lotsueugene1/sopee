@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { PhArrowBendUpRight, PhChatsCircle } from '@phosphor-icons/vue'
+import { MessagesSquare } from 'lucide-vue-next'
 import { CHANGE_TYPES } from '#shared/workflow'
-import { KIND_HINT, KIND_LABEL } from '#shared/decisions'
+import { KIND_HINT, KIND_LABEL, sourceMessages } from '#shared/decisions'
 
 const { timeAgo, calendarDay, today } = useFormat()
 const route = useRoute()
@@ -10,6 +11,7 @@ const sopee = useSopee()
 const decision = computed(() => sopee.decisionByRef(String(route.params.ref)))
 if (!decision.value) throw createError({ statusCode: 404, statusMessage: 'Decision not found', fatal: true })
 const conversation = computed(() => sopee.conversationById(decision.value?.conversationId) ?? null)
+provideSourceFocus(() => (decision.value && conversation.value ? sourceMessages(decision.value, conversation.value.messages).map((m) => m.id) : []))
 const overturnedBy = computed(() => sopee.decisionById(decision.value?.supersededBy))
 const overturns = computed(() => sopee.decisions.value.filter((d) => d.supersededBy === decision.value?.id))
 
@@ -57,15 +59,10 @@ const effective = computed(() => {
     </p>
 
     <div
-      class="mt-6 grid gap-3 [grid-template-areas:'what'_'side'_'convo']
-        xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] xl:[grid-template-areas:'what_side'_'convo_side']
-        2xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)_minmax(320px,380px)] 2xl:[grid-template-areas:'convo_what_side']"
+      class="mt-6 grid gap-3 [grid-template-areas:'what'_'side']
+        xl:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] xl:[grid-template-areas:'what_side']
+        2xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]"
     >
-      <ReviewConversation v-if="conversation" :conversation="conversation" :decision="decision" class="max-h-[760px] min-h-0 [grid-area:convo]" />
-      <UiTray v-else title="Conversation" class="[grid-area:convo]">
-        <p class="m-3.5 text-[12.5px] text-ink-3">The conversation behind this decision isn’t available.</p>
-      </UiTray>
-
       <div class="flex min-w-0 flex-col gap-3 [grid-area:what]">
         <UiTray :title="`What was ${decision.kind === 'decision' ? 'decided' : decision.kind === 'proposal' ? 'proposed' : 'suggested'}`">
           <div class="flex flex-col gap-3 p-3.5">
@@ -97,6 +94,9 @@ const effective = computed(() => {
       <div class="flex min-w-0 flex-col gap-3 [grid-area:side]">
         <DecisionAuthority :decision="decision" />
         <DecisionRollout :decision="decision" />
+        <UiTray title="Source messages" :icon="MessagesSquare">
+          <DecisionSources :decision="decision" :conversation="conversation" class="m-3.5" />
+        </UiTray>
       </div>
     </div>
   </div>

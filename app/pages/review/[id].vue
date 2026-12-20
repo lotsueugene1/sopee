@@ -2,6 +2,7 @@
 import { PhBooks, PhChatsCircle, PhPencilSimple } from '@phosphor-icons/vue'
 import { FileText, Link2, MoreHorizontal, XCircle } from 'lucide-vue-next'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui'
+import { changeSources, sourceMessages } from '#shared/decisions'
 
 const { timeAgo, calendarDay, today } = useFormat()
 
@@ -21,6 +22,8 @@ const document = computed(() => sopee.documentById(revision.value!.documentId)!)
 const section = computed(() => (revision.value!.sectionId ? sopee.sectionById(revision.value!.sectionId) ?? null : null))
 const wholeDocument = computed(() => revision.value!.kind === 'document')
 const conversation = computed(() => sopee.conversationById(decision.value?.conversationId) ?? null)
+provideSourceFocus(() => (decision.value && conversation.value ? sourceMessages(decision.value, conversation.value.messages).map((m) => m.id) : []))
+const sources = computed(() => (decision.value ? changeSources(decision.value, revision.value?.sectionId ?? null) : undefined))
 
 // The version this change became, once published, and when it takes effect
 const publishedVersion = computed(() => document.value.versions?.find((v) => v.revisionId === revision.value!.id) ?? null)
@@ -134,12 +137,10 @@ const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 tex
     <!-- Why · What changed · Decide -->
     <div
       class="mt-6 grid min-h-0 flex-1 gap-3
-        [grid-template-areas:'diff'_'decide'_'convo']
-        xl:grid-cols-[minmax(280px,340px)_minmax(0,1fr)] xl:[grid-template-areas:'convo_diff'_'decide_diff']
-        2xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)_minmax(340px,400px)] 2xl:[grid-template-areas:'convo_diff_decide']"
+        [grid-template-areas:'diff'_'decide']
+        xl:grid-cols-[minmax(320px,380px)_minmax(0,1fr)] xl:[grid-template-areas:'decide_diff']
+        2xl:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]"
     >
-      <ReviewConversation v-if="decision && conversation" :conversation="conversation" :decision="decision" class="min-h-0 [grid-area:convo]" />
-      <ReviewProposal v-else :revision="revision" class="min-h-0 [grid-area:convo]" />
       <UiTray
         v-if="editing && section" :icon="PhPencilSimple" :title="`${document.number} ${document.title}`" :meta="`Editing §${section.number} ${section.heading}`"
         class="self-start [grid-area:diff]"
@@ -156,7 +157,7 @@ const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 tex
           <UiButton variant="primary" :disabled="saving" @click="saveDraft">{{ saving ? 'Saving…' : 'Save draft' }}</UiButton>
         </div>
       </UiTray>
-      <ReviewSplitDiff v-else :revision="revision" :document="document" :section="section" class="min-h-0 [grid-area:diff]" />
+      <ReviewSplitDiff v-else :revision="revision" :document="document" :section="section" :sources="sources" class="min-h-0 [grid-area:diff]" />
       <ReviewDecisionPanel :revision="revision" :decision="decision" :conversation="conversation" :viewer-id="viewerId" :is-admin="sopee.isAdmin.value" :can-edit="sopee.canEdit.value" :busy="busy" :published-label="publishedVersion?.label" class="min-h-0 [grid-area:decide]" @approve="approve" @edit="edit" @request-changes="requesting = true" />
     </div>
 

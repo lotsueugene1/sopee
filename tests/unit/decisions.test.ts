@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { impactFrom, needsConfirmation, readyToDraft } from '#shared/decisions'
+import { changeSources, impactFrom, needsConfirmation, readyToDraft, sourceMessages } from '#shared/decisions'
 import { slackChange, slackConversationKey, slackMentions, slackText, slackTime, threadTitle } from '#shared/slack'
 import type { ChangeSet, Member, Revision, SopDocument } from '#shared/types/sopee'
 import { verifySlackRequest } from '~~/server/services/conversations/slack'
@@ -28,9 +28,21 @@ describe('decisions that need someone to settle them', () => {
     expect(readyToDraft({ kind: 'proposal', authority: 'authorized', confirmedAt: null })).toBe(false)
     expect(readyToDraft({ kind: 'suggestion', authority: 'unchecked', confirmedAt: null })).toBe(false)
   })
-  it('reads a stored impact analysis, and nothing else', () => {
+  it('a change rests on the messages its analysis named, or on all of the decision’s, the deciding one among them', () => {
+    const section = { sectionId: 's1', documentId: 'd', documentNumber: 'SUP-001', documentTitle: 'Refunds', number: '1', heading: 'h', reason: 'r', change: 'c', confidence: 0.9 }
+    const d = { evidenceMessageIds: ['m1', 'm2'], decidedMessageId: 'm3', impact: { analyzedAt: '', note: '', searched: 2, sections: [{ ...section, messageIds: ['m2'] }, { ...section, sectionId: 's2', messageIds: [] }] } }
+    expect(changeSources(d, 's1')).toEqual(['m2'])
+    expect(changeSources(d, 's2')).toEqual(['m1', 'm2', 'm3'])
+    expect(changeSources({ ...d, impact: null }, 's1')).toEqual(['m1', 'm2', 'm3'])
+  })
+  it('lists a decision’s source messages in the order they were said, once each', () => {
+    const said = ['m0', 'm1', 'm2', 'm3'].map((id) => ({ id }))
+    expect(sourceMessages({ evidenceMessageIds: ['m3', 'm1'], decidedMessageId: 'm1' }, said).map((m) => m.id)).toEqual(['m1', 'm3'])
+  })
+  it('reads a stored impact analysis, and nothing else; one from before changes named their messages names none', () => {
     const impact = { analyzedAt: '2026-12-09T10:00:00Z', searched: 12, note: '', sections: [{ sectionId: 's', documentId: 'd', documentNumber: 'SUP-001', documentTitle: 'Refunds', number: '3.2', heading: 'Eligibility', reason: 'r', change: 'c', confidence: 0.9 }] }
     expect(impactFrom(impact)?.sections[0]?.documentNumber).toBe('SUP-001')
+    expect(impactFrom(impact)?.sections[0]?.messageIds).toEqual([])
     expect(impactFrom(null)).toBeNull()
     expect(impactFrom({ sections: 'nope' })).toBeNull()
   })

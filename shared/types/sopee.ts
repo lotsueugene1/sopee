@@ -27,6 +27,8 @@ export interface Conversation {
   messages: Message[]
   occurredAt: string
   externalUrl?: string | null
+  /** The meeting it was said in */
+  meetingId?: string | null
   /** Set when the transcript was deleted (retention, an admin, or a stopped recording); decisions stay */
   contentDeleted?: { at: string; note: string } | null
 }

@@ -9,7 +9,8 @@ import UiTray from '~/components/ui/Tray.vue'
  * `nested` is for inside another tray: the same content without a frame of its own, so it isn't
  * a box in a box.
  */
-const { revision: r, busy = false, nested = false } = defineProps<{ revision: Revision; busy?: boolean; nested?: boolean }>()
+// `sources`: the messages it rests on, on a page that lists them
+const { revision: r, busy = false, nested = false, sources } = defineProps<{ revision: Revision; busy?: boolean; nested?: boolean; sources?: string[] }>()
 const emit = defineEmits<{ approve: [revision: Revision] }>()
 const sopee = useSopee()
 const { timeAgo } = useFormat()
@@ -40,6 +41,7 @@ const turn = computed(() => approvalTurn(r, viewerId.value))
     <div class="flex flex-col gap-3" :class="!nested && 'p-3.5'">
       <UiDiff :before="r.before" :after="r.after" class="max-h-80" :label="`Changes to ${doc?.number ?? r.ref}`" />
       <div class="flex flex-wrap items-center gap-2 text-[12.5px]/5">
+        <DecisionSourceChips v-if="sources" :change="r.id" :message-ids="sources" />
         <template v-if="r.status === 'pending' || r.status === 'changes_requested'">
           <span class="text-ink-3">Waiting on {{ turn.waitingOn.join(', ') || 'nobody' }}</span>
           <span class="flex-1" />

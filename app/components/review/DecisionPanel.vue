@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { CalendarClock, Check, ChevronDown, Info, MessagesSquare, PencilLine, Sparkles, Users, Workflow } from 'lucide-vue-next'
+import { CalendarClock, Check, ChevronDown, Info, MessagesSquare, PencilLine, Users, Workflow } from 'lucide-vue-next'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger, TooltipContent, TooltipPortal, TooltipProvider, TooltipRoot, TooltipTrigger } from 'reka-ui'
 import { PhSealCheck } from '@phosphor-icons/vue'
 import type { Conversation, Decision, Revision } from '#shared/types/sopee'
 import { SIGNATURE_MEANING } from '#shared/library'
+import { citedMessageIds } from '#shared/decisions'
 
-const { clockTime, calendarDay, today, shortDate } = useFormat()
+const { calendarDay, today, shortDate } = useFormat()
 const myName = computed(() => useSopee().me.value?.name ?? 'you')
 
 const { revision, decision, conversation, viewerId = '', isAdmin = false, canEdit = false, busy = false, publishedLabel = null } = defineProps<{
@@ -40,7 +41,10 @@ const stages = computed(() => {
 })
 const list = (names: string[]) => (names.length <= 2 ? names.join(' and ') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`)
 
-const sources = computed(() => (conversation && decision ? conversation.messages.filter((m) => decision.evidenceMessageIds.includes(m.id)) : []))
+// A change on the page highlighting its sources opens them
+const sourcesOpen = ref(false)
+const focus = useSourceFocus()
+watch(() => focus?.on.value, (on) => { if (on) sourcesOpen.value = true })
 const tally = computed(() => approvalTally(revision.approvers))
 
 const stageMeta = computed(() => {
@@ -73,7 +77,7 @@ const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requeste
     <div class="sp-scroll min-h-0 flex-1">
       <div class="m-3 rounded-[10px] bg-accent-soft p-3.5 ring-[0.5px] ring-accent-line">
         <p class="flex items-center gap-2 text-[13px] font-medium text-ink-1">
-          <template v-if="decision"><Sparkles class="size-4 text-accent" aria-hidden="true" /> AI summary</template>
+          <template v-if="decision">Summary</template>
           <template v-else><PencilLine class="size-4 text-accent" aria-hidden="true" /> Why {{ revision.proposedBy?.name?.split(' ')[0] ?? 'they' }} proposed it</template>
         </p>
         <p class="mt-1.5 text-[13px]/5 text-ink-2">{{ revision.summary || 'No reason given.' }}</p>
@@ -97,21 +101,15 @@ const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requeste
         <UiPill tone="accent" class="tabular-nums">{{ percent(decision!.confidence) }}</UiPill>
       </div>
 
-      <CollapsibleRoot v-if="decision" class="sp-card-row" :default-open="false">
+      <CollapsibleRoot v-if="decision" v-model:open="sourcesOpen" class="sp-card-row">
         <CollapsibleTrigger class="group flex w-full items-center gap-2.5 text-left">
           <MessagesSquare class="size-4 text-ink-4" aria-hidden="true" />
           <span class="flex-1 text-[13px] font-medium text-ink-1">Source messages</span>
-          <UiPill class="tabular-nums">{{ sources.length }}</UiPill>
+          <UiPill class="tabular-nums">{{ citedMessageIds(decision).length }}</UiPill>
           <ChevronDown class="size-4 text-ink-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden="true" />
         </CollapsibleTrigger>
         <CollapsibleContent class="overflow-hidden">
-          <ul class="mt-3 flex flex-col gap-2">
-            <li v-for="m in sources" :key="m.id" class="rounded-md bg-surface-well px-3 py-2 text-[12px]/5 text-ink-2">
-              <span class="font-medium text-ink-1">{{ m.author.name }}</span>
-              <span class="text-ink-4"> · {{ clockTime(m.at) }}</span>
-              <p class="mt-0.5">{{ m.text }}</p>
-            </li>
-          </ul>
+          <DecisionSources :decision="decision" :conversation="conversation" class="mt-3" />
         </CollapsibleContent>
       </CollapsibleRoot>
 

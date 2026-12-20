@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhArrowsClockwise, PhCheckCircle, PhFileMagnifyingGlass, PhPencilSimple, PhWarningCircle } from '@phosphor-icons/vue'
 import type { ChangeType } from '#shared/workflow'
-import { needsConfirmation, readyToDraft, type ImpactSection } from '#shared/decisions'
+import { changeSources, needsConfirmation, readyToDraft, type ImpactSection } from '#shared/decisions'
 import type { Decision, Revision } from '#shared/types/sopee'
 
 /**
@@ -129,6 +129,7 @@ async function create() {
   }
 }
 const pct = (n: number) => `${Math.round(n * 100)}%`
+const sourcesOf = (sectionId: string | null) => changeSources(decision, sectionId)
 </script>
 
 <template>
@@ -144,7 +145,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
         <span v-if="existingSet">Sent for approval as <NuxtLink :to="`/review/${existingSet.ref}`" class="font-mono text-[12px] font-medium text-ink-1 hover:underline">{{ existingSet.ref }}</NuxtLink>, {{ existing.length }} documents changing together.</span>
         <span v-else>Sent for approval as <template v-for="(r, i) in existing" :key="r.id"><NuxtLink :to="`/review/${r.ref}`" class="font-mono text-[12px] font-medium text-ink-1 hover:underline">{{ r.ref }}</NuxtLink>{{ i < existing.length - 1 ? ', ' : '' }}</template>.</span>
       </p>
-      <ReviewChangeCard v-for="r in existing" :key="r.id" :revision="r" :busy="approving" nested @approve="approve" />
+      <ReviewChangeCard v-for="r in existing" :key="r.id" :revision="r" :sources="sourcesOf(r.sectionId)" :busy="approving" nested @approve="approve" />
     </div>
 
     <p v-else-if="blocked" class="m-3.5 rounded-[8px] bg-surface-well px-3 py-2.5 text-[12.5px]/[18px] text-pretty text-ink-3">{{ blocked }}</p>
@@ -178,6 +179,7 @@ const pct = (n: number) => `${Math.round(n * 100)}%`
               <span class="mt-0.5 block text-[12.5px]/[18px] text-pretty text-ink-2"><span class="text-ink-4">Change: </span>{{ item.section.change }}</span>
             </span>
           </label>
+          <DecisionSourceChips :change="item.section.sectionId" :message-ids="sourcesOf(item.section.sectionId)" class="ml-6 self-start" />
 
           <div v-if="item.include && item.state !== 'idle'" class="ml-6 flex flex-col gap-1.5" aria-live="polite">
             <p v-if="item.state === 'drafting'" class="text-[12.5px] text-ink-4">Drafting the new text…</p>

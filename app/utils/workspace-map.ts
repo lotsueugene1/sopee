@@ -68,6 +68,7 @@ export function buildWorkspace(raw: RawWorkspace) {
   const known = (id: string | null | undefined): Person | undefined => (id ? memberById.get(id) ?? formerById.get(id) : undefined)
   const person = (id: string | null | undefined): Person | null => (id ? known(id) ?? UNKNOWN : null)
 
+  const meetingOf = new Map((raw.meetings ?? []).filter((m) => m.conversation_id).map((m) => [m.conversation_id!, m.id]))
   const conversations: Conversation[] = raw.conversations.map((c) => ({
     id: c.id,
     source: c.source as Conversation['source'],
@@ -75,6 +76,7 @@ export function buildWorkspace(raw: RawWorkspace) {
     title: c.title || undefined,
     occurredAt: c.started_at,
     externalUrl: c.external_url,
+    meetingId: meetingOf.get(c.id) ?? null,
     messages: [...c.message]
       .sort((a, b) => a.sent_at.localeCompare(b.sent_at))
       .map((m) => ({ id: m.id, at: m.sent_at, text: m.body, author: { id: `ext:${m.author_external_id ?? m.author_name}`, name: m.author_name, role: m.author_title, initials: initials(m.author_name) } })),

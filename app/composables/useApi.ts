@@ -12,11 +12,22 @@ export async function api<T>(path: string, body?: Record<string, unknown>): Prom
   })
 }
 
+/**
+ * The sentence the server wrote for people, from the JSON it answered a failed call with; null when
+ * it wrote none. Nitro answers "Server Error" for a failure nobody wrote a sentence for, and what a
+ * proxy answers instead of the server isn't JSON at all: the page's own sentence says more then.
+ */
+export function serverSentence(body: unknown): string | null {
+  const said = (body as { statusMessage?: unknown } | null | undefined)?.statusMessage
+  return typeof said === 'string' && said.trim() && said !== 'Server Error' ? said : null
+}
+
 /** The sentence to show for a failed api() call. */
 export function apiError(e: unknown, fallback = 'Something went wrong. Try again.'): string {
-  const err = e as { data?: { statusMessage?: string; message?: string }; statusMessage?: string; status?: number }
+  const err = e as { data?: unknown; status?: number }
   if (err?.status === undefined && !err?.data) return 'Could not reach the server. Check your connection and try again.'
-  return err.data?.statusMessage ?? err.statusMessage ?? fallback
+  // Never the HTTP status's name ("Internal Server Error"): it names the status, it tells people nothing
+  return serverSentence(err.data) ?? fallback
 }
 
 /**

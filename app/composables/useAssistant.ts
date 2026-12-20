@@ -145,8 +145,7 @@ export function useAssistant() {
       body: JSON.stringify({ orgId: c.orgId, ...body }),
     })
     if (!res.ok || !res.body) {
-      const err = await res.json().catch(() => null) as { statusMessage?: string } | null
-      return { t: 'error', message: err?.statusMessage ?? 'The assistant couldn’t answer. Try again.', messages: [] }
+      return { t: 'error', message: serverSentence(await res.json().catch(() => null)) ?? 'The assistant couldn’t answer. Try again.', messages: [] }
     }
     const reader = res.body.pipeThrough(new TextDecoderStream()).getReader()
     let buffer = ''

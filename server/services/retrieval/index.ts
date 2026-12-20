@@ -4,10 +4,11 @@ import { EMBEDDING_MODEL, embedPassages, embedQuery } from './embed'
 /*
  * Keeping the index current, and searching it.
  *
- * Nothing runs on a schedule (the host has no cron), so the index catches up on demand: before a
- * search, and after a publish (POST /api/assistant/reindex). Stale passages are never used: a
- * section whose text changed since it was indexed is re-embedded before its passages count, and
- * until then the full-text half of the search still finds it by its current words.
+ * A publish queues an index job for each section it changed (embed_section, run by the job
+ * runner, which the app asks to run straight after the publish), and every search first catches up
+ * on anything still out of date. Stale passages are never used: a section whose text changed since
+ * it was indexed is re-embedded before its passages count, and until then the full-text half of the
+ * search still finds it by its current words.
  */
 
 type Db = ReturnType<typeof admin>

@@ -3,11 +3,12 @@ import { z } from 'zod'
 import { runJobs } from '../../services/jobs'
 
 /*
- * Runs due background jobs (reading conversations for decisions).
+ * Runs due background jobs (reading conversations for decisions, indexing published sections for
+ * search).
  *
  * Two callers:
- * - A signed-in member, for their own workspace: the app calls this while it's open, and admins
- *   can press "Check now". This is how jobs run until there is a scheduler.
+ * - A signed-in member, for their own workspace: the app calls this while it's open and after a
+ *   publish, and admins can press "Check now". This is how jobs run until there is a scheduler.
  * - A scheduler, for every workspace, with `Authorization: Bearer <CRON_SECRET>`. Not used on
  *   Amplify (no cron); kept ready for when jobs move to a scheduled platform.
  */

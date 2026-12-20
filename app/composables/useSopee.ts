@@ -291,8 +291,9 @@ export function useSopee() {
       const db = await backend()
       const { data, error } = await db.rpc('act_on_revision', { p_revision: revisionId, p_action: action, p_note: note ?? undefined })
       if (error) return { error: friendlyError(error) }
-      // A publish changes what the assistant should find: refresh its search index (searches catch up anyway)
-      if (data === 'published') api('/api/assistant/reindex', { orgId: orgId.value }).catch(() => {})
+      // A publish queues its changed sections for the search index: run that now rather than at the
+      // next background run (searches catch up anyway)
+      if (data === 'published') api('/api/jobs/run', { orgId: orgId.value }).catch(() => {})
       await refresh()
       return { error: null, status: data as string }
     } catch {
@@ -398,7 +399,7 @@ export function useSopee() {
     viaApi<{ sectionId: string; before: string; after: string; summary: string; unchanged: boolean }>(`/api/decisions/${decisionId}/draft`, { sectionId, change }, 'Could not draft this section.', { reload: false })
   const createChangeSet = (input: { decisionId?: string; title: string; rationale: string; changeType: string; effectiveOn: string | null; teams?: string[]; items: { sectionId: string; after: string; expectBefore?: string }[] }) =>
     viaApi<{ ref: string; revisions: string[] }>('/api/change-sets', input, 'Could not create the change request.')
-  /** Runs due background work (reading conversations for decisions) for this workspace; `now` doesn't wait for a conversation to go quiet */
+  /** Runs due background work (reading conversations for decisions, indexing published sections) for this workspace; `now` doesn't wait for a conversation to go quiet */
   async function runJobs(now = false): Promise<{ error: string | null; done: number; remaining: number }> {
     try {
       const r = await api<{ done: number; remaining: number; failed: number }>('/api/jobs/run', { orgId: orgId.value, now })

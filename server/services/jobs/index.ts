@@ -1,18 +1,33 @@
 import { detectDecisions } from '../intelligence/detect'
+import { syncIndex } from '../retrieval'
 
 /*
  * Background jobs, kept in the job table and run by whoever calls runJobs: for now the app itself
- * (while someone has Sopee open, or an admin presses "Check now"); later, a scheduler calling
- * POST /api/jobs/run with CRON_SECRET. Jobs are claimed atomically (claim_jobs), retried with
- * backoff, and given up after a few attempts. Errors are kept as short codes, never content.
+ * (while someone has Sopee open, after a publish, or when an admin presses "Check now"); later, a
+ * scheduler calling POST /api/jobs/run with CRON_SECRET. Jobs are claimed atomically (claim_jobs),
+ * retried with backoff, and given up after a few attempts. Errors are kept as short codes, never
+ * content.
  */
 
 type Handler = (job: { id: number; org_id: string | null; payload: any }, signal: AbortSignal) => Promise<unknown>
+
+/** An index job's share of the run: a publish changes a few sections, so this is plenty */
+const INDEX_BUDGET_MS = 25_000
 
 const HANDLERS: Record<string, Handler> = {
   detect_decisions: async (job, signal) => {
     if (!job.org_id || typeof job.payload?.conversation_id !== 'string') return
     return detectDecisions(job.org_id, job.payload.conversation_id, { signal })
+  },
+  // Publishing queues one per section it changed. The index works out for itself what is out of
+  // date, so the first of a workspace's jobs brings all of it up to date and the rest find nothing
+  // left to do. A failed embedding or save is retried; anything the budget leaves behind is caught
+  // up before the next search, as it always is.
+  embed_section: async (job, signal) => {
+    if (!job.org_id) return
+    const r = await syncIndex(job.org_id, { budgetMs: INDEX_BUDGET_MS, signal })
+    if (r.failed) throw Object.assign(new Error(`${r.failed} sections were not saved to the index`), { code: 'index_save' })
+    return r
   },
 }
 export const JOB_KINDS = Object.keys(HANDLERS)

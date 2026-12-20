@@ -2,10 +2,11 @@ import { z } from 'zod'
 import { syncIndex } from '../../services/retrieval'
 
 /*
- * Brings a workspace's search index up to date: sections whose text changed since they were
- * indexed are split into passages and embedded again. The page calls it after a publish; searches
- * also catch up on their own. Any member may ask (it only refreshes derived data), and it stops
- * well inside the host's 60-second limit: { remaining: true } means call again.
+ * Brings a workspace's search index up to date at once: sections whose text changed since they
+ * were indexed are split into passages and embedded again. scripts/check-assistant.mjs calls it;
+ * the app relies on the index jobs a publish queues, and searches catch up on their own. Any member
+ * may ask (it only refreshes derived data), and it stops well inside the host's 60-second limit:
+ * { remaining: true } means call again.
  */
 const Body = z.object({ orgId: z.string().uuid() })
 

@@ -18,7 +18,7 @@ const {
 } = defineProps<{
   by?: 'name' | 'id'
   single?: boolean
-  variant?: 'chips' | 'field' | 'cell'
+  variant?: 'chips' | 'field' | 'cell' | 'property'
   readonly?: boolean
   /** Only choose from the list: no adding or renaming (trying rules out) */
   chooseOnly?: boolean

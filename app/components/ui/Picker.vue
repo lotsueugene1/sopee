@@ -42,7 +42,7 @@ const {
   placeholder?: string
   emptyLabel?: string
   invalid?: boolean
-  variant?: 'chips' | 'field' | 'cell' | 'filter'
+  variant?: 'chips' | 'field' | 'cell' | 'filter' | 'property'
   /** Single choice: a first row that clears it ("No team") */
   noneLabel?: string
   /** What the field or cell is, for screen readers ("Team for Linda Park") */
@@ -57,7 +57,7 @@ const {
   describedby?: string
 }>()
 const emit = defineEmits<{ clear: [] }>()
-const slots = defineSlots<{ create?: (p: { typed: string; done: (value: string) => void; back: () => void }) => unknown }>()
+const slots = defineSlots<{ create?: (p: { typed: string; done: (value: string) => void; back: () => void }) => unknown; value?: () => unknown }>()
 
 const open = defineModel<boolean>('open', { default: false })
 const query = ref('')
@@ -155,10 +155,11 @@ function clearFilter() {
   open.value = false
   emit('clear')
 }
-const TRIGGER: Record<'field' | 'cell' | 'filter', string> = {
+const TRIGGER: Record<'field' | 'cell' | 'filter' | 'property', string> = {
   field: 'sp-field flex items-center gap-2 text-left',
   cell: 'sp-cell',
   filter: '',
+  property: 'sp-property',
 }
 const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[13px] text-ink-1 outline-none hover:bg-surface-hover focus-visible:bg-surface-hover'
 </script>
@@ -201,8 +202,14 @@ const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left tex
         </button>
       </span>
       <PopoverTrigger v-else :class="[TRIGGER[variant], invalid && !chosen.length && 'border-bad!']" :aria-label="label ? `${label}: ${summary || emptyLabel}. Change` : undefined" :aria-describedby="describedby">
-        <span class="min-w-0 flex-1 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
-        <ChevronDown :class="variant === 'cell' ? 'size-3.5' : 'size-4'" class="shrink-0 text-ink-4" aria-hidden="true" />
+        <slot v-if="variant === 'property'" name="value">
+          <UiAvatar v-if="chosen[0]?.initials" :initials="chosen[0].initials" :size="20" />
+          <span class="min-w-0 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
+        </slot>
+        <template v-else>
+          <span class="min-w-0 flex-1 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
+          <ChevronDown :class="variant === 'cell' ? 'size-3.5' : 'size-4'" class="shrink-0 text-ink-4" aria-hidden="true" />
+        </template>
       </PopoverTrigger>
       <PopoverPortal>
         <PopoverContent align="start" :side-offset="6" class="z-50 w-72 rounded-card bg-surface-card p-1 shadow-pop ring-[0.5px] ring-line-card">

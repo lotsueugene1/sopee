@@ -4,6 +4,7 @@ import { effectivePolicy, type ApprovalPolicy } from '#shared/workflow'
 import { authorityRulesFrom, type AuthorityRule } from '#shared/authority'
 import type { DecisionImpact } from '#shared/decisions'
 import { analyticsSeries, buildWorkspace, type RawWorkspace } from '~/utils/workspace-map'
+import { readAll } from '#shared/utils/read-all'
 
 /*
  * The single data seam for the UI: the signed-in user's current workspace, loaded from the
@@ -114,19 +115,21 @@ export function useSopee() {
     const db = await backend()
     const [org, members, documents, conversations, decisions, revisions, workflows, audit, integrations, channels, invitations, meetings, departments, changeSets, authority] = await Promise.all([
       db.from('organization').select('*').eq('id', id).single(),
-      db.from('org_member').select('*').eq('org_id', id),
-      db.from('document').select(`*, document_section(${SECTION_COLUMNS}), document_version(version, label, effective_on, summary, revision_id, created_at, created_by), document_review(*), document_acknowledgment(version, user_id, signed_name, acknowledged_at)`).eq('org_id', id),
-      db.from('conversation').select('*, message(*)').eq('org_id', id),
-      db.from('decision').select('*, decision_evidence(message_id, role)').eq('org_id', id),
-      db.from('revision').select(`${REVISION_COLUMNS}, approval(*)`).eq('org_id', id),
-      db.from('approval_workflow').select('*').eq('org_id', id),
+      // Each list is read to the end, a page at a time in an order that doesn't change between pages:
+      // the Data API answers at most 1,000 rows a request
+      readAll((from, to) => db.from('org_member').select('*').eq('org_id', id).order('joined_at').order('user_id').range(from, to)),
+      readAll((from, to) => db.from('document').select(`*, document_section(${SECTION_COLUMNS}), document_version(version, label, effective_on, summary, revision_id, created_at, created_by), document_review(*), document_acknowledgment(version, user_id, signed_name, acknowledged_at)`).eq('org_id', id).order('created_at').order('id').range(from, to)),
+      readAll((from, to) => db.from('conversation').select('*, message(*)').eq('org_id', id).order('created_at').order('id').range(from, to)),
+      readAll((from, to) => db.from('decision').select('*, decision_evidence(message_id, role)').eq('org_id', id).order('detected_at').order('id').range(from, to)),
+      readAll((from, to) => db.from('revision').select(`${REVISION_COLUMNS}, approval(*)`).eq('org_id', id).order('created_at').order('id').range(from, to)),
+      readAll((from, to) => db.from('approval_workflow').select('*').eq('org_id', id).order('id').range(from, to)),
       db.from('audit_event').select('*').eq('org_id', id).order('at', { ascending: false }).limit(500),
-      db.from('integration').select('*').eq('org_id', id),
-      db.from('monitored_channel').select('*').eq('org_id', id).order('name'),
-      db.from('invitation').select('*').eq('org_id', id).order('created_at', { ascending: false }), // admins only; [] for others
+      readAll((from, to) => db.from('integration').select('*').eq('org_id', id).order('id').range(from, to)),
+      readAll((from, to) => db.from('monitored_channel').select('*').eq('org_id', id).order('name').order('id').range(from, to)),
+      readAll((from, to) => db.from('invitation').select('*').eq('org_id', id).order('created_at', { ascending: false }).order('id').range(from, to)), // admins only; [] for others
       db.from('meeting').select('*').eq('org_id', id).order('created_at', { ascending: false }).limit(200),
-      db.from('department').select('*').eq('org_id', id),
-      db.from('change_set').select('*').eq('org_id', id),
+      readAll((from, to) => db.from('department').select('*').eq('org_id', id).order('created_at').order('id').range(from, to)),
+      readAll((from, to) => db.from('change_set').select('*').eq('org_id', id).order('created_at').order('id').range(from, to)),
       db.from('decision_authority').select('*').eq('org_id', id).maybeSingle(),
     ])
     const failed = [org, members, documents, conversations, decisions, revisions, workflows, audit, integrations, channels, invitations, meetings, departments, changeSets, authority].find((r) => r.error)

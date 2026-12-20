@@ -1,5 +1,5 @@
 import { queueDetection } from '../services/jobs'
-import { meetingName, transcriptToMessages } from '#shared/meetings'
+import { meetingName, retentionLabel, transcriptToMessages, type TranscriptMessage } from '#shared/meetings'
 import type { Tables } from '#shared/types/db'
 
 /*
@@ -21,7 +21,10 @@ export const providerRetentionHours = (handlesPhi: boolean) => (handlesPhi ? 24 
  */
 export async function deleteProviderMedia(m: Pick<Meeting, 'id' | 'provider' | 'external_id' | 'media_deleted_at'>): Promise<boolean> {
   if (!m.external_id || m.media_deleted_at) return true
-  const gone = await meetingProvider(m.provider).deleteMedia(m.external_id)
+  // A recording someone uploaded is Sopee's own copy, in the recordings bucket
+  const gone = m.provider === 'upload'
+    ? recordingsConfigured() && await deleteRecording(m.id)
+    : await meetingProvider(m.provider).deleteMedia(m.external_id)
   if (gone) await admin().from('meeting').update({ media_deleted_at: new Date().toISOString() }).eq('id', m.id)
   return gone
 }
@@ -38,6 +41,8 @@ export async function importMeetingTranscript(meetingId: string): Promise<'done'
   const db = admin()
   const { data: m } = await db.from('meeting').select('*').eq('id', meetingId).maybeSingle()
   if (!m?.external_id) return 'empty'
+  // An uploaded recording's transcript comes from the transcription workflow instead
+  if (m.provider === 'upload') return m.conversation_id ? 'done' : 'pending'
   // Someone in the meeting asked it to stop, or a member removed it and discarded the recording
   if (m.status === 'cancelled') {
     await tryDeleteProviderMedia(m)
@@ -127,6 +132,64 @@ export async function deleteMeetingTranscript(m: Meeting, note: string) {
   await tryDeleteProviderMedia(m)
 }
 
+/** Marks an uploaded recording as not transcribed, says why, and deletes what reached the bucket */
+export async function failRecording(m: Meeting, detail: string) {
+  const db = admin()
+  await db.from('meeting').update({ status: 'failed', status_detail: detail.slice(0, 500) }).eq('id', m.id)
+  await db.from('audit_event').insert({
+    org_id: m.org_id, actor_user_id: null, actor_label: 'Sopee', action: 'meeting.recording_failed',
+    target_type: 'meeting', target_id: m.id, target_label: meetingName(m), detail: { reason: detail.slice(0, 300) },
+  })
+  await tryDeleteProviderMedia(m)
+}
+
+/** Each transcript or recording someone adds is read by the model, so one person adds at most this many an hour */
+const ADDED_PER_HOUR = 10
+
+/** Stops someone who has added too many transcripts and recordings in the last hour */
+export async function limitAdded(userId: string) {
+  const { count } = await admin().from('meeting').select('id', { count: 'exact', head: true })
+    .eq('requested_by', userId).eq('provider', 'upload').gte('created_at', new Date(Date.now() - 3600_000).toISOString())
+  if ((count ?? 0) >= ADDED_PER_HOUR) throw createError({ statusCode: 429, statusMessage: 'You’ve added a lot of transcripts and recordings in the last hour. Try again a little later.' })
+}
+
+/**
+ * Keeps a transcript someone added (pasted, uploaded, or transcribed from their recording) as the
+ * meeting's "meeting" conversation, and queues decision detection for it. Leaves nothing behind
+ * if it fails; the meeting itself is the caller's to clean up.
+ */
+export async function keepAddedTranscript(m: Pick<Meeting, 'id' | 'org_id' | 'title' | 'platform'>, messages: TranscriptMessage[]): Promise<string> {
+  const db = admin()
+  const label = meetingName(m)
+  let conversationId: string | null = null
+  try {
+    const { data: conv, error: convError } = await db.from('conversation').insert({
+      org_id: m.org_id, source: 'meeting', channel: label, title: m.title, external_id: `upload:${m.id}`, started_at: messages[0]!.sent_at,
+    }).select('id').single()
+    if (convError || !conv) throw new Error(`conversation insert failed: ${convError?.code} ${convError?.message}`)
+    conversationId = conv.id
+    for (let i = 0; i < messages.length; i += 500) {
+      const { error: msgError } = await db.from('message').insert(messages.slice(i, i + 500).map((msg) => ({ ...msg, org_id: m.org_id, conversation_id: conv.id })))
+      if (msgError) throw new Error(`message insert failed: ${msgError.code} ${msgError.message}`)
+    }
+    const { error: linkError } = await db.from('meeting').update({ conversation_id: conv.id }).eq('id', m.id)
+    if (linkError) throw new Error(`meeting update failed: ${linkError.code} ${linkError.message}`)
+  } catch (e) {
+    if (conversationId) await db.from('conversation').delete().eq('id', conversationId)
+    throw e
+  }
+  await queueDetection(m.org_id, conversationId)
+  return conversationId
+}
+
+/** Why a transcript added now would be deleted at once under the workspace's retention policy, or null */
+export async function pastRetention(orgId: string, lastLineAt: string): Promise<string | null> {
+  const { data: org } = await admin().from('organization').select('meeting_retention_days').eq('id', orgId).single()
+  const days = org?.meeting_retention_days
+  if (days == null || Date.parse(lastLineAt) + days * 86_400_000 > Date.now()) return null
+  return `This workspace keeps meeting transcripts for ${retentionLabel(days).toLowerCase()}, so one from then would be deleted as soon as it was added`
+}
+
 let lastRun = 0
 
 /**
@@ -167,7 +230,19 @@ export async function runRetention(opts: { force?: boolean } = {}) {
       console.warn('[retention] transcript import retry failed', m.id, e instanceof Error ? e.message : e)
     }
   }
-  return { purgedLines: purged ?? 0, mediaDeleted, imported }
+  // Uploaded recordings whose transcription never came back
+  let recordingsFailed = 0
+  const { data: lost } = await db.from('meeting').select('*').eq('provider', 'upload').eq('status', 'processing')
+    .is('conversation_id', null).not('external_id', 'is', null).lt('created_at', new Date(Date.now() - 6 * 3600_000).toISOString()).limit(25)
+  for (const m of lost ?? []) {
+    try {
+      await failRecording(m, 'The recording wasn’t transcribed in time. Try adding it again.')
+      recordingsFailed++
+    } catch (e) {
+      console.warn('[retention] stalled recording not marked', m.id, e instanceof Error ? e.message : e)
+    }
+  }
+  return { purgedLines: purged ?? 0, mediaDeleted, imported, recordingsFailed }
 }
 
 /** Fire-and-forget retention for request handlers; never fails the request */

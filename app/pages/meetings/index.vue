@@ -8,9 +8,12 @@ definePageMeta({ crumbs: [{ label: 'Meetings' }] })
 useHead({ title: 'Meetings · Sopee' })
 
 const sopee = useSopee()
+// Whether this Sopee can transcribe recordings (its AWS side is set up)
+const canRecord = ref(false)
+onMounted(async () => (canRecord.value = await sopee.recordingsAvailable()))
 const { meetings, canEdit, decisions } = sopee
 const { dayLabel, clockTime } = useFormat()
-const { blocked, live, loadSetup } = useNotetaker()
+const { blocked, live, loadSetup } = useNotetaker(canRecord)
 onMounted(() => loadSetup())
 
 const filter = useQueryValue('show', 'all', ['all', 'live', 'transcribed', 'other'])
@@ -70,7 +73,7 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
   <div class="flex min-h-full flex-col">
     <UiPageHeader title="Meetings" hidden>
       <template v-if="canEdit" #actions>
-        <UiButton :variant="blocked ? 'primary' : undefined" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> Add transcript</UiButton>
+        <UiButton :variant="blocked ? 'primary' : undefined" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> {{ canRecord ? 'Add recording or transcript' : 'Add transcript' }}</UiButton>
         <UiButton :variant="blocked ? undefined : 'primary'" :disabled="!!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
       </template>
     </UiPageHeader>
@@ -137,7 +140,7 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
     <UiEmpty v-else class="border-t-[0.5px] border-line" title="No meetings yet" :body="canEdit ? 'Add a transcript saved from Zoom, Google Meet or Teams, or send the notetaker to a call. Sopee finds the decisions in what was said.' : 'When someone adds a meeting transcript or sends the notetaker to a call, it shows up here.'">
       <template #icon><PhVideoCamera :size="20" weight="fill" /></template>
       <div v-if="canEdit" class="flex flex-wrap justify-center gap-2">
-        <UiButton variant="primary" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> Add transcript</UiButton>
+        <UiButton variant="primary" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> {{ canRecord ? 'Add recording or transcript' : 'Add transcript' }}</UiButton>
         <UiButton v-if="!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
       </div>
     </UiEmpty>

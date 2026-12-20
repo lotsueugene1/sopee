@@ -2,7 +2,7 @@
 import { Ban, CircleCheck, CircleDashed, CircleDot, CircleMinus, CircleX, Clock3, Hourglass, LogOut, Trash2, type LucideIcon } from 'lucide-vue-next'
 import type { Meeting, Tone } from '#shared/types/sopee'
 
-const { meeting } = defineProps<{ meeting: Pick<Meeting, 'status' | 'conversationId' | 'transcriptDeletedAt'> }>()
+const { meeting } = defineProps<{ meeting: Pick<Meeting, 'status' | 'conversationId' | 'transcriptDeletedAt'> & { recording?: boolean } }>()
 
 // The words come from MEETING_STATE_LABEL, which the filters use too
 const LOOK: Record<MeetingState, [Tone, LucideIcon]> = {
@@ -17,6 +17,7 @@ const LOOK: Record<MeetingState, [Tone, LucideIcon]> = {
   cancelled: ['idle', Ban],
   no_transcript: ['idle', CircleMinus],
   transcript_deleted: ['idle', Trash2],
+  not_transcribed: ['bad', CircleX],
 }
 
 const entry = computed<[string, Tone, LucideIcon]>(() => {

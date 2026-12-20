@@ -358,6 +358,50 @@ export function useSopee() {
     if (!r.error) void runJobs()
     return r
   }
+  /** Whether this Sopee can transcribe meeting recordings (its AWS side is set up) */
+  async function recordingsAvailable(): Promise<boolean> {
+    try {
+      return (await api<{ available: boolean }>(`/api/meetings/audio?orgId=${orgId.value}`)).available
+    } catch {
+      return false
+    }
+  }
+  /**
+   * A meeting recording: Sopee keeps the meeting, the browser uploads the file straight to the
+   * recordings bucket, and Amazon Transcribe turns it into a transcript that is read for decisions.
+   * `onProgress` gets the share uploaded, 0 to 1. Resolves once the upload is done, not the transcript.
+   */
+  async function addRecording(file: File, input: { title: string; platform: string; startedAt?: string; consent: boolean }, onProgress?: (share: number) => void, signal?: AbortSignal) {
+    let id: string
+    let upload: { url: string; fields: Record<string, string> }
+    try {
+      ({ id, upload } = await api<{ id: string; upload: { url: string; fields: Record<string, string> } }>('/api/meetings/audio', {
+        orgId: orgId.value, fileName: file.name, type: file.type, bytes: file.size, ...input, title: input.title || undefined,
+      }))
+    } catch (e) {
+      return { error: apiError(e, 'Could not add the recording.') }
+    }
+    const sent = await new Promise<string | null>((resolve) => {
+      const form = new FormData()
+      for (const [k, v] of Object.entries(upload.fields)) form.append(k, v)
+      form.append('file', file)
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', upload.url)
+      xhr.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total)
+      xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300 ? null : 'The recording didn’t upload. Try again.')
+      xhr.onerror = () => resolve('The recording didn’t upload. Check your connection and try again.')
+      xhr.onabort = () => resolve('Upload stopped.')
+      signal?.addEventListener('abort', () => xhr.abort(), { once: true })
+      xhr.send(form)
+    })
+    if (sent) {
+      await api(`/api/meetings/${id}/recording`, { orgId: orgId.value, action: 'cancel' }).catch(() => {})
+      await refresh()
+      return { error: sent }
+    }
+    const r = await viaApi(`/api/meetings/${id}/recording`, { action: 'uploaded' }, 'The recording didn’t upload. Try again.')
+    return r.error ? r : { error: null, id }
+  }
   /** Reminds everyone in the workspace of what's waiting on them now, instead of the next weekday morning (admins) */
   const sendReminders = () => viaApi<{ reminded: number }>('/api/notifications/remind', {}, 'Could not send the reminders.', { reload: false })
   const deleteMeetingTranscript = (id: string) => viaApi(`/api/meetings/${id}/delete-transcript`, {}, 'Could not delete the transcript.')
@@ -443,7 +487,7 @@ export function useSopee() {
   return {
     status, loadError, memberships, orgId, ensureLoaded, refresh, switchOrg, reset,
     org, members, me, myAccess, isAdmin, canEdit, currentUser, documents, conversations, decisions, revisions, auditEvents, invitations, policy, policyUpdatedAt,
-    integrations, channels, meetings, meetingById, addTranscript, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
+    integrations, channels, meetings, meetingById, addTranscript, recordingsAvailable, addRecording, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
     documentById, decisionById, conversationById, revisionById, revisionByRef, sectionById, memberById,
     createOrganization, updateOrganization, invite, revokeInvite, changeRole, updateMember, renameMe, removeMember, leaveWorkspace,
     act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript,

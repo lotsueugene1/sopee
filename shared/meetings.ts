@@ -243,6 +243,84 @@ export function parseTranscript(raw: string): Utterance[] {
   })
 }
 
+/*
+ * Meeting recordings someone uploads, which Amazon Transcribe turns into text. These are the
+ * formats Transcribe reads, each stored with one content type, and the largest Sopee takes:
+ * about four hours of compressed audio, more than decision detection reads from one meeting.
+ */
+export const AUDIO_FORMATS = {
+  mp3: { type: 'audio/mpeg', types: ['audio/mpeg', 'audio/mp3'] },
+  m4a: { type: 'audio/mp4', types: ['audio/mp4', 'audio/x-m4a', 'audio/m4a', 'audio/aac'] },
+  mp4: { type: 'video/mp4', types: ['video/mp4'] },
+  wav: { type: 'audio/wav', types: ['audio/wav', 'audio/x-wav', 'audio/wave', 'audio/vnd.wave'] },
+  flac: { type: 'audio/flac', types: ['audio/flac', 'audio/x-flac'] },
+  ogg: { type: 'audio/ogg', types: ['audio/ogg', 'audio/opus', 'application/ogg'] },
+  webm: { type: 'audio/webm', types: ['audio/webm', 'video/webm'] },
+  amr: { type: 'audio/amr', types: ['audio/amr'] },
+} as const
+export type AudioFormat = keyof typeof AUDIO_FORMATS
+export const AUDIO_MAX_BYTES = 500 * 1024 * 1024
+export const AUDIO_ACCEPT = Object.keys(AUDIO_FORMATS).map((f) => `.${f}`).join(',') + ',audio/*'
+
+/** The recording's format, from its file name and then its type; null if Transcribe can't read it */
+export function audioFormat(name: string, type: string): AudioFormat | null {
+  const ext = /\.([a-z0-9]+)$/i.exec(name)?.[1]?.toLowerCase()
+  const byExt = ext === 'oga' || ext === 'opus' ? 'ogg' : ext === 'aac' ? 'm4a' : ext
+  if (byExt && Object.hasOwn(AUDIO_FORMATS, byExt)) return byExt as AudioFormat
+  const t = type.toLowerCase().split(';')[0]!.trim()
+  return (Object.keys(AUDIO_FORMATS) as AudioFormat[]).find((f) => (AUDIO_FORMATS[f].types as readonly string[]).includes(t)) ?? null
+}
+
+/** Where a meeting's recording and Transcribe's output are kept until Sopee has the text */
+export const recordingKey = (meetingId: string, format: AudioFormat) => `audio/${meetingId}.${format}`
+export const transcribeOutputKey = (meetingId: string) => `transcripts/${meetingId}.json`
+/** The meeting a recording belongs to, from its key; null for any other key */
+export function recordingOf(key: string): { meetingId: string; format: AudioFormat } | null {
+  const m = /^audio\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.([a-z0-9]+)$/.exec(key)
+  return m && Object.hasOwn(AUDIO_FORMATS, m[2]!) ? { meetingId: m[1]!, format: m[2] as AudioFormat } : null
+}
+
+interface TranscribeItem {
+  type?: string
+  start_time?: string
+  speaker_label?: string
+  alternatives?: { content?: string }[]
+}
+
+/**
+ * Amazon Transcribe's output → utterances: a new one each time the speaker changes, timed from
+ * the start of the recording. Speakers are Transcribe's labels (spk_0, spk_1), which become
+ * "Speaker 1", "Speaker 2". Older outputs keep the labels only under speaker_labels; both are read.
+ */
+export function transcribeToUtterances(output: unknown): Utterance[] {
+  const results = (output as { results?: { items?: TranscribeItem[]; speaker_labels?: { segments?: { items?: TranscribeItem[] }[] } } } | null)?.results
+  const items = Array.isArray(results?.items) ? results.items : []
+  const labelAt = new Map<string, string>()
+  for (const seg of results?.speaker_labels?.segments ?? []) {
+    for (const it of seg.items ?? []) if (it.start_time && it.speaker_label) labelAt.set(it.start_time, it.speaker_label)
+  }
+  const out: Utterance[] = []
+  let speaker: string | null = null
+  for (const it of items) {
+    const word = it.alternatives?.[0]?.content?.trim()
+    if (!word) continue
+    const current = out.at(-1)
+    if (it.type === 'punctuation') {
+      if (current) current.text += word
+      continue
+    }
+    const label: string | null = it.speaker_label ?? (it.start_time ? labelAt.get(it.start_time) : undefined) ?? speaker
+    const at = Number(it.start_time)
+    if (!current || label !== speaker) {
+      out.push({ speakerId: label, speakerName: null, text: word, at: null, offsetSec: Number.isFinite(at) ? at : (current?.offsetSec ?? 0) })
+      speaker = label
+    } else {
+      current.text += ` ${word}`
+    }
+  }
+  return out
+}
+
 /** Why a transcript is more than decision detection reads from one meeting, or null if it fits */
 export function transcriptTooLong(messages: Pick<TranscriptMessage, 'author_name' | 'body'>[]): string | null {
   if (messages.length > DETECTION_READS.messages) {

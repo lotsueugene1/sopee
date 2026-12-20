@@ -42,8 +42,8 @@ test.describe('a workspace of its own', () => {
     try {
       await holdBackgroundWork(page)
       await signIn(page, owner, '/meetings')
-      await page.getByRole('button', { name: 'Add transcript' }).first().click()
-      const dialog = page.getByRole('dialog', { name: 'Add a transcript' })
+      await page.getByRole('button', { name: /^add (recording or )?transcript$/i }).first().click()
+      const dialog = page.getByRole('dialog', { name: /^add a (recording or )?transcript$/i })
       await dialog.locator('input[type=file]').setInputFiles({ name: 'incident-comms_check-in.vtt', mimeType: 'text/vtt', buffer: Buffer.from(VTT) })
       await expect(dialog.getByText('3 turns from Ana Ruiz, Ben Ode')).toBeVisible()
       await expect(dialog.getByLabel('Name')).toHaveValue('incident comms check in')
@@ -86,8 +86,8 @@ test.describe('a workspace of its own', () => {
     try {
       await holdBackgroundWork(page)
       await signIn(page, owner, '/meetings')
-      await page.getByRole('button', { name: 'Add transcript' }).first().click()
-      const dialog = page.getByRole('dialog', { name: 'Add a transcript' })
+      await page.getByRole('button', { name: /^add (recording or )?transcript$/i }).first().click()
+      const dialog = page.getByRole('dialog', { name: /^add a (recording or )?transcript$/i })
       await dialog.getByLabel('Transcript').fill('We agreed incident updates go out every 15 minutes.\n\nStarting Monday.')
       await expect(dialog.getByText('Sopee can’t tell who said what yet.', { exact: false })).toBeVisible()
       await dialog.getByRole('checkbox').check()

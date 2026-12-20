@@ -1,8 +1,8 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
-  clockOffset, durationLabel, isStopRequest, meetingPlatform, notetakerAnnouncement, parseTranscript, retentionLabel, speakerShares, stillLeaving, transcriptToMessages,
-  transcriptTooLong,
+  audioFormat, clockOffset, durationLabel, isStopRequest, meetingPlatform, notetakerAnnouncement, parseTranscript, recordingKey, recordingOf, retentionLabel, speakerShares,
+  stillLeaving, transcribeOutputKey, transcribeToUtterances, transcriptToMessages, transcriptTooLong,
 } from '#shared/meetings'
 import { parseRecallWebhook, recallSegmentsToUtterances, recallStatusChange, verifySignature } from '../../server/meeting-providers/recall'
 
@@ -225,5 +225,68 @@ describe('transcriptTooLong', () => {
     expect(transcriptTooLong([{ author_name: 'Ana', body: 'hello' }])).toBeNull()
     expect(transcriptTooLong(Array.from({ length: 401 }, () => ({ author_name: 'Ana', body: 'hi' })))).toMatch(/401 speaker turns/)
     expect(transcriptTooLong([{ author_name: 'Ana', body: 'x'.repeat(130_000) }])).toMatch(/two hours/)
+  })
+})
+
+describe('meeting recordings', () => {
+  it('knows a recording’s format by its name, then its type', () => {
+    expect(audioFormat('Weekly sync.MP3', '')).toBe('mp3')
+    expect(audioFormat('call.opus', '')).toBe('ogg')
+    expect(audioFormat('call.aac', '')).toBe('m4a')
+    expect(audioFormat('recording', 'audio/x-m4a')).toBe('m4a')
+    expect(audioFormat('recording', 'audio/webm;codecs=opus')).toBe('webm')
+    expect(audioFormat('notes.txt', 'text/plain')).toBeNull()
+    expect(audioFormat('clip.mov', 'video/quicktime')).toBeNull()
+  })
+
+  it('finds the meeting from the recording’s key, and nothing from any other key', () => {
+    const id = '7f0c3a52-1e4b-4c8e-9a51-2b7d0e6f4c11'
+    expect(recordingOf(recordingKey(id, 'wav'))).toEqual({ meetingId: id, format: 'wav' })
+    expect(recordingOf(transcribeOutputKey(id))).toBeNull()
+    expect(recordingOf(`audio/${id}.exe`)).toBeNull()
+    expect(recordingOf(`audio/../${id}.mp3`)).toBeNull()
+  })
+})
+
+describe('transcribeToUtterances', () => {
+  const word = (content: string, start: string, speaker?: string) => ({ type: 'pronunciation', start_time: start, ...(speaker ? { speaker_label: speaker } : {}), alternatives: [{ content }] })
+  const mark = (content: string) => ({ type: 'punctuation', alternatives: [{ content }] })
+
+  it('starts a turn each time the speaker changes, with punctuation kept', () => {
+    const output = { results: { items: [
+      word('Refunds', '0.4', 'spk_0'), word('over', '0.8', 'spk_0'), word('$500', '1.1', 'spk_0'), word('need', '1.6', 'spk_0'), word('a', '1.8', 'spk_0'), word('manager', '1.9', 'spk_0'), mark('.'),
+      word('Agreed', '3.2', 'spk_1'), mark(','), word('from', '3.9', 'spk_1'), word('Monday', '4.1', 'spk_1'), mark('.'),
+      word('Thanks', '5.0', 'spk_0'), mark('.'),
+    ] } }
+    expect(transcribeToUtterances(output)).toEqual([
+      { speakerId: 'spk_0', speakerName: null, text: 'Refunds over $500 need a manager.', at: null, offsetSec: 0.4 },
+      { speakerId: 'spk_1', speakerName: null, text: 'Agreed, from Monday.', at: null, offsetSec: 3.2 },
+      { speakerId: 'spk_0', speakerName: null, text: 'Thanks.', at: null, offsetSec: 5 },
+    ])
+    // and they read as Speaker 1 and Speaker 2
+    const messages = transcriptToMessages(transcribeToUtterances(output), '2026-12-20T15:00:00.000Z')
+    expect(messages.map((m) => [m.author_name, m.sent_at])).toEqual([
+      ['Speaker 1', '2026-12-20T15:00:00.400Z'], ['Speaker 2', '2026-12-20T15:00:03.200Z'], ['Speaker 1', '2026-12-20T15:00:05.000Z'],
+    ])
+  })
+
+  it('reads speakers from speaker_labels in older outputs', () => {
+    const output = { results: {
+      items: [word('Hello', '0.5'), word('there', '0.9'), mark('.'), word('Hi', '2.0')],
+      speaker_labels: { segments: [
+        { items: [{ start_time: '0.5', speaker_label: 'spk_0' }, { start_time: '0.9', speaker_label: 'spk_0' }] },
+        { items: [{ start_time: '2.0', speaker_label: 'spk_1' }] },
+      ] },
+    } }
+    expect(transcribeToUtterances(output).map((u) => [u.speakerId, u.text])).toEqual([['spk_0', 'Hello there.'], ['spk_1', 'Hi']])
+  })
+
+  it('is one speaker without labels, and nothing for anything else', () => {
+    expect(transcribeToUtterances({ results: { items: [word('Just', '0'), word('me', '0.3')] } })).toEqual([
+      { speakerId: null, speakerName: null, text: 'Just me', at: null, offsetSec: 0 },
+    ])
+    expect(transcribeToUtterances(null)).toEqual([])
+    expect(transcribeToUtterances({ results: {} })).toEqual([])
+    expect(transcribeToUtterances('not json')).toEqual([])
   })
 })

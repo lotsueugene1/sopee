@@ -71,3 +71,10 @@ export const platformLabel: Record<string, string> = {
   sharepoint: 'SharePoint',
   word: 'Microsoft Word',
 }
+
+/** A file's size the way people say it: "840 KB", "42 MB", "1.2 GB" */
+export function fileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  if (bytes < 1024 * 1024 * 1024) return `${Math.round(bytes / 1024 / 1024)} MB`
+  return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`
+}

@@ -4,6 +4,7 @@ import type {
 } from '#shared/types/sopee'
 import { isUnpublishedChange, type DocStatus, type DocType } from '#shared/library'
 import { retentionLabel } from '#shared/meetings'
+import { fileSize } from './format'
 import { reminderEvery } from '#shared/notifications'
 import { ACCESS_LABEL } from '#shared/utils/roles'
 import { impactFrom, type AuthorityStatus, type DecisionKind, type EvidenceRole } from '#shared/decisions'
@@ -175,7 +176,7 @@ export function buildWorkspace(raw: RawWorkspace) {
     .map((i) => ({ id: i.id, email: i.email, access: i.role as Invitation['access'], status: i.status as Invitation['status'], token: i.token, createdAt: i.created_at, expiresAt: i.expires_at, invitedBy: person(i.invited_by) }))
 
   const meetings: Meeting[] = (raw.meetings ?? []).map((m) => ({
-    id: m.id, title: m.title, url: m.url, added: m.provider === 'upload', platform: m.platform as Meeting['platform'], status: m.status as Meeting['status'],
+    id: m.id, title: m.title, url: m.url, added: m.provider === 'upload', recording: m.provider === 'upload' && !!m.external_id, platform: m.platform as Meeting['platform'], status: m.status as Meeting['status'],
     statusDetail: m.status_detail, requestedBy: person(m.requested_by), requestedAt: m.created_at,
     consentConfirmedAt: m.consent_attested_at, startedAt: m.started_at, endedAt: m.ended_at, conversationId: m.conversation_id,
     mediaDeletedAt: m.media_deleted_at, transcriptDeletedAt: m.transcript_deleted_at,
@@ -256,6 +257,8 @@ const AUDIT_LABEL: Record<string, string> = {
   'meeting.stopped': 'stopped the recording of',
   'meeting.transcribed': 'saved the transcript of',
   'meeting.transcript_added': 'added the transcript of',
+  'meeting.recording_added': 'added the recording of',
+  'meeting.recording_failed': 'couldn’t transcribe the recording of',
   'reminders.sent': 'sent reminders in',
   'training.created': 'created the training',
   'training.updated': 'changed the training',
@@ -331,6 +334,8 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'meeting.stopped': 'Recording stopped',
   'meeting.transcribed': 'Transcript saved',
   'meeting.transcript_added': 'Transcript added',
+  'meeting.recording_added': 'Recording added',
+  'meeting.recording_failed': 'Recording not transcribed',
   'reminders.sent': 'Reminders sent',
   'training.created': 'Training created',
   'training.updated': 'Training changed',
@@ -400,6 +405,8 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if (e.action === 'meeting.stopped') return typeof d.by === 'string' ? `${d.by} typed “stop recording” in the chat. Nothing was kept` : 'Someone typed “stop recording” in the chat. Nothing was kept'
   if (e.action === 'meeting.left' && d.discarded) return 'The recording was discarded'
   if ((e.action === 'meeting.transcribed' || e.action === 'transcript.expired') && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'line' : 'lines'}`
+  if (e.action === 'meeting.recording_added' && typeof d.format === 'string') return `${d.format.toUpperCase()}${typeof d.bytes === 'number' ? `, ${fileSize(d.bytes)}` : ''}. Confirmed everyone knew it was being recorded`
+  if (e.action === 'meeting.recording_failed' && typeof d.reason === 'string') return d.reason
   if (e.action === 'meeting.transcript_added' && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'turn' : 'turns'} from ${d.speakers} ${d.speakers === 1 ? 'speaker' : 'speakers'}. Confirmed everyone knew it was being recorded`
   if ('handles_phi' in d) return d.handles_phi ? 'Handles protected health information' : 'Doesn’t handle protected health information'
   if (e.action === 'training.assigned' && Array.isArray(d.to)) return `${(d.to as string[]).join(', ')}${d.required === false ? ' · Optional' : ''}`

@@ -40,6 +40,8 @@ export interface Meeting {
   url: string | null
   /** Uploaded or pasted by someone, not recorded by the notetaker */
   added: boolean
+  /** Added as a recording, which Amazon Transcribe turned into text */
+  recording: boolean
   platform: 'zoom' | 'google_meet' | 'teams' | 'other'
   status: 'requested' | 'joining' | 'waiting_room' | 'recording' | 'processing' | 'done' | 'failed' | 'left' | 'cancelled'
   statusDetail: string | null

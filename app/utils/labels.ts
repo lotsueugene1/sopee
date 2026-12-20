@@ -46,7 +46,7 @@ export const SOURCE_LABEL: Record<SourceKind, string> = {
 }
 
 /** A meeting's state as people see it: its status, or what became of its transcript */
-export type MeetingState = Meeting['status'] | 'no_transcript' | 'transcript_deleted'
+export type MeetingState = Meeting['status'] | 'no_transcript' | 'transcript_deleted' | 'not_transcribed'
 export const MEETING_STATE_LABEL: Record<MeetingState, string> = {
   requested: 'Sending',
   joining: 'Joining',
@@ -59,9 +59,11 @@ export const MEETING_STATE_LABEL: Record<MeetingState, string> = {
   cancelled: 'Discarded',
   no_transcript: 'No transcript',
   transcript_deleted: 'Transcript deleted',
+  not_transcribed: 'Not transcribed',
 }
-export function meetingState(m: Pick<Meeting, 'status' | 'conversationId' | 'transcriptDeletedAt'>): MeetingState {
+export function meetingState(m: Pick<Meeting, 'status' | 'conversationId' | 'transcriptDeletedAt'> & { recording?: boolean }): MeetingState {
   if (m.transcriptDeletedAt && m.status !== 'cancelled') return 'transcript_deleted'
+  if (m.recording && m.status === 'failed') return 'not_transcribed'
   if (m.status === 'done' && !m.conversationId) return 'no_transcript'
   return m.status
 }

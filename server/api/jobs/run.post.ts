@@ -1,4 +1,3 @@
-import { timingSafeEqual } from 'node:crypto'
 import { z } from 'zod'
 import { runJobs } from '../../services/jobs'
 
@@ -18,19 +17,11 @@ const Body = z.object({ orgId: z.string().uuid().optional(), now: z.boolean().op
 /** The host stops a request at 60 seconds */
 const BUDGET_MS = 45_000
 
-function isScheduler(header: string | undefined) {
-  const secret = process.env.CRON_SECRET ?? ''
-  if (secret.length < 32 || !header?.startsWith('Bearer ')) return false
-  const given = Buffer.from(header.slice(7))
-  const want = Buffer.from(secret)
-  return given.length === want.length && timingSafeEqual(given, want)
-}
-
 export default defineEventHandler(async (event) => {
   const parsed = Body.safeParse(await readBody(event).catch(() => ({})))
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
 
-  if (isScheduler(getHeader(event, 'authorization'))) return runJobs({ orgId: parsed.data.orgId, budgetMs: BUDGET_MS })
+  if (fromWorkflow(event)) return runJobs({ orgId: parsed.data.orgId, budgetMs: BUDGET_MS })
 
   if (!parsed.data.orgId) throw createError({ statusCode: 400, statusMessage: 'Say which workspace' })
   const who = await member(event, parsed.data.orgId)

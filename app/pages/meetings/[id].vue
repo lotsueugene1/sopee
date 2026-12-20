@@ -58,6 +58,12 @@ const waiting = computed<{ title: string; body: string } | null>(() => {
     const at = conversation.value?.contentDeleted?.at ?? m.transcriptDeletedAt
     return { title: 'Transcript deleted', body: `${note}${at ? ` on ${shortDate(at)}` : ''}. Decisions and SOP changes made from this meeting are kept.` }
   }
+  if (m.recording && m.status === 'processing') {
+    return m.statusDetail === 'Uploading the recording'
+      ? { title: 'Uploading the recording', body: 'Keep the page that’s uploading it open until it finishes.' }
+      : { title: 'Transcribing the recording', body: 'Amazon Transcribe is turning it into text. Most recordings take a few minutes; the transcript appears here when it’s done.' }
+  }
+  if (m.recording && m.status === 'failed') return { title: 'The recording couldn’t be transcribed', body: m.statusDetail ?? 'Try adding it again.' }
   switch (m.status) {
     case 'requested':
     case 'joining': return { title: 'The notetaker is joining', body: m.statusDetail ?? 'It joins in a few seconds and says it’s recording as it does.' }
@@ -83,6 +89,7 @@ const keptUntil = computed(() => {
 const providerCopy = computed(() => {
   const m = meeting.value!
   if (m.mediaDeletedAt) return `Deleted ${timeAgo(m.mediaDeletedAt)}`
+  if (m.recording) return m.status === 'processing' ? 'Deleted once it’s transcribed' : 'Being deleted'
   if (m.status === 'failed' || m.status === 'requested') return 'Nothing recorded'
   if (isLive(m.status)) return 'Deleted after the meeting'
   return 'Being deleted'
@@ -108,7 +115,8 @@ async function deleteTranscript() {
 const where = computed(() => {
   const m = meeting.value!
   if (!m.added) return `${PLATFORM_LABEL[m.platform]} call`
-  return m.platform === 'other' ? 'Transcript' : `${PLATFORM_LABEL[m.platform]} transcript`
+  const kind = m.recording ? 'recording' : 'transcript'
+  return m.platform === 'other' ? `${kind[0]!.toUpperCase()}${kind.slice(1)}` : `${PLATFORM_LABEL[m.platform]} ${kind}`
 })
 const hasMenu = computed(() => !!meeting.value?.url || (isAdmin.value && messages.value.length > 0))
 async function copyLink() {
@@ -239,6 +247,10 @@ const DD = 'min-w-0 text-ink-2'
               <template v-if="meeting.consentConfirmedAt">{{ meeting.requestedBy?.name ?? 'The sender' }} confirmed everyone knew, {{ shortDate(meeting.consentConfirmedAt) }} {{ clockTime(meeting.consentConfirmedAt) }}</template>
               <template v-else>Not recorded (sent before Sopee asked)</template>
             </dd>
+            <template v-if="meeting.recording">
+              <dt :class="DT">Recording</dt>
+              <dd :class="DD">{{ providerCopy }}</dd>
+            </template>
             <template v-if="!meeting.added">
               <dt :class="DT">Notice</dt>
               <dd :class="DD">{{ joined ? 'Its name, its video and a chat message said it was recording' : 'It never joined' }}</dd>

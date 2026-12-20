@@ -2,8 +2,10 @@ AWSTemplateFormatVersion: '2010-09-09'
 Description: >-
   Sopee's AWS services around its Amplify app. EventBridge Scheduler starts a Step Functions workflow
   that runs Sopee's background work (reading conversations for decisions, indexing for search,
-  reminders) every few minutes and its retention run every hour, calling the app over HTTPS with
-  secrets kept in EventBridge connections. Nothing here holds data; the app keeps it in Postgres.
+  reminders) every few minutes and its retention run every hour. Meeting recordings uploaded to an
+  S3 bucket start a second workflow that has Amazon Transcribe turn them into text. Both call the app
+  over HTTPS with secrets kept in EventBridge connections. The bucket holds a recording only until
+  the app has its transcript, and never more than a day; the app keeps everything else in Postgres.
 
 Parameters:
   AppUrl:
@@ -31,10 +33,10 @@ Parameters:
 Resources:
   # ── What the workflow calls the app with ────────────────────────────────────────────────────
   # EventBridge keeps each secret in Secrets Manager and adds it as the Authorization header
-  JobsConnection:
+  AppConnection:
     Type: AWS::Events::Connection
     Properties:
-      Description: Sopee background work (POST /api/jobs/run)
+      Description: Sopee's workflows calling the app (background work and finished transcriptions)
       AuthorizationType: API_KEY
       AuthParameters:
         ApiKeyAuthParameters:
@@ -82,10 +84,10 @@ Resources:
                   StringLike: { 'states:HTTPEndpoint': !Sub '${AppUrl}/api/*' }
               - Effect: Allow
                 Action: events:RetrieveConnectionCredentials
-                Resource: [!GetAtt JobsConnection.Arn, !GetAtt RetentionConnection.Arn]
+                Resource: [!GetAtt AppConnection.Arn, !GetAtt RetentionConnection.Arn]
               - Effect: Allow
                 Action: [secretsmanager:GetSecretValue, secretsmanager:DescribeSecret]
-                Resource: [!GetAtt JobsConnection.SecretArn, !GetAtt RetentionConnection.SecretArn]
+                Resource: [!GetAtt AppConnection.SecretArn, !GetAtt RetentionConnection.SecretArn]
         - PolicyName: write-logs
           PolicyDocument:
             Version: '2012-10-17'
@@ -117,7 +119,7 @@ Resources:
       DefinitionSubstitutions:
         JobsUrl: !Sub '${AppUrl}/api/jobs/run'
         RetentionUrl: !Sub '${AppUrl}/api/maintenance/retention'
-        JobsConnection: !GetAtt JobsConnection.Arn
+        AppConnection: !GetAtt AppConnection.Arn
         RetentionConnection: !GetAtt RetentionConnection.Arn
       Definition:
         Comment: >-
@@ -142,7 +144,7 @@ Resources:
             Parameters:
               ApiEndpoint: ${JobsUrl}
               Method: POST
-              Authentication: { ConnectionArn: '${JobsConnection}' }
+              Authentication: { ConnectionArn: '${AppConnection}' }
               Headers: { Content-Type: application/json }
               RequestBody: {}
             TimeoutSeconds: 60
@@ -191,6 +193,319 @@ Resources:
             End: true
           Done:
             Type: Succeed
+
+  # ── Meeting recordings ──────────────────────────────────────────────────────────────────────
+  # The browser uploads a recording straight here (a presigned form from the app, which reaches the
+  # bucket through an Amplify S3 integration). EventBridge sees it arrive and starts the
+  # transcription workflow. The app deletes the recording and Transcribe's output once it has the
+  # text; anything left is deleted after a day.
+  RecordingsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules: [{ ObjectOwnership: BucketOwnerEnforced }]
+      NotificationConfiguration:
+        EventBridgeConfiguration: { EventBridgeEnabled: true }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Ref AppUrl]
+            AllowedMethods: [POST]
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+      LifecycleConfiguration:
+        Rules:
+          - Id: nothing-kept-past-a-day
+            Status: Enabled
+            ExpirationInDays: 1
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+
+  RecordingsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref RecordingsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: HttpsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: 's3:*'
+            Resource: [!GetAtt RecordingsBucket.Arn, !Sub '${RecordingsBucket.Arn}/*']
+            Condition:
+              Bool: { 'aws:SecureTransport': 'false' }
+
+  TranscriptionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/vendedlogs/states/${AWS::StackName}-transcription'
+      RetentionInDays: 30
+
+  TranscriptionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Lets Sopee's transcription workflow run Amazon Transcribe on a recording and tell the app
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: states.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: transcribe-recordings
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob, transcribe:DeleteTranscriptionJob]
+                Resource: !Sub 'arn:${AWS::Partition}:transcribe:${AWS::Region}:${AWS::AccountId}:transcription-job/${AWS::StackName}-*'
+              # Transcribe reads the recording and writes its output with the caller's permissions
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub '${RecordingsBucket.Arn}/audio/*'
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub '${RecordingsBucket.Arn}/transcripts/*'
+        - PolicyName: call-the-app
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:InvokeHTTPEndpoint
+                Resource: !Sub 'arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${AWS::StackName}-transcription'
+                Condition:
+                  StringEquals: { 'states:HTTPMethod': POST }
+                  StringLike: { 'states:HTTPEndpoint': !Sub '${AppUrl}/api/*' }
+              - Effect: Allow
+                Action: events:RetrieveConnectionCredentials
+                Resource: !GetAtt AppConnection.Arn
+              - Effect: Allow
+                Action: [secretsmanager:GetSecretValue, secretsmanager:DescribeSecret]
+                Resource: !GetAtt AppConnection.SecretArn
+        - PolicyName: write-logs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogDelivery
+                  - logs:GetLogDelivery
+                  - logs:UpdateLogDelivery
+                  - logs:DeleteLogDelivery
+                  - logs:ListLogDeliveries
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                  - logs:DescribeLogGroups
+                Resource: '*'
+
+  Transcription:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub '${AWS::StackName}-transcription'
+      StateMachineType: STANDARD
+      RoleArn: !GetAtt TranscriptionRole.Arn
+      LoggingConfiguration:
+        Level: ERROR
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup: { LogGroupArn: !GetAtt TranscriptionLogs.Arn }
+      DefinitionSubstitutions:
+        JobPrefix: !Ref AWS::StackName
+        TranscribedUrl: !Sub '${AppUrl}/api/meetings/audio/transcribed'
+        AppConnection: !GetAtt AppConnection.Arn
+      Definition:
+        Comment: >-
+          Turns one uploaded meeting recording (audio/<meeting>.<format>) into text with Amazon
+          Transcribe, telling the voices apart, then tells the app, which keeps the transcript and
+          deletes the recording. Transcribe's own record of the job is deleted at the end.
+        TimeoutSeconds: 21600
+        StartAt: Recording
+        States:
+          Recording:
+            Type: Pass
+            Parameters:
+              bucket.$: $.detail.bucket.name
+              key.$: $.detail.object.key
+              meeting.$: States.ArrayGetItem(States.StringSplit($.detail.object.key, '/.'), 1)
+              format.$: States.ArrayGetItem(States.StringSplit($.detail.object.key, '/.'), 2)
+            Next: Name
+          Name:
+            Type: Pass
+            Parameters:
+              bucket.$: $.bucket
+              key.$: $.key
+              meeting.$: $.meeting
+              format.$: $.format
+              job.$: States.Format('${JobPrefix}-{}', $.meeting)
+            Next: Transcribe
+          Transcribe:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:transcribe:startTranscriptionJob
+            Parameters:
+              TranscriptionJobName.$: $.job
+              Media:
+                MediaFileUri.$: States.Format('s3://{}/{}', $.bucket, $.key)
+              MediaFormat.$: $.format
+              IdentifyLanguage: true
+              OutputBucketName.$: $.bucket
+              OutputKey.$: States.Format('transcripts/{}.json', $.meeting)
+              Settings:
+                ShowSpeakerLabels: true
+                MaxSpeakerLabels: 10
+            ResultPath: null
+            Retry:
+              - ErrorEquals: [Transcribe.LimitExceededException, Transcribe.InternalFailureException]
+                IntervalSeconds: 30
+                MaxAttempts: 4
+                BackoffRate: 2
+            Catch:
+              # The same recording again (EventBridge can deliver twice): follow the job already running
+              - ErrorEquals: [Transcribe.ConflictException]
+                ResultPath: null
+                Next: Wait
+              - ErrorEquals: [States.ALL]
+                ResultPath: $.error
+                Next: CouldNotStart
+            Next: Wait
+          Wait:
+            Type: Wait
+            Seconds: 30
+            Next: Check
+          Check:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:transcribe:getTranscriptionJob
+            Parameters:
+              TranscriptionJobName.$: $.job
+            ResultSelector:
+              status.$: $.TranscriptionJob.TranscriptionJobStatus
+              detail.$: $.TranscriptionJob
+            ResultPath: $.result
+            Retry:
+              - ErrorEquals: [Transcribe.LimitExceededException, Transcribe.InternalFailureException]
+                IntervalSeconds: 15
+                MaxAttempts: 4
+                BackoffRate: 2
+            Next: Finished
+          Finished:
+            Type: Choice
+            Choices:
+              - Variable: $.result.status
+                StringEquals: COMPLETED
+                Next: TellDone
+              - Variable: $.result.status
+                StringEquals: FAILED
+                Next: WhyFailed
+            Default: Wait
+          WhyFailed:
+            Type: Pass
+            Parameters:
+              reason.$: $.result.detail.FailureReason
+            ResultPath: $.failure
+            Next: TellFailed
+          CouldNotStart:
+            Type: Pass
+            Parameters:
+              reason.$: $.error.Cause
+            ResultPath: $.failure
+            Next: TellFailed
+          TellDone:
+            Type: Task
+            Resource: arn:aws:states:::http:invoke
+            Parameters:
+              ApiEndpoint: ${TranscribedUrl}
+              Method: POST
+              Authentication: { ConnectionArn: '${AppConnection}' }
+              Headers: { Content-Type: application/json }
+              RequestBody:
+                key.$: $.key
+                status: done
+            TimeoutSeconds: 60
+            ResultPath: null
+            Retry:
+              - ErrorEquals: [States.Timeout, States.Http.StatusCode.500, States.Http.StatusCode.502, States.Http.StatusCode.503, States.Http.StatusCode.504]
+                IntervalSeconds: 15
+                MaxAttempts: 4
+                BackoffRate: 2
+            Next: Forget
+          TellFailed:
+            Type: Task
+            Resource: arn:aws:states:::http:invoke
+            Parameters:
+              ApiEndpoint: ${TranscribedUrl}
+              Method: POST
+              Authentication: { ConnectionArn: '${AppConnection}' }
+              Headers: { Content-Type: application/json }
+              RequestBody:
+                key.$: $.key
+                status: failed
+                reason.$: $.failure.reason
+            TimeoutSeconds: 60
+            ResultPath: null
+            Retry:
+              - ErrorEquals: [States.Timeout, States.Http.StatusCode.500, States.Http.StatusCode.502, States.Http.StatusCode.503, States.Http.StatusCode.504]
+                IntervalSeconds: 15
+                MaxAttempts: 4
+                BackoffRate: 2
+            Next: Forget
+          Forget:
+            Type: Task
+            Resource: arn:aws:states:::aws-sdk:transcribe:deleteTranscriptionJob
+            Parameters:
+              TranscriptionJobName.$: $.job
+            Catch:
+              # No job to forget when it never started
+              - ErrorEquals: [States.ALL]
+                Next: Done
+            Next: Done
+          Done:
+            Type: Succeed
+
+  TranscriptionTriggerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Description: Lets EventBridge start Sopee's transcription workflow when a recording arrives
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: events.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { 'aws:SourceAccount': !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: start-the-workflow
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: states:StartExecution
+                Resource: !Ref Transcription
+
+  RecordingArrived:
+    Type: AWS::Events::Rule
+    Properties:
+      Description: A meeting recording arrived in Sopee's recordings bucket
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created]
+        detail:
+          bucket: { name: [!Ref RecordingsBucket] }
+          object: { key: [{ prefix: audio/ }] }
+      Targets:
+        - Id: transcribe
+          Arn: !Ref Transcription
+          RoleArn: !GetAtt TranscriptionTriggerRole.Arn
 
   # ── When it runs ────────────────────────────────────────────────────────────────────────────
   SchedulerRole:
@@ -242,3 +557,9 @@ Outputs:
   BackgroundWorkflow:
     Description: The Step Functions workflow that runs Sopee's background work
     Value: !Ref Background
+  RecordingsBucket:
+    Description: The bucket to connect to the app as an Amplify S3 integration, for meeting recordings
+    Value: !Ref RecordingsBucket
+  TranscriptionWorkflow:
+    Description: The Step Functions workflow that transcribes meeting recordings
+    Value: !Ref Transcription

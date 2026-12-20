@@ -12,8 +12,8 @@ on:
 permissions: {}
 
 env:
-  LANDING_URL: https://preview-zcnd--sopee-landing.amplify.app
-  APP_URL: https://preview-jkrz--sopee.amplify.app
+  LANDING_URL: https://sopee-landing.amplify.app
+  APP_URL: https://sopee.amplify.app
 
 jobs:
   check:

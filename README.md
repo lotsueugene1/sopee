@@ -3,7 +3,7 @@
 <p align="center"><strong>Decided in chat. Written into the SOP.</strong></p>
 
 <p align="center">
-  <a href="https://preview-zcnd--sopee-landing.amplify.app">Website</a> · <a href="https://preview-jkrz--sopee.amplify.app">Live demo</a>
+  <a href="https://sopee-landing.amplify.app">Website</a> · <a href="https://sopee.amplify.app">Live demo</a>
 </p>
 
 <p align="center">
@@ -26,8 +26,8 @@ Sopee is an entry in the [Amplify your Ideas competition](https://builder.aws.co
 
 The live demo needs no sign-up. You land in VECINTI, a made-up company, as the person who looks after its procedures. There are changes waiting for approval, decisions that have not reached a document yet, and a library to read through. Nothing is locked, so open a change request, read the evidence and decide.
 
-- **Start at the website**: [preview-zcnd--sopee-landing.amplify.app](https://preview-zcnd--sopee-landing.amplify.app) has a short tour film and a button into the demo.
-- **Or go straight in**: [preview-jkrz--sopee.amplify.app](https://preview-jkrz--sopee.amplify.app) opens the demo workspace.
+- **Start at the website**: [sopee-landing.amplify.app](https://sopee-landing.amplify.app) has a short tour film and a button into the demo.
+- **Or go straight in**: [sopee.amplify.app](https://sopee.amplify.app) opens the demo workspace.
 
 ## How it works
 
@@ -96,7 +96,7 @@ Signed Slack and meeting webhooks are verified, deduplicated and reduced to the 
 
 It was built with an AI coding agent guided by the AWS Amplify skill from the AWS Agent Toolkit, from the first scaffold through the database, sign-in and deployment. [docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md) shows the skill installed and how it was used.
 
-Hosting, the database and sign-in run on Amplify's free plan. The parts that cost money as they are used are Bedrock inference, the outside meeting recording service and Amazon Transcribe, which charges by the minute of audio; the workflows cost cents a month in Step Functions transitions. Sopee records token usage by workspace and purpose, without storing prompt or response content in the usage log, so cost remains visible.
+Hosting, the database and sign-in run on Amplify's free plan. The parts that cost money as they are used are Bedrock inference, the outside meeting recording service and Amazon Transcribe, which charges by the minute of audio; the AWS side of the workflows costs about two dollars a month (Step Functions state transitions every five minutes, and the two secrets the EventBridge connections keep in Secrets Manager). Sopee records token usage by workspace and purpose, without storing prompt or response content in the usage log, so cost remains visible.
 
 ## Run it yourself
 

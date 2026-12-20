@@ -25,7 +25,13 @@ async function rename(d: Department, name: string) {
   if (r.data?.changed) notify(departmentRenamedMessage(r.data))
 }
 
+// The dialog closes before it confirms, so which one goes is kept apart from whether it's open
 const removing = ref<Department | null>(null)
+const removeOpen = ref(false)
+function askRemove(d: Department) {
+  removing.value = d
+  removeOpen.value = true
+}
 async function remove() {
   const d = removing.value
   if (!d) return
@@ -50,7 +56,7 @@ async function remove() {
         <span v-if="isAdmin" class="flex shrink-0 gap-1">
           <UiButton
             size="sm" variant="ghost" icon :aria-label="d.documentCount ? `${d.name} has documents, so it can’t be deleted` : `Delete ${d.name}`"
-            :title="d.documentCount ? 'Move its documents to another department first' : undefined" :disabled="!!d.documentCount" @click="removing = d"
+            :title="d.documentCount ? 'Move its documents to another department first' : undefined" :disabled="!!d.documentCount" @click="askRemove(d)"
           ><Trash2 aria-hidden="true" /></UiButton>
         </span>
       </li>
@@ -58,9 +64,9 @@ async function remove() {
     </ul>
     <TeamCreateForm v-if="adding" inline noun="department" class="sp-card-row bg-surface-well/60" @done="added" @cancel="adding = false" />
     <UiConfirmDialog
-      :open="!!removing" danger :title="`Delete ${removing?.name}?`" confirm-label="Delete department"
+      v-model:open="removeOpen" danger :title="`Delete ${removing?.name}?`" confirm-label="Delete department"
       :description="`It has no documents. Its code ${removing?.code} can be used again by a new department.`"
-      @update:open="(v) => !v && (removing = null)" @confirm="remove"
+      @confirm="remove"
     />
   </UiTray>
 </template>

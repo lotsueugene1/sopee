@@ -6,7 +6,8 @@ import { PhWarningCircle } from '@phosphor-icons/vue'
  * and the reader's other workspaces to go to meanwhile.
  */
 const sopee = useSopee()
-const name = computed(() => sopee.org.value.name)
+// The workspace row comes in the same reads that failed; the list of the reader's workspaces knows its name
+const name = computed(() => sopee.org.value.name || sopee.memberships.value?.find((m) => m.orgId === sopee.orgId.value)?.orgName || '')
 const others = computed(() => (sopee.memberships.value ?? []).filter((m) => m.orgId !== sopee.orgId.value))
 const title = computed(() => (name.value ? `Couldn’t load ${name.value}` : 'Couldn’t load your workspace'))
 // The page it stands in for isn't shown, so it names the tab itself

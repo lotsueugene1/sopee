@@ -265,7 +265,7 @@ const DD = 'min-w-0 text-ink-2'
         <UiTray :icon="PhInfo" title="Details">
           <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 px-4 py-3.5 text-[12.5px]/[18px]">
             <template v-if="meeting.added">
-              <dt :class="DT">Recorded in</dt><dd :class="DD">{{ meeting.platform === 'other' ? 'Another app' : PLATFORM_LABEL[meeting.platform] }}</dd>
+              <dt :class="DT">Recorded in</dt><dd :class="DD">{{ meeting.platform === 'other' ? 'In person or another app' : PLATFORM_LABEL[meeting.platform] }}</dd>
             </template>
             <template v-else>
               <dt :class="DT">Platform</dt><dd :class="DD">{{ PLATFORM_LABEL[meeting.platform] }}</dd>

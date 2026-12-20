@@ -10,6 +10,11 @@ const jobs = readFileSync(resolve(root, 'server/services/jobs/index.ts'), 'utf8'
 const callback = readFileSync(resolve(root, 'server/api/meetings/audio/transcribed.post.ts'), 'utf8')
 
 describe('the workflows', () => {
+  it('has no null values, which CloudFormation refuses', () => {
+    const values = template.split('\n').filter((line) => !/^\s*#/.test(line)).filter((line) => /:\s*(null|~)\s*$/.test(line))
+    expect(values).toEqual([])
+  })
+
   it('calls only routes the app has', () => {
     const paths = [...template.matchAll(/\$\{AppUrl\}(\/api\/[a-z/]+)'/g)].map(m => m[1]!)
     expect(paths).toEqual(['/api/jobs/run', '/api/maintenance/retention', '/api/meetings/audio/transcribed'])

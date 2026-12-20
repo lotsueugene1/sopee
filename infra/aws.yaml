@@ -363,7 +363,7 @@ Resources:
               Settings:
                 ShowSpeakerLabels: true
                 MaxSpeakerLabels: 10
-            ResultPath: null
+            ResultPath: $.ignored
             Retry:
               - ErrorEquals: [Transcribe.LimitExceededException, Transcribe.InternalFailureException]
                 IntervalSeconds: 30
@@ -372,7 +372,7 @@ Resources:
             Catch:
               # The same recording again (EventBridge can deliver twice): follow the job already running
               - ErrorEquals: [Transcribe.ConflictException]
-                ResultPath: null
+                ResultPath: $.ignored
                 Next: Wait
               - ErrorEquals: [States.ALL]
                 ResultPath: $.error
@@ -431,7 +431,7 @@ Resources:
                 key.$: $.key
                 status: done
             TimeoutSeconds: 60
-            ResultPath: null
+            ResultPath: $.ignored
             Retry:
               - ErrorEquals: [States.Timeout, States.Http.StatusCode.500, States.Http.StatusCode.502, States.Http.StatusCode.503, States.Http.StatusCode.504]
                 IntervalSeconds: 15
@@ -451,7 +451,7 @@ Resources:
                 status: failed
                 reason.$: $.failure.reason
             TimeoutSeconds: 60
-            ResultPath: null
+            ResultPath: $.ignored
             Retry:
               - ErrorEquals: [States.Timeout, States.Http.StatusCode.500, States.Http.StatusCode.502, States.Http.StatusCode.503, States.Http.StatusCode.504]
                 IntervalSeconds: 15

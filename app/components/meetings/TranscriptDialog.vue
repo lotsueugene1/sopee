@@ -56,7 +56,7 @@ const SOURCES = [
   { value: 'recording', label: 'Recording', hint: 'A file, or record it here; Amazon Transcribe writes the transcript' },
 ] as const
 
-const PLATFORMS = (['zoom', 'google_meet', 'teams', 'other'] as const).map((v) => ({ value: v, label: v === 'other' ? 'Another app' : PLATFORM_LABEL[v] }))
+const PLATFORMS = (['zoom', 'google_meet', 'teams', 'other'] as const).map((v) => ({ value: v, label: v === 'other' ? 'In person or another app' : PLATFORM_LABEL[v] }))
 
 async function read(file: File | undefined) {
   if (!file) return

@@ -5,6 +5,10 @@ const COLLAPSED_KEY = 'sopee:sidebar-collapsed'
 const collapsed = ref(false)
 const mobileOpen = ref(false)
 const route = useRoute()
+// A workspace that couldn't be loaded can't be used: a notice takes the place of its pages (your own account page still opens).
+// The page isn't rendered then, on purpose, so Nuxt warns in development that <NuxtPage> went unused (NUXT_E4011).
+const { status } = useSopee()
+const closed = computed(() => route.path !== '/account' && status.value === 'error')
 
 onMounted(() => (collapsed.value = localStorage.getItem(COLLAPSED_KEY) === '1'))
 watch(collapsed, (v) => localStorage.setItem(COLLAPSED_KEY, v ? '1' : '0'))
@@ -39,7 +43,8 @@ useBackgroundWork()
     <div class="flex min-w-0 flex-1 flex-col bg-surface-app">
       <ShellAppHeader @menu="mobileOpen = true" />
       <main id="main" class="sp-scroll relative min-h-0 flex-1">
-        <slot />
+        <ShellWorkspaceNotice v-if="closed" />
+        <slot v-else />
       </main>
     </div>
     <ShellCommandPalette />

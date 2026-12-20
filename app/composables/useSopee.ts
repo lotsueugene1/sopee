@@ -162,7 +162,8 @@ export function useSopee() {
         loadError.value = null
       } catch (e: any) {
         console.warn('[workspace] load failed', e)
-        loadError.value = friendlyError(e, 'Could not load your workspace. Check your connection and try again.')
+        // Shown under "Couldn't load …" in place of the page (WorkspaceNotice), with a way to try again
+        loadError.value = 'Check your connection, then try again.'
         status.value = 'error'
       } finally {
         inflight = null

@@ -20,7 +20,7 @@ const emit = defineEmits<{ confirm: [] }>()
         <div class="sp-card-foot flex justify-end gap-2">
           <AlertDialogCancel as-child><UiButton>Cancel</UiButton></AlertDialogCancel>
           <AlertDialogAction as-child>
-            <UiButton variant="primary" :class="danger && '!bg-bad !shadow-none hover:!bg-bad/90'" @click="emit('confirm')">{{ confirmLabel }}</UiButton>
+            <UiButton variant="primary" :class="danger && '!bg-none !bg-bad !shadow-none hover:!bg-bad/90'" @click="emit('confirm')">{{ confirmLabel }}</UiButton>
           </AlertDialogAction>
         </div>
       </AlertDialogContent>

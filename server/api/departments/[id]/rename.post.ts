@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isUuid } from '#shared/utils/ids'
 import { recheckOpenDecisions } from '../../../services/intelligence/workspace'
 
 const Body = z.object({ orgId: z.string().uuid(), name: z.string().trim().min(1, 'Name the department').max(80, 'Keep the name to 80 characters') })
@@ -14,7 +15,7 @@ export default defineEventHandler(async (event) => {
   const parsed = Body.safeParse(await readBody(event))
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues[0]?.message ?? 'Invalid request' })
   const who = await member(event, parsed.data.orgId, 'admin')
-  if (!/^[0-9a-f-]{36}$/i.test(id)) throw createError({ statusCode: 400, statusMessage: 'Missing department' })
+  if (!isUuid(id)) throw createError({ statusCode: 400, statusMessage: 'Missing department' })
 
   const db = admin()
   const { data: dep } = await db.from('department').select('id, code, name').eq('id', id).eq('org_id', parsed.data.orgId).maybeSingle()

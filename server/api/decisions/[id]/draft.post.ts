@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isUuid } from '#shared/utils/ids'
 import { assertReady, decisionContext, draftSection } from '../../../services/intelligence/impact'
 
 const Body = z.object({
@@ -13,7 +14,7 @@ const DEADLINE_MS = 45_000
 export default defineEventHandler(async (event) => {
   const parsed = Body.safeParse(await readBody(event))
   const id = getRouterParam(event, 'id') ?? ''
-  if (!parsed.success || !/^[0-9a-f-]{36}$/i.test(id)) throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
+  if (!parsed.success || !isUuid(id)) throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
   const b = parsed.data
   const who = await member(event, b.orgId, 'editor')
   const c = await decisionContext(who.db, b.orgId, id)

@@ -3,6 +3,7 @@ import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { fromNodeProviderChain } from '@aws-sdk/credential-providers'
 import type { H3Event } from 'h3'
 import type { Database } from '#shared/types/db'
+import { isUuid } from '#shared/utils/ids'
 
 /*
  * Server-side access to the backend. Two kinds of client:
@@ -52,7 +53,7 @@ export type Role = 'owner' | 'admin' | 'approver' | 'viewer'
  * caller's token, so a forged or expired token gets no row and the request is refused.
  */
 export async function member(event: H3Event, orgId: unknown, need: 'member' | 'editor' | 'admin' = 'member') {
-  if (typeof orgId !== 'string' || !/^[0-9a-f-]{36}$/i.test(orgId)) throw createError({ statusCode: 400, statusMessage: 'Missing workspace' })
+  if (!isUuid(orgId)) throw createError({ statusCode: 400, statusMessage: 'Missing workspace' })
   const token = bearer(event)
   const userId = subject(token)
   const db = createClient<Database>(url(), useRuntimeConfig().public.amplifyBackendPublishableKey, { webTokenProvider: async () => token })

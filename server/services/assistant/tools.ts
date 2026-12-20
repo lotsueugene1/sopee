@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { AssistantEvent, AssistantProposal } from '#shared/assistant'
 import { isCalendarDay } from '#shared/utils/calendar-day'
 import { CHANGE_TYPES, effectivePolicy, explain, type ChangeType } from '#shared/workflow'
+import { isUuid, UUID_PATTERN } from '#shared/utils/ids'
 import { searchSections, syncIndex } from '../retrieval'
 import { passageBody } from '../retrieval/chunk'
 
@@ -42,7 +43,6 @@ const tool = <S extends z.ZodTypeAny>(spec: ToolSpec<S>) => spec
 const CHARS = { section: 6_000, document: 60_000, text: 8_000 }
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}… [${s.length - n} more characters]` : s)
 const like = (s: string) => `%${s.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DOC_NUMBER = /^[A-Z]{2,8}-\d{1,5}$/i
 const sectionLabel = (s: { number?: string | null; heading?: string | null }) => [s.number ? `§${s.number}` : '', s.heading ?? ''].filter(Boolean).join(' ') || 'Untitled section'
 const docStatus = (s: string) => (s === 'draft' ? 'draft (never published)' : s)
@@ -52,7 +52,7 @@ async function findDocument(ctx: ToolContext, ref: string, columns: string): Pro
   const db = ctx.who.db
   const r = ref.trim()
   const base = () => db.from('document').select(columns).eq('org_id', ctx.orgId)
-  if (UUID.test(r)) return { doc: (await base().eq('id', r).maybeSingle()).data }
+  if (isUuid(r)) return { doc: (await base().eq('id', r).maybeSingle()).data }
   if (DOC_NUMBER.test(r)) {
     const { data } = await base().ilike('number', r).maybeSingle()
     if (data) return { doc: data }
@@ -450,7 +450,7 @@ const proposeChange = tool({
     eager_input_streaming: true,
   },
   schema: z.object({
-    section_id: z.string().regex(UUID, 'section_id must be a section id from get_sop or search_sops'),
+    section_id: z.string().regex(UUID_PATTERN, 'section_id must be a section id from get_sop or search_sops'),
     title: z.string().trim().min(3).max(140),
     rationale: z.string().trim().max(2000),
     new_text: z.string().max(50_000),

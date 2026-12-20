@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import { isUuid } from '#shared/utils/ids'
 import { sectionize } from '../services/documents/sectionize'
 
 /*
@@ -38,7 +39,7 @@ export async function documentFor(event: H3Event, need: 'member' | 'editor' | 'a
   const id = getRouterParam(event, 'id')
   const orgId = getMethod(event) === 'GET' ? getQuery(event).orgId : (await readBody<{ orgId?: unknown }>(event).catch(() => ({} as { orgId?: unknown })))?.orgId
   const who = await member(event, orgId, need)
-  if (!id || !/^[0-9a-f-]{36}$/i.test(id)) throw createError({ statusCode: 400, statusMessage: 'Missing document' })
+  if (!isUuid(id)) throw createError({ statusCode: 400, statusMessage: 'Missing document' })
   const { data } = await who.db.from('document')
     .select('id, org_id, number, title, status, doc_type, sync_mode, platform, owner_user_id, current_version, review_interval_months, next_review_on, requires_acknowledgment, retain_until, archived_at, department_id, department(id, name, code), organization(name, time_zone, handles_phi, document_retention_years, default_review_months)')
     .eq('id', id).maybeSingle()

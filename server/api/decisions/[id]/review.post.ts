@@ -2,6 +2,7 @@ import { z } from 'zod'
 import type { TablesUpdate } from '#shared/types/db'
 import { canConfirm } from '#shared/authority'
 import type { ChangeType } from '#shared/workflow'
+import { isUuid } from '#shared/utils/ids'
 import { loadDirectory, makerFor } from '../../../services/intelligence/workspace'
 
 const Body = z.object({
@@ -18,7 +19,7 @@ const Body = z.object({
 export default defineEventHandler(async (event) => {
   const parsed = Body.safeParse(await readBody(event))
   const id = getRouterParam(event, 'id') ?? ''
-  if (!parsed.success || !/^[0-9a-f-]{36}$/i.test(id)) throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
+  if (!parsed.success || !isUuid(id)) throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
   const b = parsed.data
   const who = await member(event, b.orgId, 'editor')
 

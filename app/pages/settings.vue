@@ -125,8 +125,13 @@ async function setRole(m: Member, access: Access) {
   notify(r.error ?? `${m.name} is now ${access === 'admin' ? 'an admin' : `a ${access}`}`)
 }
 
+// Kept after the dialog closes: it closes before its confirm handler runs
 const removing = ref<Member | null>(null)
-const confirmRemove = computed({ get: () => !!removing.value, set: (v) => !v && (removing.value = null) })
+const confirmRemove = ref(false)
+function askRemove(m: Member) {
+  removing.value = m
+  confirmRemove.value = true
+}
 async function remove() {
   const m = removing.value
   if (!m) return
@@ -320,7 +325,7 @@ async function revoke(id: string, email: string) {
                       <UiPill v-else :tone="m.access === 'owner' || m.access === 'admin' ? 'accent' : 'neutral'">{{ ACCESS[m.access] }}</UiPill>
                     </td>
                     <td class="whitespace-nowrap text-right">
-                      <UiButton v-if="canManage(m)" size="sm" variant="ghost" :aria-label="`Remove ${m.name}`" @click="removing = m"><X aria-hidden="true" /> Remove</UiButton>
+                      <UiButton v-if="canManage(m)" size="sm" variant="ghost" :aria-label="`Remove ${m.name}`" @click="askRemove(m)"><X aria-hidden="true" /> Remove</UiButton>
                     </td>
                   </tr>
                 </tbody>

@@ -31,16 +31,16 @@ interface Piece { text: string; font: PDFFont; color: RGB; strike: boolean; widt
 interface Line { pieces: Piece[]; width: number }
 interface Fonts { regular: PDFFont; bold: PDFFont; italic: PDFFont; boldItalic: PDFFont; mono: PDFFont }
 
-class Layout {
+export class Layout {
   page!: PDFPage
   y = 0
-  constructor(readonly pdf: PDFDocument, readonly f: Fonts, private readonly charset: Set<number>) {
+  constructor(readonly pdf: PDFDocument, readonly f: Fonts, private readonly charset: Set<number>, private readonly size: [number, number] = [PAGE_W, PAGE_H]) {
     this.newPage()
   }
 
   newPage() {
-    this.page = this.pdf.addPage([PAGE_W, PAGE_H])
-    this.y = PAGE_H - TOP
+    this.page = this.pdf.addPage(this.size)
+    this.y = this.size[1] - TOP
   }
 
   /** Starts a new page unless `height` still fits on this one. */
@@ -225,19 +225,23 @@ class Layout {
   }
 }
 
-export async function toPdf(c: ControlledCopy): Promise<Uint8Array> {
-  const pdf = await PDFDocument.create()
-  pdf.setTitle(`${c.number} ${c.title}`)
-  pdf.setSubject(UNCONTROLLED)
-  pdf.setCreator('Sopee')
-  pdf.setProducer('Sopee')
-  const f: Fonts = {
+export async function embedFonts(pdf: PDFDocument): Promise<Fonts> {
+  return {
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
     italic: await pdf.embedFont(StandardFonts.HelveticaOblique),
     boldItalic: await pdf.embedFont(StandardFonts.HelveticaBoldOblique),
     mono: await pdf.embedFont(StandardFonts.Courier),
   }
+}
+
+export async function toPdf(c: ControlledCopy): Promise<Uint8Array> {
+  const pdf = await PDFDocument.create()
+  pdf.setTitle(`${c.number} ${c.title}`)
+  pdf.setSubject(UNCONTROLLED)
+  pdf.setCreator('Sopee')
+  pdf.setProducer('Sopee')
+  const f = await embedFonts(pdf)
   const layout = new Layout(pdf, f, new Set(f.regular.getCharacterSet()))
 
   layout.text([{ text: c.title, bold: true }], { size: 18, after: 10 })

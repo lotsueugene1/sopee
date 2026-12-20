@@ -5,6 +5,7 @@ import type {
 import { isUnpublishedChange, type DocStatus, type DocType } from '#shared/library'
 import { retentionLabel } from '#shared/meetings'
 import { reminderEvery } from '#shared/notifications'
+import { ACCESS_LABEL } from '#shared/utils/roles'
 import { impactFrom, type AuthorityStatus, type DecisionKind, type EvidenceRole } from '#shared/decisions'
 
 /*
@@ -191,7 +192,7 @@ export function buildWorkspace(raw: RawWorkspace) {
 
 type ByRole<T> = Record<MemberRole, T>
 export const ACCESS_ORDER: ByRole<number> = { owner: 0, admin: 1, approver: 2, viewer: 3 }
-export const ACCESS_LABEL: ByRole<string> = { owner: 'Owner', admin: 'Admin', approver: 'Approver', viewer: 'Viewer' }
+export { ACCESS_LABEL }
 
 /** What a department rename changed, for its toast: "Renamed to Care. The team is renamed in 3 members and 1 approval rule too" */
 export function departmentRenamedMessage(d: { new: string; members: number; decisions: number; authority_rules: number; approval_rules: number }): string {
@@ -256,6 +257,22 @@ const AUDIT_LABEL: Record<string, string> = {
   'meeting.transcribed': 'saved the transcript of',
   'meeting.transcript_added': 'added the transcript of',
   'reminders.sent': 'sent reminders in',
+  'training.created': 'created the training',
+  'training.updated': 'changed the training',
+  'training.published': 'published the training',
+  'training.assigned': 'assigned the training',
+  'training.unassigned': 'unassigned the training',
+  'training.archived': 'archived the training',
+  'training.restored': 'restored the training',
+  'training.deleted': 'deleted the training',
+  'training.quiz_published': 'published a quiz in',
+  'training.quiz_unpublished': 'unpublished a quiz in',
+  'training.quiz_deleted': 'deleted a quiz in',
+  'training.quiz_drafted': 'had Sopee Agent draft quiz questions in',
+  'training.quiz_attempted': 'took a quiz in',
+  'training.quiz_attempts_given': 'gave more quiz attempts in',
+  'training.reminded': 'sent a reminder about',
+  'training.report_exported': 'exported the',
   'meeting.transcript_deleted': 'deleted the transcript of',
   'transcript.expired': 'deleted expired transcript lines from',
 }
@@ -315,6 +332,22 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'meeting.transcribed': 'Transcript saved',
   'meeting.transcript_added': 'Transcript added',
   'reminders.sent': 'Reminders sent',
+  'training.created': 'Training created',
+  'training.updated': 'Training changed',
+  'training.published': 'Training published',
+  'training.assigned': 'Training assigned',
+  'training.unassigned': 'Training unassigned',
+  'training.archived': 'Training archived',
+  'training.restored': 'Training restored',
+  'training.deleted': 'Training deleted',
+  'training.quiz_published': 'Quiz published',
+  'training.quiz_unpublished': 'Quiz unpublished',
+  'training.quiz_deleted': 'Quiz deleted',
+  'training.quiz_drafted': 'Quiz questions drafted',
+  'training.quiz_attempted': 'Quiz taken',
+  'training.quiz_attempts_given': 'Quiz attempts given',
+  'training.reminded': 'Training reminder sent',
+  'training.report_exported': 'Training report exported',
   'meeting.transcript_deleted': 'Transcript deleted',
   'transcript.expired': 'Expired transcript lines deleted',
 }
@@ -369,6 +402,14 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if ((e.action === 'meeting.transcribed' || e.action === 'transcript.expired') && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'line' : 'lines'}`
   if (e.action === 'meeting.transcript_added' && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'turn' : 'turns'} from ${d.speakers} ${d.speakers === 1 ? 'speaker' : 'speakers'}. Confirmed everyone knew it was being recorded`
   if ('handles_phi' in d) return d.handles_phi ? 'Handles protected health information' : 'Doesn’t handle protected health information'
+  if (e.action === 'training.assigned' && Array.isArray(d.to)) return `${(d.to as string[]).join(', ')}${d.required === false ? ' · Optional' : ''}`
+  if (e.action === 'training.unassigned' && typeof d.from === 'string') return d.from
+  if (e.action === 'training.updated' && Array.isArray(d.changed)) return `Changed its ${(d.changed as string[]).join(', ')}`
+  if (e.action === 'training.quiz_attempted' && typeof d.document === 'string') return `${d.document} · ${d.score}% · ${d.passed ? 'passed' : 'not passed'}`
+  if (e.action === 'training.quiz_attempts_given' && typeof d.document === 'string') return `${d.document} · ${typeof d.person === 'string' ? `${d.person} · ` : ''}${d.attempts} more`
+  if (e.action === 'training.reminded' && typeof d.people === 'number') return `${d.people} ${d.people === 1 ? 'person' : 'people'}${d.message ? ' · with a message' : ''}`
+  if (e.action === 'training.report_exported') return typeof d.rows === 'number' ? `${d.rows} ${d.rows === 1 ? 'row' : 'rows'}` : undefined
+  if (e.action === 'training.quiz_published' && typeof d.document === 'string') return `${d.document} · ${d.questions} ${d.questions === 1 ? 'question' : 'questions'} · pass mark ${d.passMark}%`
   if (e.action === 'reminders.sent' && typeof d.reminded === 'number') return d.reminded ? `${d.reminded} ${d.reminded === 1 ? 'thing' : 'things'} still waiting on people` : 'Nothing was due a reminder yet'
   if (typeof d.reminder_days === 'number') return `Reminders: ${reminderEvery(d.reminder_days)}`
   if ('meeting_retention_days' in d) return `Meeting transcripts kept: ${retentionLabel(d.meeting_retention_days as number | null).toLowerCase()}`
@@ -384,6 +425,8 @@ export function weekStarts(count: number, now = Date.now()): Date[] {
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
   return Array.from({ length: count }, (_, i) => new Date(d.getTime() - (count - 1 - i) * 7 * 86_400_000))
 }
+
+export const weekLabel = (d: Date) => d.toLocaleDateString('en', { month: 'short', day: 'numeric' })
 
 const SOURCE_GROUP: Record<string, 'slack' | 'meeting'> = { slack: 'slack', meeting: 'meeting', zoom: 'meeting', google_meet: 'meeting', transcript: 'meeting' }
 

@@ -6,6 +6,8 @@ export interface Crumb {
 export interface CrumbContext {
   params: Record<string, string | string[]>
   sopee: ReturnType<typeof useSopee>
+  /** A training's title, once its page has read it */
+  training: (id: string) => string | undefined
 }
 
 /**
@@ -24,9 +26,11 @@ declare module '#app' {
 export function useCrumbs() {
   const route = useRoute()
   const sopee = useSopee()
+  const trainingTitles = useTrainingTitles()
+  const training = (id: string) => trainingTitles.value[id]
   return computed<Crumb[]>(() => {
     const spec = route.meta.crumbs
     if (!spec) return []
-    return typeof spec === 'function' ? spec({ params: route.params, sopee }) : spec
+    return typeof spec === 'function' ? spec({ params: route.params, sopee, training }) : spec
   })
 }

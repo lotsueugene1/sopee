@@ -1781,6 +1781,570 @@ export type Database = {
           },
         ]
       }
+      training: {
+        Row: {
+          archived_at: string | null
+          certificate: boolean
+          certificate_checkable: boolean
+          created_at: string
+          created_by: string | null
+          description: string
+          due_days: number | null
+          id: string
+          in_order: boolean
+          org_id: string
+          owner_user_id: string | null
+          published_at: string | null
+          status: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          archived_at?: string | null
+          certificate?: boolean
+          certificate_checkable?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_days?: number | null
+          id?: string
+          in_order?: boolean
+          org_id: string
+          owner_user_id?: string | null
+          published_at?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          certificate?: boolean
+          certificate_checkable?: boolean
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          due_days?: number | null
+          id?: string
+          in_order?: boolean
+          org_id?: string
+          owner_user_id?: string | null
+          published_at?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_audience: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          department_id: string | null
+          id: string
+          kind: string
+          org_id: string
+          required: boolean
+          role: string | null
+          training_id: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          id?: string
+          kind: string
+          org_id: string
+          required?: boolean
+          role?: string | null
+          training_id: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          department_id?: string | null
+          id?: string
+          kind?: string
+          org_id?: string
+          required?: boolean
+          role?: string | null
+          training_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_audience_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "department"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_audience_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_audience_org_id_user_id_fkey"
+            columns: ["org_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "org_member"
+            referencedColumns: ["org_id", "user_id"]
+          },
+          {
+            foreignKeyName: "training_audience_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "training"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_certificate: {
+        Row: {
+          completed_at: string
+          id: string
+          issued_at: string
+          number: string
+          org_id: string
+          org_name: string
+          person_name: string
+          training_id: string
+          training_title: string
+          user_id: string
+        }
+        Insert: {
+          completed_at: string
+          id?: string
+          issued_at?: string
+          number: string
+          org_id: string
+          org_name: string
+          person_name: string
+          training_id: string
+          training_title: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string
+          id?: string
+          issued_at?: string
+          number?: string
+          org_id?: string
+          org_name?: string
+          person_name?: string
+          training_id?: string
+          training_title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_certificate_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_certificate_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "training"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_enrollment: {
+        Row: {
+          assigned_at: string
+          id: string
+          org_id: string
+          required: boolean
+          training_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          id?: string
+          org_id: string
+          required?: boolean
+          training_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_at?: string
+          id?: string
+          org_id?: string
+          required?: boolean
+          training_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_enrollment_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_enrollment_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "training"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_question: {
+        Row: {
+          drafted: boolean
+          explanation: string
+          id: string
+          kind: string
+          options: Json
+          org_id: string
+          position: number
+          prompt: string
+          quiz_id: string
+          section_id: string | null
+        }
+        Insert: {
+          drafted?: boolean
+          explanation?: string
+          id: string
+          kind: string
+          options?: Json
+          org_id: string
+          position: number
+          prompt?: string
+          quiz_id: string
+          section_id?: string | null
+        }
+        Update: {
+          drafted?: boolean
+          explanation?: string
+          id?: string
+          kind?: string
+          options?: Json
+          org_id?: string
+          position?: number
+          prompt?: string
+          quiz_id?: string
+          section_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_question_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_question_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "training_quiz"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_question_section_id_fkey"
+            columns: ["section_id"]
+            isOneToOne: false
+            referencedRelation: "document_section"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_quiz: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          document_id: string
+          draw_count: number | null
+          id: string
+          max_attempts: number | null
+          org_id: string
+          pass_mark: number
+          published_at: string | null
+          question_count: number
+          ready_count: number
+          show_answers: boolean
+          shuffle: boolean
+          status: string
+          training_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          draw_count?: number | null
+          id?: string
+          max_attempts?: number | null
+          org_id: string
+          pass_mark?: number
+          published_at?: string | null
+          question_count?: number
+          ready_count?: number
+          show_answers?: boolean
+          shuffle?: boolean
+          status?: string
+          training_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          draw_count?: number | null
+          id?: string
+          max_attempts?: number | null
+          org_id?: string
+          pass_mark?: number
+          published_at?: string | null
+          question_count?: number
+          ready_count?: number
+          show_answers?: boolean
+          shuffle?: boolean
+          status?: string
+          training_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_quiz_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "document"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "training"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_quiz_allowance: {
+        Row: {
+          attempts: number
+          granted_at: string
+          granted_by: string | null
+          id: string
+          org_id: string
+          quiz_id: string
+          user_id: string
+        }
+        Insert: {
+          attempts: number
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          org_id: string
+          quiz_id: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          granted_at?: string
+          granted_by?: string | null
+          id?: string
+          org_id?: string
+          quiz_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_quiz_allowance_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_allowance_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "training_quiz"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_quiz_attempt: {
+        Row: {
+          document_id: string
+          document_version: number
+          id: string
+          org_id: string
+          passed: boolean | null
+          quiz_id: string
+          score: number | null
+          started_at: string
+          submitted_at: string | null
+          training_id: string
+          user_id: string
+        }
+        Insert: {
+          document_id: string
+          document_version: number
+          id?: string
+          org_id: string
+          passed?: boolean | null
+          quiz_id: string
+          score?: number | null
+          started_at?: string
+          submitted_at?: string | null
+          training_id: string
+          user_id: string
+        }
+        Update: {
+          document_id?: string
+          document_version?: number
+          id?: string
+          org_id?: string
+          passed?: boolean | null
+          quiz_id?: string
+          score?: number | null
+          started_at?: string
+          submitted_at?: string | null
+          training_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_quiz_attempt_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "document"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_attempt_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_attempt_quiz_id_fkey"
+            columns: ["quiz_id"]
+            isOneToOne: false
+            referencedRelation: "training_quiz"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_attempt_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "training"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_quiz_sheet: {
+        Row: {
+          answers: Json | null
+          attempt_id: string
+          org_id: string
+          questions: Json
+        }
+        Insert: {
+          answers?: Json | null
+          attempt_id: string
+          org_id: string
+          questions: Json
+        }
+        Update: {
+          answers?: Json | null
+          attempt_id?: string
+          org_id?: string
+          questions?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_quiz_sheet_attempt_id_fkey"
+            columns: ["attempt_id"]
+            isOneToOne: true
+            referencedRelation: "training_quiz_attempt"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_quiz_sheet_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      training_step: {
+        Row: {
+          document_id: string
+          id: string
+          org_id: string
+          position: number
+          training_id: string
+        }
+        Insert: {
+          document_id: string
+          id?: string
+          org_id: string
+          position: number
+          training_id: string
+        }
+        Update: {
+          document_id?: string
+          id?: string
+          org_id?: string
+          position?: number
+          training_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "training_step_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "document"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_step_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organization"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "training_step_training_id_fkey"
+            columns: ["training_id"]
+            isOneToOne: false
+            referencedRelation: "training"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       webhook_event: {
         Row: {
           event_id: string
@@ -1860,12 +2424,17 @@ export type Database = {
           status: string
         }[]
       }
+      my_trainings: { Args: { p_org: string }; Returns: Json }
       notify_decision_review: {
         Args: { p_decision: string; p_people: string[] }
         Returns: undefined
       }
       notify_reviews_due: { Args: { p_org?: string }; Returns: number }
       purge_expired_transcripts: { Args: never; Returns: number }
+      remind_training: {
+        Args: { p_note?: string; p_training: string; p_users: string[] }
+        Returns: number
+      }
       rename_department: {
         Args: { p_department: string; p_name: string }
         Returns: Json
@@ -1918,6 +2487,14 @@ export type Database = {
           source_md5: string
         }[]
       }
+      training_matrix: { Args: { p_org: string }; Returns: Json }
+      training_page: { Args: { p_training: string }; Returns: Json }
+      training_person: {
+        Args: { p_org: string; p_user: string }
+        Returns: Json
+      }
+      verify_certificate: { Args: { p_number: string }; Returns: Json }
+      workspace_trainings: { Args: { p_org: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never

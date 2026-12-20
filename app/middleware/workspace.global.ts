@@ -11,7 +11,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (!auth.ready.value) await auth.refresh()
 
   // invitations and reset links work whether or not someone is signed in
-  if (to.path.startsWith('/invite/') || to.path === '/reset-password') return
+  if (to.path.startsWith('/invite/') || to.path === '/reset-password' || to.path === '/verify' || to.path.startsWith('/verify/')) return
   if (PUBLIC.has(to.path)) {
     if (auth.user.value) return navigateTo(safeNext(to.query.next))
     return

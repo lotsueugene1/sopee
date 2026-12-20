@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
-import { PhBell, PhBooks, PhChatCenteredText, PhGitPullRequest } from '@phosphor-icons/vue'
+import { PhBell, PhBooks, PhChatCenteredText, PhGitPullRequest, PhGraduationCap } from '@phosphor-icons/vue'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import { bellLabel, notificationText, unreadBadge, type NotificationKind } from '#shared/notifications'
 import type { Notice } from '~/composables/useNotifications'
@@ -27,7 +27,7 @@ watch(open, (o) => {
 // Each kind with the icon of the part of Sopee it opens
 const ICON: Record<NotificationKind, Component> = {
   approval: PhGitPullRequest, changes_requested: PhGitPullRequest, outcome: PhGitPullRequest,
-  decision: PhChatCenteredText, acknowledge: PhBooks, review_due: PhBooks,
+  decision: PhChatCenteredText, acknowledge: PhBooks, review_due: PhBooks, training: PhGraduationCap,
 }
 const text = (n: Notice) => notificationText(n, calendarDay)
 

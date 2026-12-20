@@ -1,6 +1,7 @@
 // Builds the "VECINTI" demo workspace in the real database: users, members, SOPs with history,
 // conversations, decisions, open revisions routed through the real approval rules, notetaker
-// meetings (scripts/seed-demo-meetings.ts), and the audit log.
+// meetings (scripts/seed-demo-meetings.ts), trainings with quizzes and certificates (scripts/seed-demo-trainings.ts),
+// and the audit log.
 //
 //   node scripts/seed-demo.ts            local stack (must be running)
 //   node scripts/seed-demo.ts --reset    delete the existing demo workspace first
@@ -15,6 +16,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fixturesAt } from '../app/fixtures/index.ts'
 import { DOCUMENT_OWNER, changeSource, route, validate, type ApprovalPolicy } from '../shared/workflow/index.ts'
 import { seedMeetings } from './seed-demo-meetings.ts'
+import { seedCertificates, seedQuizzes, seedTrainings } from './seed-demo-trainings.ts'
 import { addMonths, suggestCode } from '../shared/library.ts'
 import { sectionize } from '../server/services/documents/sectionize.ts'
 import { db, ensureUser, must, root } from './backend.ts'
@@ -315,6 +317,9 @@ async function main() {
 
   await seedDocumentControl(orgId, docIds, users, deptIds)
   await seedMeetings(db as any, orgId)
+  await seedTrainings(db as any, orgId)
+  await seedQuizzes(db as any, orgId)
+  await seedCertificates(db as any, orgId)
   await dateNotifications(orgId)
 
   console.log(`seeded "${ORG_NAME}" (${orgId}): ${fx.documents.length} SOPs, ${HISTORY.length} past changes, ${fx.decisions.length} decisions`)

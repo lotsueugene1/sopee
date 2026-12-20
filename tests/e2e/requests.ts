@@ -25,3 +25,10 @@ export function dataApi(page: Page, token: string, path: string, { method = 'GET
     return { status: res.status, body: await res.text() }
   }, [token, path, method, body] as const)
 }
+
+/** The app's own server route, as the signed-in browser calls it: a POST with `body`, else a GET */
+export async function ask(page: Page, path: string, token?: string, body?: Record<string, unknown>) {
+  const headers: Record<string, string> = token ? { authorization: `Bearer ${token}` } : {}
+  const res = body ? await page.request.post(path, { headers, data: body }) : await page.request.get(path, { headers })
+  return { status: res.status(), body: await res.text() }
+}

@@ -90,6 +90,8 @@
   --surface-pill: #ffffff;
   --tray-lip: rgb(0 0 0 / 0.06);
   --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --shimmer-base: var(--line-soft);
+  --shimmer-sheen: rgb(255 255 255 / 0.7);
 }
 
 .dark {
@@ -161,6 +163,8 @@
   --surface-pill: #232323;
   --tray-lip: rgb(0 0 0 / 0.35);
   --shadow-well: inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --shimmer-base: var(--surface-hover);
+  --shimmer-sheen: rgb(255 255 255 / 0.06);
 }
 
 /* Tokens → Tailwind utilities: text-ink-2, bg-surface-card, border-line-card, shadow-card … */
@@ -802,6 +806,25 @@
   .sp-answer[data-streaming] > :is(ul, ol, table, pre):last-child::after { display: none; }
   @keyframes sp-caret { to { visibility: hidden; } }
   @media (prefers-reduced-motion: reduce) { .sp-answer[data-streaming] > :last-child::after { animation: none; } }
+
+  /* The sentence Listen is reading */
+  ::highlight(sopee-listen) { background-color: var(--accent-soft); color: var(--ink-1); }
+
+  /* A placeholder while something loads: a sheen passes over it, still when motion is reduced */
+  .sp-shimmer { position: relative; overflow: hidden; background-color: var(--shimmer-base); }
+  .sp-shimmer::after {
+    content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+    background-image: linear-gradient(90deg, transparent, var(--shimmer-sheen), transparent);
+    animation: sp-shimmer 1.8s infinite;
+  }
+  @keyframes sp-shimmer { 100% { transform: translateX(100%); } }
+  @media (prefers-reduced-motion: reduce) { .sp-shimmer::after { animation: none; } }
+
+  /* A wide table whose header row and first column stay put while it scrolls */
+  .sp-table-frozen thead th { position: sticky; top: 0; z-index: 2; background: var(--surface-app); }
+  .sp-table-frozen :is(thead, tbody) > tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-app); }
+  .sp-table-frozen thead > tr > :first-child { z-index: 3; }
+  .sp-table-frozen tbody tr:hover > :first-child { background: var(--surface-hover); }
   /* A source the reader jumped to from its number */
   .sp-flash { background: var(--accent-soft); }
   /* Small icon actions under messages */

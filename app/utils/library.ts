@@ -55,5 +55,5 @@ export function outline(markdown: string): { heading: string; level: number; bod
 export const unfilledHeadings = (markdown: string) => outline(markdown).filter((s) => s.body.includes(TEMPLATE_HINT)).map((s) => s.heading)
 
 /** The document's owner and workspace admins manage it: properties, reviews, archiving. */
-export const canManageDocument = (d: SopDocument, me: { id: string; access: string } | null | undefined) =>
+export const canManageDocument = (d: { owner?: { id: string } | null }, me: { id: string; access: string } | null | undefined) =>
   !!me && (me.access === 'owner' || me.access === 'admin' || d.owner?.id === me.id)

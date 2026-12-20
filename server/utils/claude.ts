@@ -30,7 +30,7 @@ export function claude() {
 export async function recordUsage(
   orgId: string, userId: string | null,
   msg: { model?: string; stop_reason?: string | null; usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null; cache_creation_input_tokens?: number | null } },
-  purpose: 'assistant' | 'suggest' | 'detect' | 'impact' | 'draft',
+  purpose: 'assistant' | 'suggest' | 'detect' | 'impact' | 'draft' | 'quiz',
 ) {
   const { error } = await admin().from('assistant_usage').insert({
     org_id: orgId, user_id: userId, purpose, model: msg.model || ASSISTANT_MODEL(), stop_reason: msg.stop_reason ?? null,

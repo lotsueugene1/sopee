@@ -14,6 +14,13 @@ export const MAX_DOCUMENT_CHARS = 500_000
 /** Today in a time zone, as YYYY-MM-DD. */
 export const todayInZone = (zone: string | null | undefined) => new Date().toLocaleDateString('en-CA', { timeZone: zone || 'UTC' })
 
+/** A file name made safe for a download's name: letters, digits, spaces and a few marks */
+export const fileName = (s: string) => s.replace(/[^\w .()-]+/g, '').replace(/\s+/g, ' ').trim()
+
+/** "Dec 26, 2026, 3:04 PM EST". dateStyle/timeStyle can't be combined with timeZoneName, so the parts are spelled out. */
+export const timeInZone = (iso: string, zone: string | null | undefined) =>
+  new Date(iso).toLocaleString('en-US', { timeZone: zone || 'UTC', year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+
 /** A draft's sections, as act_on_revision stores them on publish. Throws 400 when there is nothing to publish. */
 export function draftSections(markdown: string): DraftSection[] {
   if (!markdown.trim()) throw createError({ statusCode: 400, statusMessage: 'The document is empty' })

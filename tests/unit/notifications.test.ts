@@ -33,8 +33,24 @@ describe('what each notification says', () => {
     expect(say({ kind: 'changes_requested', actorLabel: '' }).line).toBe('Someone asked for changes to “Check refunds weekly”')
   })
   it('has a label and a line for every kind the database writes', () => {
-    expect(NOTIFICATION_KINDS.map((k) => k.kind)).toEqual(['approval', 'changes_requested', 'outcome', 'decision', 'acknowledge', 'review_due'])
+    expect(NOTIFICATION_KINDS.map((k) => k.kind)).toEqual(['approval', 'changes_requested', 'outcome', 'decision', 'acknowledge', 'review_due', 'training'])
     for (const k of NOTIFICATION_KINDS) expect(say({ kind: k.kind }).line).toBeTruthy()
+  })
+})
+
+describe('what a training notification says', () => {
+  const t = (n: Partial<NotificationLike>) => say({ kind: 'training', ref: '', title: 'New hire essentials', ...n })
+  it('says it is assigned, when it is due and whether it is required', () => {
+    expect(t({ event: 'assigned', detail: { due: '2030-01-10' } })).toEqual({ line: '“New hire essentials” is assigned to you', more: 'Due [2030-01-10] · Required' })
+    expect(t({ event: 'assigned', detail: { optional: true } })).toEqual({ line: '“New hire essentials” is assigned to you', more: 'No due date · Optional' })
+  })
+  it('says how far they have got as it comes due or is overdue', () => {
+    expect(t({ event: 'due', detail: { due: '2030-01-10', done: 1, total: 3 } })).toEqual({ line: '“New hire essentials” is due on [2030-01-10]', more: '1 of 3 documents done' })
+    expect(t({ event: 'overdue', detail: { due: '2030-01-10', done: 0, total: 3, reminder: true } }).line).toBe('Reminder: “New hire essentials” was due on [2030-01-10]')
+  })
+  it('names who reminded them, with their note', () => {
+    expect(t({ event: 'nudge', actorLabel: 'Linda Park', detail: { note: 'Please finish by Friday' } })).toEqual({ line: 'Linda Park reminded you to finish “New hire essentials”', more: '“Please finish by Friday”' })
+    expect(t({ event: 'nudge', actorLabel: 'Linda Park', detail: {} }).more).toBe('Find it under Training')
   })
 })
 

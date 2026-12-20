@@ -3,7 +3,7 @@
  * who has to act, never to whoever caused it, and the database writes them as the work happens.
  */
 
-export type NotificationKind = 'approval' | 'changes_requested' | 'outcome' | 'decision' | 'acknowledge' | 'review_due'
+export type NotificationKind = 'approval' | 'changes_requested' | 'outcome' | 'decision' | 'acknowledge' | 'review_due' | 'training'
 
 /** Each kind with when it comes */
 export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; hint: string }[] = [
@@ -13,6 +13,7 @@ export const NOTIFICATION_KINDS: { kind: NotificationKind; label: string; hint: 
   { kind: 'decision', label: 'A decision needs confirming', hint: 'When Sopee finds one you can confirm' },
   { kind: 'acknowledge', label: 'A new version to read', hint: 'When a document you must confirm reading changes' },
   { kind: 'review_due', label: 'A document you own is due for review', hint: '30 days before its review date' },
+  { kind: 'training', label: 'Training assigned to you', hint: 'When it’s assigned, as it comes due, and when someone reminds you' },
 ]
 
 export interface NotificationLike {
@@ -21,8 +22,11 @@ export interface NotificationLike {
   ref: string
   title: string
   actorLabel: string
-  /** `reminder`: told again because it's still waiting */
-  detail: { note?: string; step?: string; maker?: string; due?: string; reminder?: boolean }
+  /**
+   * `reminder`: told again because it's still waiting. Training: `optional` when it isn't required, and
+   * `done` of `total` documents when it comes due.
+   */
+  detail: { note?: string; step?: string; maker?: string; due?: string; reminder?: boolean; optional?: boolean; done?: number; total?: number }
 }
 
 /**
@@ -61,6 +65,17 @@ function whatItSays(n: NotificationLike, day: (iso: string) => string): { line: 
         line: n.event === 'overdue' ? `${title} was due for review${due}` : `${title} is due for review${due}`,
         more: [n.ref, 'You own it'].filter(Boolean).join(' · '),
       }
+    }
+    case 'training': {
+      const due = n.detail.due ? day(n.detail.due) : ''
+      if (n.event === 'nudge') return { line: `${who} reminded you to finish ${title}`, more: n.detail.note ? `“${n.detail.note}”` : due ? `Due ${due}` : 'Find it under Training' }
+      if (n.event === 'due' || n.event === 'overdue') {
+        return {
+          line: `${title} ${n.event === 'overdue' ? 'was' : 'is'} due${due ? ` on ${due}` : ''}`,
+          more: n.detail.total ? `${n.detail.done ?? 0} of ${n.detail.total} documents done` : 'Find it under Training',
+        }
+      }
+      return { line: `${title} is assigned to you`, more: [due ? `Due ${due}` : 'No due date', n.detail.optional ? 'Optional' : 'Required'].join(' · ') }
     }
   }
 }

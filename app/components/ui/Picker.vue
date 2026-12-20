@@ -14,6 +14,7 @@ import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka
  * With a `#create` slot, a typed name that matches nothing can be created there (the slot is the
  * form; it calls `done` with the new option's value).
  * With `rename`, each option has an edit button that renames it in place.
+ * With `remote`, the page finds the options for what's typed (v-model:query) and the picker shows them as they come.
  */
 export interface PickerOption {
   value: string
@@ -27,12 +28,14 @@ export interface PickerOption {
   canRename?: boolean
   /** How many things have it (filters) */
   count?: number
+  /** Shown, but can't be chosen */
+  disabled?: boolean
 }
 
 const model = defineModel<string[]>({ required: true })
 const {
   options = [], custom = false, single = false, readonly = false, addLabel = 'Add', placeholder = 'Search', emptyLabel = 'Nothing chosen',
-  invalid = false, variant = 'chips', noneLabel, label, noMatchLabel = 'No matches', rename, renameHint, describedby,
+  invalid = false, variant = 'chips', noneLabel, label, noMatchLabel = 'No matches', rename, renameHint, remote = false, describedby,
 } = defineProps<{
   options?: PickerOption[]
   custom?: boolean
@@ -53,6 +56,8 @@ const {
   rename?: (value: string, name: string) => Promise<string | null>
   /** A line under the rename field saying what renaming does */
   renameHint?: string
+  /** The options are found by the page for what's typed (v-model:query), so the picker doesn't filter them again */
+  remote?: boolean
   /** Id of the hint under the field, read with it */
   describedby?: string
 }>()
@@ -60,7 +65,7 @@ const emit = defineEmits<{ clear: [] }>()
 const slots = defineSlots<{ create?: (p: { typed: string; done: (value: string) => void; back: () => void }) => unknown; value?: () => unknown }>()
 
 const open = defineModel<boolean>('open', { default: false })
-const query = ref('')
+const query = defineModel<string>('query', { default: '' })
 const view = ref<'list' | 'create' | 'edit'>('list')
 const searchInput = useTemplateRef<HTMLInputElement>('searchInput')
 const editInput = useTemplateRef<HTMLInputElement>('editInput')
@@ -80,11 +85,11 @@ const byValue = computed(() => new Map(options.map((o) => [o.value, o])))
 const chosen = computed(() => model.value.map((v) => byValue.value.get(v) ?? { value: v, label: v }))
 const shown = computed(() => {
   const q = query.value.trim().toLowerCase()
-  return options.filter((o) => !o.hidden && (!q || o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q)))
+  return options.filter((o) => !o.hidden && (remote || !q || o.label.toLowerCase().includes(q) || o.hint?.toLowerCase().includes(q)))
 })
 const typed = computed(() => query.value.trim().replace(/\s+/g, ' '))
 // A short list needs no search box (unless typing is how you add to it)
-const searchable = computed(() => custom || !!slots.create || options.filter((o) => !o.hidden).length > 7)
+const searchable = computed(() => remote || custom || !!slots.create || options.filter((o) => !o.hidden).length > 7)
 const exists = computed(() => options.some((o) => o.label.toLowerCase() === typed.value.toLowerCase()) || model.value.some((v) => v.toLowerCase() === typed.value.toLowerCase()))
 const canAddTyped = computed(() => custom && !!typed.value && !exists.value)
 const canCreate = computed(() => !!slots.create && !!typed.value && !exists.value && !readonly)
@@ -207,7 +212,8 @@ const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left tex
           <span class="min-w-0 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
         </slot>
         <template v-else>
-          <span class="min-w-0 flex-1 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
+          <span v-if="(variant === 'cell' || variant === 'field') && slots.value" class="flex min-w-0 flex-1 items-center gap-2"><slot name="value" /></span>
+          <span v-else class="min-w-0 flex-1 truncate" :class="!chosen.length && 'text-ink-4'">{{ summary || emptyLabel }}</span>
           <ChevronDown :class="variant === 'cell' ? 'size-3.5' : 'size-4'" class="shrink-0 text-ink-4" aria-hidden="true" />
         </template>
       </PopoverTrigger>
@@ -243,8 +249,11 @@ const ROW = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left tex
                   <Check v-if="!model.length" class="size-3.5 shrink-0 text-accent" aria-hidden="true" />
                 </button>
               </li>
-              <li v-for="o in shown" :key="o.value" role="option" :aria-selected="model.includes(o.value)" class="group/option relative">
-                <button type="button" :class="[ROW, rename && o.canRename !== false && 'pr-9', o.count === 0 && !model.includes(o.value) && 'text-ink-4!']" @click="choose(o.value)">
+              <li v-for="o in shown" :key="o.value" role="option" :aria-selected="model.includes(o.value)" :aria-disabled="o.disabled || undefined" class="group/option relative">
+                <button
+                  type="button" :disabled="o.disabled" :class="[ROW, rename && o.canRename !== false && 'pr-9', o.count === 0 && !model.includes(o.value) && 'text-ink-4!', o.disabled && 'cursor-not-allowed text-ink-4! hover:bg-transparent']"
+                  @click="choose(o.value)"
+                >
                   <UiAvatar v-if="o.initials" :initials="o.initials" :size="22" />
                   <span v-else-if="o.icon === 'owner'" class="grid size-5.5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink"><UserRound class="size-3" aria-hidden="true" /></span>
                   <span class="min-w-0 flex-1">

@@ -24,9 +24,10 @@ const AREAS: { value: string; label: string; prefixes: string[] }[] = [
   { value: 'decisions', label: 'Decisions and authority', prefixes: ['decision', 'decision_authority'] },
   { value: 'changes', label: 'Changes and approvals', prefixes: ['revision', 'change_set'] },
   { value: 'library', label: 'Documents', prefixes: ['document', 'library', 'department'] },
+  { value: 'training', label: 'Training', prefixes: ['training'] },
   { value: 'meetings', label: 'Meetings and transcripts', prefixes: ['meeting', 'transcript'] },
   { value: 'people', label: 'Members and invitations', prefixes: ['member', 'invitation'] },
-  { value: 'settings', label: 'Workspace settings and rules', prefixes: ['organization', 'workflow'] },
+  { value: 'settings', label: 'Workspace settings and rules', prefixes: ['organization', 'workflow', 'reminders'] },
   { value: 'integrations', label: 'Integrations', prefixes: ['integration'] },
 ]
 const areaOf = (e: Event) => AREAS.find((a) => a.prefixes.includes((e.code ?? '').split('.')[0]!))?.value ?? 'other'

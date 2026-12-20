@@ -14,14 +14,17 @@ const emit = defineEmits<{ toggle: []; close: [] }>()
 
 const route = useRoute()
 const palette = useCommandPalette()
-const { openDecisions, reviewQueue, meetings, documents, me } = useSopee()
+const { orgId, openDecisions, reviewQueue, meetings, documents, me } = useSopee()
 const { today } = useFormat()
-// Meetings counts the notetakers in a call right now; Library, documents waiting on you
+const training = useTraining()
+watch(() => orgId.value, () => training.loadMine(), { immediate: true })
+// Meetings counts the notetakers in a call right now; Library, documents waiting on you; Training, yours to finish
 const counts = computed(() => ({
   decisions: openDecisions.value.length,
   review: reviewQueue.value.length,
   meetings: meetings.value.filter((m) => isLive(m.status)).length,
   library: documents.value.filter((d) => needsAcknowledgment(d, me.value?.id) || (d.status === 'published' && d.owner?.id === me.value?.id && reviewState(d.nextReviewOn, today()) === 'overdue')).length,
+  training: training.open.value,
 }))
 
 const isMac = ref(true)

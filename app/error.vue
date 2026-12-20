@@ -23,9 +23,8 @@ const retry = () => (notFound.value ? clearError({ redirect: '/' }) : window.loc
 
 <template>
   <main class="flex min-h-dvh flex-col bg-surface-app text-ink-1">
-    <header class="flex h-14 items-center gap-2 px-5">
-      <BrandMark :size="18" mono class="text-ink-1" />
-      <span class="text-[14px] font-medium tracking-[-0.01em]">Sopee</span>
+    <header class="flex h-14 items-center px-5">
+      <BrandWordmark :size="21" class="text-ink-1" />
     </header>
 
     <div class="flex flex-1 flex-col items-center justify-center px-6 pb-24 text-center">

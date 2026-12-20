@@ -26,6 +26,10 @@ const canRecord = ref(false)
 const recording = ref<File | null>(null)
 const recordingLength = ref<number | null>(null)
 const uploaded = ref<number | null>(null)
+/** Recording in the browser right now */
+const live = ref(false)
+/** The recording was made here, so "Began" came from it */
+const madeHere = ref(false)
 let stop: AbortController | null = null
 watch(open, (v) => {
   if (!v) {
@@ -37,6 +41,7 @@ watch(open, (v) => {
   recording.value = null
   recordingLength.value = null
   uploaded.value = null
+  madeHere.value = false
   text.value = ''
   title.value = ''
   platform.value = 'other'
@@ -48,7 +53,7 @@ watch(open, (v) => {
 
 const SOURCES = [
   { value: 'transcript', label: 'Transcript', hint: 'Paste it, or choose a caption, text or Word file' },
-  { value: 'recording', label: 'Recording', hint: 'Audio or video of the meeting, transcribed by Amazon Transcribe' },
+  { value: 'recording', label: 'Recording', hint: 'A file, or record it here; Amazon Transcribe writes the transcript' },
 ] as const
 
 const PLATFORMS = (['zoom', 'google_meet', 'teams', 'other'] as const).map((v) => ({ value: v, label: v === 'other' ? 'Another app' : PLATFORM_LABEL[v] }))
@@ -72,6 +77,30 @@ function nameFrom(file: File) {
   if (!title.value) title.value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 140)
 }
 
+const localTime = (iso: string) => {
+  const d = new Date(iso)
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+/** A recording made here: kept like a chosen file, and it began when the recording did */
+function recorded(file: File, began: string, ms: number) {
+  error.value = null
+  recording.value = file
+  recordingLength.value = ms
+  startedAt.value = localTime(began)
+  madeHere.value = true
+}
+
+// Nothing recorded or uploading is lost by closing the page without meaning to
+const warnBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault()
+watch(() => live.value || (busy.value && source.value === 'recording'), (on) => {
+  if (on) window.addEventListener('beforeunload', warnBeforeLeaving)
+  else window.removeEventListener('beforeunload', warnBeforeLeaving)
+})
+onBeforeUnmount(() => window.removeEventListener('beforeunload', warnBeforeLeaving))
+/** While recording, only Cancel closes the dialog (it throws the recording away) */
+const holdOpen = (e: Event) => live.value && e.preventDefault()
+
 function chooseRecording(file: File | undefined) {
   if (!file) return
   error.value = null
@@ -85,6 +114,8 @@ function chooseRecording(file: File | undefined) {
   }
   recording.value = file
   recordingLength.value = null
+  if (madeHere.value) startedAt.value = ''
+  madeHere.value = false
   nameFrom(file)
   // How long it is, when the browser can tell
   const probe = document.createElement('audio')
@@ -110,7 +141,7 @@ const preview = computed(() => {
   return { ok: true, text: `${messages.length} ${messages.length === 1 ? 'turn' : 'turns'} from ${names}${span >= 60_000 ? `, ${durationLabel(span)}` : ''}` }
 })
 
-const ready = computed(() => consent.value && (source.value === 'recording' ? !!recording.value : !!preview.value?.ok))
+const ready = computed(() => consent.value && !live.value && (source.value === 'recording' ? !!recording.value : !!preview.value?.ok))
 
 async function submit() {
   if (!ready.value || busy.value) return
@@ -157,7 +188,7 @@ const nowLocal = () => {
   <DialogRoot v-model:open="open">
     <DialogPortal>
       <DialogOverlay class="fixed inset-0 z-50 bg-surface-overlay" />
-      <DialogContent class="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl bg-surface-card shadow-pop ring-[0.5px] ring-line-card">
+      <DialogContent @escape-key-down="holdOpen" @pointer-down-outside="holdOpen" @interact-outside="holdOpen" class="fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-32px)] w-[min(560px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl bg-surface-card shadow-pop ring-[0.5px] ring-line-card">
         <form @submit.prevent="submit">
           <div class="sp-card-row">
             <DialogTitle class="text-[15px] font-semibold text-ink-1">{{ canRecord ? 'Add a recording or transcript' : 'Add a transcript' }}</DialogTitle>
@@ -167,8 +198,8 @@ const nowLocal = () => {
           </div>
           <div class="flex flex-col gap-4 p-4">
             <div v-if="canRecord" class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="What you have">
-              <label v-for="o in SOURCES" :key="o.value" class="flex cursor-pointer gap-2.5 rounded-lg p-3 ring-[0.5px] ring-line-field hover:bg-surface-hover has-[:checked]:bg-accent-soft has-[:checked]:ring-accent-line" :class="busy && 'pointer-events-none opacity-60'">
-                <input v-model="source" type="radio" name="tr-source" :value="o.value" :disabled="busy" class="mt-0.5 accent-[var(--accent)]">
+              <label v-for="o in SOURCES" :key="o.value" class="flex cursor-pointer gap-2.5 rounded-lg p-3 ring-[0.5px] ring-line-field hover:bg-surface-hover has-[:checked]:bg-accent-soft has-[:checked]:ring-accent-line" :class="(busy || live) && 'pointer-events-none opacity-60'">
+                <input v-model="source" type="radio" name="tr-source" :value="o.value" :disabled="busy || live" class="mt-0.5 accent-[var(--accent)]">
                 <span>
                   <span class="block text-[13px] font-medium text-ink-1">{{ o.label }}</span>
                   <span class="block text-[12px]/4 text-ink-4">{{ o.hint }}</span>
@@ -178,9 +209,9 @@ const nowLocal = () => {
             <div v-if="source === 'recording'">
               <div class="mb-1.5 flex items-center justify-between gap-2">
                 <p id="tr-rec-label" class="text-[12px] font-medium text-ink-2">Recording</p>
-                <label class="sp-btn sp-btn-sm cursor-pointer" :class="busy && 'pointer-events-none opacity-60'">
+                <label class="sp-btn sp-btn-sm cursor-pointer" :class="(busy || live) && 'pointer-events-none opacity-60'">
                   <FileAudio aria-hidden="true" /> {{ recording ? 'Choose another' : 'Choose a recording' }}
-                  <input type="file" :accept="AUDIO_ACCEPT" class="sr-only" aria-labelledby="tr-rec-label" :disabled="busy" @change="chooseRecording(($event.target as HTMLInputElement).files?.[0]); ($event.target as HTMLInputElement).value = ''">
+                  <input type="file" :accept="AUDIO_ACCEPT" class="sr-only" aria-labelledby="tr-rec-label" :disabled="busy || live" @change="chooseRecording(($event.target as HTMLInputElement).files?.[0]); ($event.target as HTMLInputElement).value = ''">
                 </label>
               </div>
               <div v-if="recording" class="rounded-lg px-3 py-2.5 ring-[0.5px] ring-line-field">
@@ -191,6 +222,7 @@ const nowLocal = () => {
                   <p class="mt-1 text-[12px] text-ink-4 tabular-nums" aria-live="polite">{{ uploaded < 1 ? `Uploading… ${Math.floor(uploaded * 100)}%` : 'Uploaded. Starting the transcription…' }}</p>
                 </template>
               </div>
+              <MeetingsRecorder v-if="!busy" :consented="consent" class="mt-2" @recorded="recorded" @recording="(on) => (live = on)" />
               <p class="mt-1.5 text-[12px] text-ink-4">MP3, M4A, MP4, WAV, FLAC, OGG, WebM or AMR, up to {{ AUDIO_MAX_BYTES / 1024 / 1024 }} MB. Amazon Transcribe writes the transcript and tells the voices apart as Speaker 1, Speaker 2; Sopee deletes the recording once it has the text.</p>
             </div>
             <div v-else>
@@ -232,7 +264,7 @@ const nowLocal = () => {
             <p v-if="error" role="alert" class="rounded-[8px] bg-bad-soft px-3 py-2 text-[12.5px] text-bad">{{ error }}</p>
           </div>
           <div class="sp-card-foot flex justify-end gap-2">
-            <DialogClose as-child><UiButton>Cancel</UiButton></DialogClose>
+            <DialogClose as-child><UiButton>{{ live ? 'Discard recording' : 'Cancel' }}</UiButton></DialogClose>
             <UiButton v-if="source === 'recording'" variant="primary" type="submit" :disabled="!ready || busy">{{ busy ? 'Uploading…' : 'Upload and transcribe' }}</UiButton>
             <UiButton v-else variant="primary" type="submit" :disabled="!ready || busy || reading">{{ busy ? 'Adding…' : 'Add transcript' }}</UiButton>
           </div>

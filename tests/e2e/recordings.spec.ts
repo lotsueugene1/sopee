@@ -4,6 +4,8 @@ import { newAccount, removeOwnAccounts, signIn } from './accounts.ts'
 import { tokenOf } from './requests.ts'
 
 test.afterEach(removeOwnAccounts)
+// A stand-in microphone that plays a tone, for the recorder
+test.use({ launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } })
 
 const backend = () => import('../../scripts/backend.ts')
 const RUN = Date.now().toString(36)
@@ -82,5 +84,54 @@ test.describe('a workspace of its own', () => {
     } finally {
       await db.from('organization').delete().eq('id', org.id)
     }
+  })
+
+  test.describe('with a microphone', () => {
+    test.use({ permissions: ['microphone'] })
+
+    test('a meeting recorded in the browser uploads like a chosen recording, and waits for its transcript', async ({ page, request }, info) => {
+      test.setTimeout(120_000)
+      const { db, must } = await backend()
+      const owner = await newAccount(info, 'E2E Recorder owner')
+      const org = must(await db.from('organization').insert({ name: `E2E recorder ${RUN}`, created_by: owner.id }).select('id').single(), 'make the workspace') as { id: string }
+      must(await db.from('org_member').insert({ org_id: org.id, user_id: owner.id, role: 'owner', display_name: owner.name, email: owner.email }), 'make them its owner')
+      try {
+        await signIn(page, owner, '/meetings')
+        const headers = { authorization: `Bearer ${await tokenOf(page)}` }
+        const { available } = await (await request.get(`/api/meetings/audio?orgId=${org.id}`, { headers })).json() as { available: boolean }
+        test.skip(!available, 'This Sopee isn’t set up to transcribe recordings')
+
+        await page.getByRole('button', { name: 'Add recording or transcript' }).first().click()
+        const dialog = page.getByRole('dialog', { name: 'Add a recording or transcript' })
+        await dialog.getByRole('radio', { name: /recording/i }).check()
+        // Nobody records before confirming everyone knows
+        await expect(dialog.getByRole('button', { name: 'Record now' })).toBeDisabled()
+        await dialog.getByRole('checkbox', { name: /everyone in this meeting knew/i }).check()
+        await dialog.getByRole('button', { name: 'Record now' }).click()
+        await expect(dialog.getByRole('status')).toContainText('Recording')
+        await expect(dialog.getByRole('button', { name: 'Upload and transcribe' })).toBeDisabled()
+        await page.keyboard.press('Escape')
+        await expect(dialog).toBeVisible()
+        await page.waitForTimeout(2500)
+        await dialog.getByRole('button', { name: 'Stop' }).click()
+        await expect(dialog.getByText(/^Meeting .*\.(webm|ogg|m4a)$/)).toBeVisible()
+        await expect(dialog.getByLabel('Began')).not.toHaveValue('')
+        await dialog.getByLabel('Name').fill('Recorded standup')
+        await dialog.getByRole('button', { name: 'Upload and transcribe' }).click()
+
+        await page.waitForURL(/\/meetings\/[0-9a-f-]{36}$/)
+        const id = page.url().split('/').at(-1)!
+        await expect(page.getByText('Transcribing the recording').first()).toBeVisible()
+        const { data: meeting } = await db.from('meeting').select('status, status_detail, external_id, started_at').eq('id', id).single()
+        expect(meeting).toMatchObject({ status: 'processing', status_detail: 'Transcribing the recording' })
+        expect(meeting!.external_id).toMatch(new RegExp(`^audio/${id}\\.(webm|ogg|m4a)$`))
+        expect(meeting!.started_at).toBeTruthy()
+        // Take it back out of the bucket rather than leave it for a transcription
+        const cancelled = await request.post(`/api/meetings/${id}/recording`, { headers, data: { orgId: org.id, action: 'cancel' } })
+        expect(cancelled.status()).toBe(200)
+      } finally {
+        await db.from('organization').delete().eq('id', org.id)
+      }
+    })
   })
 })

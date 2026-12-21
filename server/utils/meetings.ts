@@ -132,6 +132,30 @@ export async function deleteMeetingTranscript(m: Meeting, note: string) {
   await tryDeleteProviderMedia(m)
 }
 
+/**
+ * Deletes a meeting from Sopee altogether: what the recording service or bucket still holds, the
+ * transcript with its search index, a reading for decisions still waiting, and the meeting itself.
+ * Only for a meeting no decision came from (decisionsFrom), so no decision loses its source.
+ */
+export async function deleteMeeting(m: Meeting) {
+  const db = admin()
+  await tryDeleteProviderMedia(m)
+  if (m.conversation_id) {
+    await db.from('job').delete().eq('kind', 'detect_decisions').eq('status', 'queued').contains('payload', { conversation_id: m.conversation_id })
+    const { error } = await db.from('conversation').delete().eq('id', m.conversation_id)
+    if (error) throw new Error(`conversation delete failed: ${error.code} ${error.message}`)
+  }
+  const { error } = await db.from('meeting').delete().eq('id', m.id)
+  if (error) throw new Error(`meeting delete failed: ${error.code} ${error.message}`)
+}
+
+/** How many decisions Sopee found in a meeting's transcript */
+export async function decisionsFrom(m: Meeting): Promise<number> {
+  if (!m.conversation_id) return 0
+  const { count } = await admin().from('decision').select('id', { count: 'exact', head: true }).eq('conversation_id', m.conversation_id)
+  return count ?? 0
+}
+
 /** Marks an uploaded recording as not transcribed, says why, and deletes what reached the bucket */
 export async function failRecording(m: Meeting, detail: string) {
   const db = admin()
@@ -146,10 +170,13 @@ export async function failRecording(m: Meeting, detail: string) {
 /** Each transcript or recording someone adds is read by the model, so one person adds at most this many an hour */
 const ADDED_PER_HOUR = 10
 
-/** Stops someone who has added too many transcripts and recordings in the last hour */
+/**
+ * Stops someone who has added too many transcripts and recordings in the last hour. Counted from
+ * the audit log, so deleting what they added doesn't make room for more.
+ */
 export async function limitAdded(userId: string) {
-  const { count } = await admin().from('meeting').select('id', { count: 'exact', head: true })
-    .eq('requested_by', userId).eq('provider', 'upload').gte('created_at', new Date(Date.now() - 3600_000).toISOString())
+  const { count } = await admin().from('audit_event').select('id', { count: 'exact', head: true })
+    .eq('actor_user_id', userId).in('action', ['meeting.transcript_added', 'meeting.recording_added']).gte('at', new Date(Date.now() - 3600_000).toISOString())
   if ((count ?? 0) >= ADDED_PER_HOUR) throw createError({ statusCode: 429, statusMessage: 'You’ve added a lot of transcripts and recordings in the last hour. Try again a little later.' })
 }
 

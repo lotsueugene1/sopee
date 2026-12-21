@@ -80,6 +80,54 @@ test.describe('a workspace of its own', () => {
     }
   })
 
+  test('a meeting nothing was decided from can be deleted altogether; one with decisions stays as their source', async ({ page }, info) => {
+    test.setTimeout(120_000)
+    const { owner, org, db, must } = await workspace(info)
+    try {
+      await holdBackgroundWork(page)
+      await signIn(page, owner, '/meetings')
+      const headers = { authorization: `Bearer ${await tokenOf(page)}` }
+      const add = async () => {
+        const r = await page.request.post('/api/meetings/transcript', { headers, data: { orgId: org.id, text: VTT, title: `Incident comms ${RUN}`, consent: true } })
+        expect(r.status(), await r.text()).toBe(200)
+        const { id } = await r.json() as { id: string }
+        return must(await db.from('meeting').select('id, conversation_id').eq('id', id).single(), 'the meeting') as { id: string; conversation_id: string }
+      }
+
+      // Nothing decided from it: it goes, with its transcript, and the audit log keeps a note
+      const plain = await add()
+      await page.goto(`/meetings/${plain.id}`)
+      await page.getByRole('button', { name: 'More actions' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Delete transcript' })).toHaveCount(0)
+      await page.getByRole('menuitem', { name: 'Delete meeting' }).click()
+      await page.getByRole('alertdialog').getByRole('button', { name: 'Delete meeting' }).click()
+      await page.waitForURL(/\/meetings$/)
+      await expect(page.getByText('Meeting deleted')).toBeVisible()
+      await expect(page.getByRole('link', { name: `Incident comms ${RUN}` })).toHaveCount(0)
+      expect((await db.from('meeting').select('id').eq('id', plain.id)).data).toEqual([])
+      expect((await db.from('conversation').select('id').eq('id', plain.conversation_id)).data).toEqual([])
+      expect((await db.from('message').select('id').eq('conversation_id', plain.conversation_id)).data).toEqual([])
+      expect((await db.from('job').select('id').eq('kind', 'detect_decisions').contains('payload', { conversation_id: plain.conversation_id })).data).toEqual([])
+      expect((await db.from('audit_event').select('action, target_label').eq('org_id', org.id).eq('target_id', plain.id).eq('action', 'meeting.deleted')).data)
+        .toEqual([{ action: 'meeting.deleted', target_label: `Incident comms ${RUN}` }])
+
+      // A decision came from it: only its transcript can go, and the meeting stays as where the decision came from
+      const decided = await add()
+      must(await db.from('decision').insert({ org_id: org.id, ref: `DEC-${RUN}`, conversation_id: decided.conversation_id, summary: 'Incident updates go out every 15 minutes', confidence: 0.9 }), 'a decision from it')
+      await page.goto(`/meetings/${decided.id}`)
+      await page.getByRole('button', { name: 'More actions' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Delete meeting' })).toHaveCount(0)
+      await expect(page.getByRole('menuitem', { name: 'Delete transcript' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      const refused = await page.request.post(`/api/meetings/${decided.id}/delete`, { headers, data: { orgId: org.id } })
+      expect(refused.status()).toBe(409)
+      expect(await refused.text()).toContain('stays as where they came from')
+      expect((await db.from('meeting').select('id').eq('id', decided.id)).data).toHaveLength(1)
+    } finally {
+      await db.from('organization').delete().eq('id', org.id)
+    }
+  })
+
   test('a transcript that names nobody can’t be added, in the dialog or on the server, and nobody adds more than ten an hour', async ({ page }, info) => {
     test.setTimeout(120_000)
     const { owner, org, db } = await workspace(info)
@@ -101,9 +149,11 @@ test.describe('a workspace of its own', () => {
       expect(await refused.text()).toContain('couldn’t tell who said what')
       expect((await db.from('meeting').select('id').eq('org_id', org.id)).data).toEqual([])
 
-      // Each one is read by the model, so one person adds ten an hour at most
-      await db.from('meeting').insert(Array.from({ length: 10 }, () => ({
-        org_id: org.id, url: null, provider: 'upload', status: 'done', requested_by: owner.id, consent_attested_at: new Date().toISOString(),
+      // Each one is read by the model, so one person adds ten an hour at most, counted from the audit
+      // log: deleting what they added doesn't make room for more
+      await db.from('audit_event').insert(Array.from({ length: 10 }, (_, i) => ({
+        org_id: org.id, actor_user_id: owner.id, actor_label: owner.name, action: i % 2 ? 'meeting.transcript_added' : 'meeting.recording_added',
+        target_type: 'meeting', target_id: crypto.randomUUID(), target_label: 'Meeting',
       })))
       const tooMany = await page.request.post('/api/meetings/transcript', {
         headers: { authorization: `Bearer ${await tokenOf(page)}` },

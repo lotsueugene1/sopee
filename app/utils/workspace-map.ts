@@ -277,6 +277,7 @@ const AUDIT_LABEL: Record<string, string> = {
   'training.reminded': 'sent a reminder about',
   'training.report_exported': 'exported the',
   'meeting.transcript_deleted': 'deleted the transcript of',
+  'meeting.deleted': 'deleted the meeting',
   'transcript.expired': 'deleted expired transcript lines from',
 }
 
@@ -354,6 +355,7 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'training.reminded': 'Training reminder sent',
   'training.report_exported': 'Training report exported',
   'meeting.transcript_deleted': 'Transcript deleted',
+  'meeting.deleted': 'Meeting deleted',
   'transcript.expired': 'Expired transcript lines deleted',
 }
 export function auditEventName(code: string): string {

@@ -409,6 +409,8 @@ export function useSopee() {
   /** Reminds everyone in the workspace of what's waiting on them now, instead of the next weekday morning (admins) */
   const sendReminders = () => viaApi<{ reminded: number }>('/api/notifications/remind', {}, 'Could not send the reminders.', { reload: false })
   const deleteMeetingTranscript = (id: string) => viaApi(`/api/meetings/${id}/delete-transcript`, {}, 'Could not delete the transcript.')
+  /** Deletes a meeting no decision came from, so it leaves the list */
+  const deleteMeeting = (id: string) => viaApi(`/api/meetings/${id}/delete`, {}, 'Could not delete the meeting.', { reload: false })
 
   // ── library (server routes: they check the caller, number documents and route approvals) ──
   const createDocument = (input: { title: string; docType: string; departmentId?: string; ownerId?: string; reviewIntervalMonths?: number; requiresAcknowledgment?: boolean; markdown: string; origin: string }) =>
@@ -494,7 +496,7 @@ export function useSopee() {
     integrations, channels, meetings, meetingById, addTranscript, recordingsAvailable, addRecording, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
     documentById, decisionById, conversationById, revisionById, revisionByRef, sectionById, memberById,
     createOrganization, updateOrganization, invite, revokeInvite, changeRole, updateMember, renameMe, removeMember, leaveWorkspace,
-    act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript,
+    act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript, deleteMeeting,
     departments, createDocument, versionMarkdown, openDocumentDraft, saveDocumentDraft, submitDocumentDraft, discardDocumentDraft, updateDocument, reviewDocument,
     acknowledgeDocument, archiveDocument, restoreDocument, deleteDocument, createDepartment, renameDepartment, deleteDepartment, teamRenamed: readonly(teamRenamed),
     changeSets, changeSetById, changeSetByRef, decisionByRef, authorityRules, authorityCustomized, authorityUpdatedAt,

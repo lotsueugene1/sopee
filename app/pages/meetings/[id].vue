@@ -118,7 +118,17 @@ const where = computed(() => {
   const kind = m.recording ? 'recording' : 'transcript'
   return m.platform === 'other' ? `${kind[0]!.toUpperCase()}${kind.slice(1)}` : `${PLATFORM_LABEL[m.platform]} ${kind}`
 })
-const hasMenu = computed(() => !!meeting.value?.url || (isAdmin.value && messages.value.length > 0))
+// A meeting no decision came from can go altogether; one with decisions stays as where they came from
+const canDeleteMeeting = computed(() => isAdmin.value && !!meeting.value && !busy.value && !decisions.value.length)
+const confirmDeleteMeeting = ref(false)
+async function removeMeeting() {
+  const r = await sopee.deleteMeeting(meeting.value!.id)
+  if (r.error) return notify(r.error)
+  await navigateTo('/meetings')
+  notify('Meeting deleted')
+  void sopee.refresh()
+}
+const hasMenu = computed(() => !!meeting.value?.url || (isAdmin.value && messages.value.length > 0) || canDeleteMeeting.value)
 async function copyLink() {
   if (!meeting.value?.url) return
   await navigator.clipboard.writeText(meeting.value.url)
@@ -150,9 +160,10 @@ const DD = 'min-w-0 text-ink-2'
           <DropdownMenuPortal>
             <DropdownMenuContent align="end" :side-offset="6" class="z-50 w-56 rounded-[10px] bg-surface-card p-1 shadow-pop ring-[0.5px] ring-line-card">
               <DropdownMenuItem v-if="meeting.url" :class="menuItem" @select="copyLink"><Link2 class="size-4" aria-hidden="true" /> Copy meeting link</DropdownMenuItem>
-              <template v-if="isAdmin && messages.length">
+              <template v-if="canDeleteMeeting || (isAdmin && messages.length)">
                 <DropdownMenuSeparator v-if="meeting.url" class="my-1 h-px bg-line-soft" />
-                <DropdownMenuItem :class="[menuItem, '!text-bad']" @select="confirmDelete = true"><Trash2 class="size-4" aria-hidden="true" /> Delete transcript</DropdownMenuItem>
+                <DropdownMenuItem v-if="canDeleteMeeting" :class="[menuItem, '!text-bad']" @select="confirmDeleteMeeting = true"><Trash2 class="size-4" aria-hidden="true" /> Delete meeting</DropdownMenuItem>
+                <DropdownMenuItem v-else :class="[menuItem, '!text-bad']" @select="confirmDelete = true"><Trash2 class="size-4" aria-hidden="true" /> Delete transcript</DropdownMenuItem>
               </template>
             </DropdownMenuContent>
           </DropdownMenuPortal>
@@ -290,8 +301,14 @@ const DD = 'min-w-0 text-ink-2'
     <UiConfirmDialog
       v-model:open="confirmDelete" danger confirm-label="Delete transcript"
       title="Delete this transcript?"
-      description="Sopee deletes every line of it, and anything the recording service still holds. Decisions and SOP changes made from this meeting stay. This can’t be undone."
+      description="Sopee deletes every line of it, and anything the recording service still holds. The meeting stays in the list as where its decisions came from, and those decisions and the SOP changes made from them stay too. This can’t be undone."
       @confirm="deleteTranscript"
+    />
+    <UiConfirmDialog
+      v-model:open="confirmDeleteMeeting" danger confirm-label="Delete meeting"
+      title="Delete this meeting?"
+      description="Sopee deletes its transcript, anything the recording service still holds, and the meeting itself, so it leaves the meetings list. The audit log keeps a note that it was deleted. This can’t be undone."
+      @confirm="removeMeeting"
     />
   </div>
 </template>

@@ -116,7 +116,7 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
                 <BrandSource :kind="m.platform === 'other' ? 'meeting' : m.platform" :size="16" />
                 <span class="min-w-0">
                   <NuxtLink :to="`/meetings/${m.id}`" class="block truncate font-medium text-ink-1 hover:underline" @click.stop>{{ meetingName(m) }}</NuxtLink>
-                  <span class="block truncate text-[12px]/4 text-ink-4">{{ m.statusDetail || (m.url ? shortLink(m.url) : 'Transcript added') }}</span>
+                  <span class="block truncate text-[12px]/4 text-ink-4">{{ m.statusDetail || (m.url ? shortLink(m.url) : m.recording ? 'Recording added' : 'Transcript added') }}</span>
                 </span>
               </span>
             </td>

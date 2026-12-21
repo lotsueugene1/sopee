@@ -1,3 +1,5 @@
+import { SIGN_IN_PATHS } from '~/config/theme'
+
 /*
  * Every page except sign-in, password reset, unsubscribe and invitations needs a signed-in user
  * with a workspace (with the demo entrance on, a visitor who isn't signed in is signed in as the
@@ -7,6 +9,10 @@
 const PUBLIC = new Set(['/login', '/forgot-password'])
 
 export default defineNuxtRouteMiddleware(async (to) => {
+  // The page's code, and the app's frame around it, download while the session and workspace load
+  // below instead of after them: the frame is otherwise fetched only when it's first drawn
+  void preloadRouteComponents(to)
+  if (!SIGN_IN_PATHS.test(to.path)) void import('~/layouts/default.vue')
   const auth = useAuth()
   if (!auth.ready.value) await auth.refresh()
 

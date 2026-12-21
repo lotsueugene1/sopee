@@ -153,15 +153,19 @@ export function useSopee() {
     inflight = (async () => {
       status.value = 'loading'
       try {
+        // The workspace open last time starts loading while the memberships are checked; if the
+        // person is no longer in it, row level security gives nothing back and it's not used
+        const saved = import.meta.client ? localStorage.getItem(ORG_KEY) : null
+        const likely = orgId.value ?? saved
+        const early = likely ? fetchWorkspace(likely).catch(() => null) : null
         const list = await loadMemberships()
         if (!list.length) {
           raw.value = null
           status.value = 'ready'
           return
         }
-        const saved = import.meta.client ? localStorage.getItem(ORG_KEY) : null
-        orgId.value = list.find((m) => m.orgId === (orgId.value ?? saved))?.orgId ?? list[0]!.orgId
-        raw.value = await fetchWorkspace(orgId.value)
+        orgId.value = list.find((m) => m.orgId === likely)?.orgId ?? list[0]!.orgId
+        raw.value = (orgId.value === likely ? await early : null) ?? await fetchWorkspace(orgId.value)
         status.value = 'ready'
         loadError.value = null
       } catch (e: any) {

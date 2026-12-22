@@ -107,7 +107,19 @@ try {
   check('A locked workspace refuses removing members', lockedRemove.error?.code === '42501', JSON.stringify(lockedRemove))
   const stillThere = await A.client.from('org_member').select('role').eq('org_id', orgId).eq('user_id', B.id).single()
   check('…and nothing changed', stillThere.data?.role === 'approver', JSON.stringify(stillThere))
+  // …and its approval rules, which browsers otherwise save directly
+  const rulesRow = (await A.client.from('approval_workflow').select('id, name').eq('org_id', orgId).is('document_id', null).single()).data
+  const lockedRuleEdit = await A.client.from('approval_workflow').update({ name: 'Changed by a visitor' }).eq('id', rulesRow?.id).select()
+  check('A locked workspace refuses changing approval rules, even for its owner', lockedRuleEdit.error?.code === '42501' && /shared demo/.test(lockedRuleEdit.error?.message ?? ''), JSON.stringify(lockedRuleEdit))
+  const lockedRuleAdd = await A.client.from('approval_workflow').insert({ org_id: orgId, document_id: null, graph: { version: 2, rules: [], fallback: [] }, name: 'Extra rules' }).select()
+  check('A locked workspace refuses adding approval rules', !!lockedRuleAdd.error, JSON.stringify(lockedRuleAdd))
+  const lockedRuleDelete = await A.client.from('approval_workflow').delete().eq('id', rulesRow?.id).select()
+  check('A locked workspace refuses deleting approval rules', !!lockedRuleDelete.error, JSON.stringify(lockedRuleDelete))
+  const rulesAfter = await A.client.from('approval_workflow').select('id, name').eq('id', rulesRow?.id).single()
+  check('…and the approval rules are unchanged', rulesAfter.data?.name === rulesRow?.name, JSON.stringify(rulesAfter))
   await service.from('organization').update({ members_locked: false }).eq('id', orgId)
+  const unlockedRuleEdit = await A.client.from('approval_workflow').update({ name: rulesRow?.name }).eq('id', rulesRow?.id).select()
+  check('An unlocked workspace still allows saving approval rules', unlockedRuleEdit.data?.length === 1, JSON.stringify(unlockedRuleEdit))
   const unlockedRole = await A.client.from('org_member').update({ title: 'Checker' }).eq('org_id', orgId).eq('user_id', B.id).select()
   check('An unlocked workspace still allows member changes', unlockedRole.data?.length === 1, JSON.stringify(unlockedRole))
 

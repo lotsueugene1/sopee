@@ -14,12 +14,14 @@ import type { RuleNote } from './RuleCard.vue'
  * everything else, and settings that apply to every rule. The first rule that matches decides.
  */
 interface DocOption { id: string; title: string; team?: string; ownerId?: string | null; version?: number }
-const { policy, members, documents, teams, readonly = false, saving = false, updatedAt = null, meId = null } = defineProps<{
+const { policy, members, documents, teams, readonly = false, locked = false, saving = false, updatedAt = null, meId = null } = defineProps<{
   policy: ApprovalPolicy
   members: Member[]
   documents: DocOption[]
   teams: string[]
   readonly?: boolean
+  /** The shared demo: edits can be tested but not saved, so the next visitor sees the same rules */
+  locked?: boolean
   saving?: boolean
   updatedAt?: string | null
   meId?: string | null
@@ -184,6 +186,7 @@ const matched = ref<string | null | undefined>(undefined)
       </div>
 
       <p v-if="readonly" class="mb-3 rounded-lg bg-surface-well px-3 py-2 text-[13px] text-ink-3 ring-[0.5px] ring-line-soft">Only owners and admins can change approval rules. You can still test how a change would be routed.</p>
+      <p v-else-if="locked" class="mb-3 rounded-lg bg-surface-well px-3 py-2 text-[13px] text-ink-3 ring-[0.5px] ring-line-soft">In this shared demo the approval rules stay as they are for the next visitor. Change them here to see the effect in Test a change; nothing is saved.</p>
 
       <!-- rules -->
       <ol class="flex flex-col">
@@ -291,12 +294,13 @@ const matched = ref<string | null | undefined>(undefined)
 
       <!-- save bar -->
       <div v-if="dirty && !readonly" class="sticky bottom-4 z-10 mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-surface-card py-2.5 pr-2.5 pl-4 shadow-pop ring-[0.5px] ring-line-card" role="region" aria-label="Unsaved changes">
-        <p class="flex-1 text-[13.5px]" :class="issues.length ? 'text-bad' : 'text-ink-2'">
-          <template v-if="issues.length">{{ issues.length }} {{ issues.length === 1 ? 'thing needs' : 'things need' }} fixing before you can save</template>
+        <p class="flex-1 text-[13.5px]" :class="!locked && issues.length ? 'text-bad' : 'text-ink-2'">
+          <template v-if="locked">Edits here are only for testing. The shared demo keeps its rules.</template>
+          <template v-else-if="issues.length">{{ issues.length }} {{ issues.length === 1 ? 'thing needs' : 'things need' }} fixing before you can save</template>
           <template v-else>Unsaved changes. Changes already waiting keep their approvers.</template>
         </p>
-        <UiButton :disabled="saving" @click="discard">Discard changes</UiButton>
-        <UiButton variant="primary" :disabled="saving || !!issues.length" @click="save">{{ saving ? 'Saving…' : 'Save rules' }}</UiButton>
+        <UiButton :disabled="saving" @click="discard">{{ locked ? 'Put the rules back' : 'Discard changes' }}</UiButton>
+        <UiButton v-if="!locked" variant="primary" :disabled="saving || !!issues.length" @click="save">{{ saving ? 'Saving…' : 'Save rules' }}</UiButton>
       </div>
     </div>
 

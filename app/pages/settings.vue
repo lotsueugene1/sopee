@@ -285,7 +285,7 @@ async function revoke(id: string, email: string) {
       <TabsContent value="workflows" force-mount class="pt-6 data-[state=inactive]:hidden">
         <SettingsApprovalRules
           :policy="policy" :members="members" :documents="ruleDocs" :teams="teams"
-          :readonly="!isAdmin" :saving="savingRules" :updated-at="policyUpdatedAt" :me-id="me?.id ?? null" @save="saveRules"
+          :readonly="!isAdmin" :locked="sopee.org.value.locked" :saving="savingRules" :updated-at="policyUpdatedAt" :me-id="me?.id ?? null" @save="saveRules"
         />
       </TabsContent>
 

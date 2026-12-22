@@ -57,7 +57,7 @@ export function useSopee() {
     handlesPhi: raw.value?.org.handles_phi ?? false, meetingRetentionDays: raw.value?.org.meeting_retention_days ?? null,
     documentRetentionYears: raw.value?.org.document_retention_years ?? 6, defaultReviewMonths: raw.value?.org.default_review_months ?? 12,
     reminderDays: raw.value?.org.reminder_days ?? DEFAULT_REMINDER_DAYS,
-    /** The shared demo: its people and decision authority rules stay as they are */
+    /** The shared demo: its people, decision authority rules and approval rules stay as they are */
     locked: raw.value?.org.members_locked ?? false,
   }))
   const members = computed(() => ws.value.members)

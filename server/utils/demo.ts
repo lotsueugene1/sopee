@@ -16,6 +16,8 @@
  * directly and the database refuses, or their title, team or name, which these routes refuse.
  * The same flag keeps the decision authority rules as they are: browsers can't write them, and
  * the one route that saves them refuses. The Try it panel still tests edits that aren't saved.
+ * Approval rules, which browsers save directly, are kept by a database trigger on the same flag;
+ * Test a change still runs on edits that aren't saved.
  */
 
 /** Whether this workspace is the shared demo one */

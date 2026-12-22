@@ -3,7 +3,7 @@ import { Image } from 'astro:assets'
 import Shot from './Shot.astro'
 import { piece } from './shot'
 import signoff from '../assets/shots/signoff.png'
-import slack from '../assets/shots/signoff-slack.png'
+import chat from '../assets/shots/signoff-chat.png'
 import library from '../assets/shots/library.png'
 import receipts from '../assets/shots/library-receipts.png'
 import assistant from '../assets/shots/assistant.png'
@@ -27,14 +27,14 @@ const features = [
   },
   {
     n: '(4)', title: 'Ask how things work here', muted: 'and get the passage, not a guess.',
-    body: 'The assistant answers from your own procedures and quotes the passages it relies on. It knows what’s pending and who approves what, and the changes it drafts go through approval like any other.',
+    body: 'Sopee Agent answers from your own procedures and quotes the passages it relies on. It knows what’s pending and who approves what, and the changes it proposes go through approval like any other.',
     points: ['Answers cite the exact passage', 'Knows open changes and approvers', 'Drafts go through approval'],
     id: 'assistant',
   },
   {
-    n: '(5)', title: 'Send a notetaker, keep the decisions', muted: 'not just the transcript.',
-    body: 'Sopee joins your Zoom, Google Meet or Teams call, says that it’s recording, and turns what was decided into changes for review.',
-    points: ['Announces itself before recording', 'Searchable transcript by speaker', 'Decisions from calls follow the same review'],
+    n: '(5)', title: 'Record the meeting, keep the decisions', muted: 'not just the transcript.',
+    body: 'Record a meeting in the browser, or upload its audio or transcript from any meeting app. Amazon Transcribe writes the transcript, the audio is deleted once the text exists, and what was decided becomes changes for review.',
+    points: ['Everyone agrees before recording starts', 'Searchable transcript by speaker', 'Decisions from meetings follow the same review'],
     id: 'notetaker',
   },
   {
@@ -68,9 +68,9 @@ const PANEL = 'aspect-square w-full sm:aspect-[5/4]'
 
         <div data-reveal data-reveal-scale class:list={['lg:col-span-7', i % 2 === 1 && 'lg:order-1']}>
           {f.id === 'signoff' && (
-            <Shot src={slack} alt="The Slack conversation the change came from, with the messages cited as evidence" window="top-[5%] left-[6%] w-[72%] aspect-[340/205] sm:w-[53%]" width={680} fade="none" class={PANEL}>
-              <div data-parallax="-9" class:list={[piece, '-right-[10%] bottom-[4%] w-[98%] sm:right-[5%] sm:w-[72%] shadow-[0_28px_56px_-26px_rgb(30_34_60/0.5)]']}>
-                <Image src={signoff} alt="The approval chain for the change: a finance review, then the SOP owner, and the button to approve and publish" width={1020} loading="lazy" class="h-auto w-full" />
+            <Shot src={chat} alt="The chat conversation the change came from, with the messages cited as evidence" window="top-[5%] left-[6%] w-[72%] aspect-[340/205] sm:w-[53%]" width={680} fade="none" class={PANEL}>
+              <div data-parallax="-9" class:list={[piece, 'right-[4%] bottom-[4%] w-[58%] sm:right-[5%] sm:w-[44%] shadow-[0_28px_56px_-26px_rgb(30_34_60/0.5)]']}>
+                <Image src={signoff} alt="The approval chain for the change: a finance review, then the SOP owner, each still to sign" width={776} loading="lazy" class="h-auto w-full" />
               </div>
             </Shot>
           )}
@@ -82,10 +82,10 @@ const PANEL = 'aspect-square w-full sm:aspect-[5/4]'
             </Shot>
           )}
           {f.id === 'assistant' && (
-            <Shot src={assistant} alt="Sopee’s assistant answering a question about the refund window and quoting the two sections it relied on" window="top-[8%] left-[6%] w-[150%] sm:w-[88%]" width={1160} class={PANEL} />
+            <Shot src={assistant} alt="Sopee Agent answering a question about the refund window and quoting the two sections it relied on" window="top-[8%] left-[6%] w-[150%] sm:w-[88%]" width={1160} class={PANEL} />
           )}
           {f.id === 'notetaker' && (
-            <Shot src={notetaker} alt="The transcript of a Google Meet call in Sopee, turn by turn, with each speaker named" window="top-[8%] left-[6%] w-[128%] sm:w-[80%]" width={1040} class={PANEL}>
+            <Shot src={notetaker} alt="A meeting recording’s transcript in Sopee, turn by turn, with each speaker named" window="top-[8%] left-[6%] w-[128%] sm:w-[80%]" width={1040} class={PANEL}>
               <div data-parallax="-12" class:list={[piece, 'right-[4%] bottom-[5%] w-[58%] sm:w-[43%] shadow-[0_28px_56px_-26px_rgb(30_34_60/0.5)]']}>
                 <Image src={speakers} alt="Each speaker’s share of the words spoken in the call" width={640} loading="lazy" class="h-auto w-full" />
               </div>

@@ -4,16 +4,17 @@
  * a line from each running down into Sopee, and one line runs on from Sopee into the SOP. A short
  * run of light travels down each line in turn, and now and then one carries on into the SOP,
  * where a line gets written. The script draws the lines from where the tiles really are, so the
- * same picture serves a phone and a wide screen.
+ * same picture serves a phone and a wide screen. Only what this version of Sopee reads: Slack
+ * channels a workspace switches on, meetings recorded in the browser, uploaded audio, and
+ * transcripts. The live demo has no Slack connected; its chat threads are sample data.
  */
 import Wordmark from './Wordmark.astro'
 
 const tiles = [
   { name: 'Slack', logo: '/logos/slack.svg', note: 'Channels you switch on' },
-  { name: 'Microsoft Teams', short: 'Teams', logo: '/logos/teams.svg', note: 'Notetaker joins the call' },
-  { name: 'Google Meet', short: 'Meet', logo: '/logos/google-meet.svg', note: 'Notetaker joins the call' },
-  { name: 'Zoom', logo: null, note: 'Notetaker joins the call', icon: 'video' },
-  { name: 'Transcripts', logo: null, note: 'Upload or paste a transcript', icon: 'doc' },
+  { name: 'Meetings', logo: null, note: 'Recorded in the browser', icon: 'video' },
+  { name: 'Recordings', logo: null, note: 'Audio from any meeting app', icon: 'audio' },
+  { name: 'Transcripts', logo: null, note: 'Uploaded or pasted', icon: 'doc' },
 ]
 const tile = 'grid size-[50px] place-items-center rounded-[15px] bg-white shadow-[0_0_0_1px_rgb(20_20_20/0.06),0_18px_36px_-16px_rgb(30_34_60/0.35)] sm:size-16 sm:rounded-[19px] lg:size-[76px] lg:rounded-[22px]'
 const mark = 'size-[27px] sm:size-[34px] lg:size-10'
@@ -54,7 +55,7 @@ const mark = 'size-[27px] sm:size-[34px] lg:size-10'
         <path data-light-out stroke="url(#feed-pulse-out)" stroke-width="3.5" stroke-linecap="round" />
       </svg>
 
-      <ul data-stagger class="relative grid grid-cols-5">
+      <ul data-stagger class="relative grid grid-cols-4">
         {tiles.map((t) => (
           <li data-reveal data-tile class="flex min-w-0 flex-col items-center text-center">
             <!-- A phone has room for the short name only; the full name and the note stay for screen readers -->
@@ -63,7 +64,9 @@ const mark = 'size-[27px] sm:size-[34px] lg:size-10'
             </span>
             <span class="text-[12.5px]/[18px] whitespace-nowrap text-ink-4 max-lg:sr-only lg:mt-0.5">{t.note}</span>
             <span data-feed-tile class:list={[tile, 'mt-[7px] sm:mt-3 lg:mt-3.5']}>
-              {t.logo ? <img src={t.logo} alt="" width="40" height="40" class={mark} /> : t.icon === 'video' ? (
+              {t.logo ? <img src={t.logo} alt="" width="40" height="40" class={mark} /> : t.icon === 'audio' ? (
+                <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="8.5" y="2.8" width="7" height="11.4" rx="3.5" fill="#3361ff" /><path d="M5.6 11.2a6.4 6.4 0 0 0 12.8 0M12 17.6v3.4M8.8 21h6.4" stroke="#3361ff" stroke-opacity=".55" stroke-width="1.8" stroke-linecap="round" /></svg>
+              ) : t.icon === 'video' ? (
                 <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3" fill="#3361ff" /><path d="m16.5 10.2 4-2.4c.4-.2.9.1.9.5v7.4c0 .4-.5.7-.9.5l-4-2.4v-3.6Z" fill="#3361ff" opacity=".55" /></svg>
               ) : (
                 <svg class={mark} viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 2.8h8.2L19 7.6V20a1.2 1.2 0 0 1-1.2 1.2H6A1.2 1.2 0 0 1 4.8 20V4A1.2 1.2 0 0 1 6 2.8Z" fill="#eaf0ff" stroke="#3361ff" stroke-width="1.4" /><path d="M8.2 11.5h7.6M8.2 14.5h7.6M8.2 17.5h4.6" stroke="#3361ff" stroke-width="1.4" stroke-linecap="round" /></svg>
@@ -90,6 +93,7 @@ const mark = 'size-[27px] sm:size-[34px] lg:size-10'
         <span class="mt-[7px] text-[11.5px]/4 font-medium tracking-[-0.01em] whitespace-nowrap text-ink-3 sm:mt-3 sm:text-[13.5px]/5 sm:text-ink-1 lg:text-[14.5px]">The SOP</span>
         <span class="text-[11.5px]/4 whitespace-nowrap text-ink-4 sm:text-[12.5px]/[18px] lg:mt-0.5">Updated and signed off</span>
       </p>
+      <p data-reveal class="relative mx-auto mt-12 max-w-[440px] text-center text-[13px]/[1.55] text-ink-4">In the live demo, the chat threads are sample conversations. Slack connects in your own copy of Sopee.</p>
     </div>
   </div>
 </section>

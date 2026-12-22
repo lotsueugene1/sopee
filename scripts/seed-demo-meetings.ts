@@ -1,11 +1,14 @@
-// Demo meetings for the demo workspace: notetaker meetings linked to its meeting conversations,
-// one with a full transcript, one stopped from the meeting chat, one that didn't get in.
+// Demo meetings for the demo workspace, added the way people add them in Meetings: transcripts
+// saved from a meeting app (two linked to its meeting conversations, one full transcript from this
+// morning) and recordings made in the browser (one where nobody could be heard, one too long for
+// Sopee to read). Every status and message is one the real upload paths produce.
 // seed-demo.ts calls seedMeetings() for a fresh workspace; run this file on its own to add them
 // to an existing one without rebuilding it (it refuses if the workspace already has meetings):
 //
 //   node scripts/seed-demo-meetings.ts          "VECINTI" (or SEED_ORG_NAME), local stack
 import { createClient } from '@aws-amplifygen3/backend-client-js'
 import { readFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 
 type Db = ReturnType<typeof createClient>
 
@@ -23,31 +26,33 @@ export async function seedMeetings(db: Db, orgId: string) {
   const convs = must(await db.from('conversation').select('id, channel, started_at').eq('org_id', orgId).eq('source', 'meeting').order('started_at', { ascending: false }), 'meeting conversations') as { id: string; channel: string; started_at: string }[]
   const now = Date.now()
   let n = 0
-  const ref = () => `demo-${orgId}-${++n}`
-
-  // The workspace has the notetaker switched on
-  must(await db.from('integration').upsert({ org_id: orgId, provider: 'notetaker', status: 'connected', account_label: 'Recall.ai', connected_by: owner.user_id, connected_at: iso(now - 30 * 24 * 60 * MIN) }, { onConflict: 'org_id,provider' }).select('id'), 'notetaker integration')
 
   const audit: Record<string, unknown>[] = []
-  const requested = (id: string, label: string, at: number, platform: string, by = owner) => audit.push({
-    org_id: orgId, actor_user_id: by.user_id, actor_label: by.display_name, action: 'meeting.requested', target_type: 'meeting', target_id: id, target_label: label, detail: { platform, consent_confirmed: true }, at: iso(at),
+  const event = (action: string, id: string, label: string, at: number, detail: Record<string, unknown>, by: typeof owner | null = owner) => audit.push({
+    org_id: orgId, actor_user_id: by?.user_id ?? null, actor_label: by?.display_name ?? 'Sopee', action, target_type: 'meeting', target_id: id, target_label: label, detail, at: iso(at),
   })
-  const sopee = (action: string, id: string, label: string, at: number, detail: Record<string, unknown>) => audit.push({
-    org_id: orgId, actor_user_id: null, actor_label: 'Sopee', action, target_type: 'meeting', target_id: id, target_label: label, detail, at: iso(at),
-  })
+  // What the transcript and recording routes log (server/api/meetings/transcript.post.ts, audio.post.ts)
+  const added = (id: string, label: string, at: number, lines: number, speakers: number) =>
+    event('meeting.transcript_added', id, label, at, { lines, speakers, platform: 'other', consent_confirmed: true })
+  const recorded = (id: string, label: string, at: number) =>
+    event('meeting.recording_added', id, label, at, { format: 'webm', platform: 'other', consent_confirmed: true })
 
-  // 1–2. The weekly incident reviews whose decisions are already in the workspace
+  // 1–2. The weekly incident reviews whose decisions are already in the workspace: transcripts
+  // saved from the meeting app and added after each review
   for (const c of convs.slice(0, 2)) {
     const start = Date.parse(c.started_at)
     const end = start + 34 * MIN
-    const m = must(await db.from('meeting').insert({
-      org_id: orgId, url: 'https://vecinti.zoom.us/j/84512345678?pwd=demo', platform: 'zoom', title: c.channel, status: 'done', provider: 'recall', external_id: ref(),
-      requested_by: owner.user_id, consent_attested_at: iso(start - 2 * MIN), conversation_id: c.id, started_at: iso(start), ended_at: iso(end),
-      media_deleted_at: iso(end + 6 * MIN), created_at: iso(start - 2 * MIN),
-    }).select('id').single(), 'incident review meeting') as { id: string }
-    const lines = (must(await db.from('message').select('id').eq('conversation_id', c.id), 'lines') as unknown[]).length
-    requested(m.id, c.channel, start - 2 * MIN, 'zoom')
-    sopee('meeting.transcribed', m.id, c.channel, end + 5 * MIN, { lines })
+    const at = end + 4 * MIN
+    const id = randomUUID()
+    must(await db.from('meeting').insert({
+      id, org_id: orgId, url: null, platform: 'other', title: c.channel, status: 'done', provider: 'upload',
+      requested_by: owner.user_id, consent_attested_at: iso(at), conversation_id: c.id, started_at: iso(start), ended_at: iso(end), created_at: iso(at),
+    }).select('id').single(), 'incident review meeting')
+    must(await db.from('conversation').update({ external_id: `upload:${id}` }).eq('id', c.id).select('id'), 'incident review conversation')
+    const lines = must(await db.from('message').select('author_name').eq('conversation_id', c.id), 'lines') as { author_name: string }[]
+    added(id, c.channel, at, lines.length, new Set(lines.map((l) => l.author_name)).size)
+    event('meeting.transcribed', id, c.channel, at + MIN, { lines: lines.length }, null)
+    n++
   }
 
   // 3. A full transcript from this morning
@@ -65,34 +70,40 @@ export async function seedMeetings(db: Db, orgId: string) {
     say('Speaker 5', 139, 'I’ll update the vendor intake form once it’s approved.'),
   ]
   const title = 'Vendor onboarding sync'
-  const conv = must(await db.from('conversation').insert({ org_id: orgId, source: 'meeting', channel: title, title, external_id: `recall:${ref()}`, started_at: transcript[0]!.sent_at }).select('id').single(), 'vendor conversation') as { id: string }
-  must(await db.from('message').insert(transcript.map((t) => ({ ...t, org_id: orgId, conversation_id: conv.id }))).select('id'), 'vendor transcript')
   const vendorEnd = start + 23 * MIN
-  const vendor = must(await db.from('meeting').insert({
-    org_id: orgId, url: 'https://meet.google.com/qwe-rtyu-iop', platform: 'google_meet', title, status: 'done', provider: 'recall', external_id: `${ref()}`,
-    requested_by: owner.user_id, consent_attested_at: iso(start - MIN), conversation_id: conv.id, started_at: iso(start), ended_at: iso(vendorEnd),
-    media_deleted_at: iso(vendorEnd + 5 * MIN), created_at: iso(start - MIN),
-  }).select('id').single(), 'vendor meeting') as { id: string }
-  requested(vendor.id, title, start - MIN, 'google_meet')
-  sopee('meeting.transcribed', vendor.id, title, vendorEnd + 4 * MIN, { lines: transcript.length })
+  const vendorAt = vendorEnd + 3 * MIN
+  const vendor = randomUUID()
+  const conv = must(await db.from('conversation').insert({ org_id: orgId, source: 'meeting', channel: title, title, external_id: `upload:${vendor}`, started_at: transcript[0]!.sent_at }).select('id').single(), 'vendor conversation') as { id: string }
+  must(await db.from('message').insert(transcript.map((t) => ({ ...t, org_id: orgId, conversation_id: conv.id }))).select('id'), 'vendor transcript')
+  must(await db.from('meeting').insert({
+    id: vendor, org_id: orgId, url: null, platform: 'other', title, status: 'done', provider: 'upload',
+    requested_by: owner.user_id, consent_attested_at: iso(vendorAt), conversation_id: conv.id, started_at: iso(start), ended_at: iso(vendorEnd), created_at: iso(vendorAt),
+  }).select('id').single(), 'vendor meeting')
+  added(vendor, title, vendorAt, transcript.length, new Set(transcript.map((t) => t.author_name)).size)
+  event('meeting.transcribed', vendor, title, vendorAt + MIN, { lines: transcript.length }, null)
+  n++
 
-  // 4. Someone asked it to stop from the meeting chat
-  const pStart = now - 3 * 24 * 60 * MIN
-  const pricing = must(await db.from('meeting').insert({
-    org_id: orgId, url: 'https://teams.microsoft.com/l/meetup-join/19%3ameeting_demo/0', platform: 'teams', title: 'Quarterly pricing sync', status: 'cancelled', provider: 'recall', external_id: ref(),
-    status_detail: `Stopped from the meeting chat by ${named('Daniel')}. Nothing was kept.`, requested_by: owner.user_id, consent_attested_at: iso(pStart - MIN),
-    started_at: iso(pStart), ended_at: iso(pStart + 3 * MIN), media_deleted_at: iso(pStart + 6 * MIN), created_at: iso(pStart - MIN),
-  }).select('id').single(), 'stopped meeting') as { id: string }
-  requested(pricing.id, 'Quarterly pricing sync', pStart - MIN, 'teams')
-  sopee('meeting.stopped', pricing.id, 'Quarterly pricing sync', pStart + 3 * MIN, { by: named('Daniel') })
+  // 4. A recording longer than Sopee reads from one meeting (server/api/meetings/audio/transcribed.post.ts)
+  const pAt = now - 3 * 24 * 60 * MIN
+  const pricing = randomUUID()
+  const tooLong = 'It’s longer than Sopee reads from one meeting, about two hours of talk. Split it into parts and add each one.'
+  must(await db.from('meeting').insert({
+    id: pricing, org_id: orgId, url: null, platform: 'other', title: 'Quarterly pricing sync', status: 'failed', provider: 'upload', external_id: `audio/${pricing}.webm`,
+    status_detail: tooLong, requested_by: owner.user_id, consent_attested_at: iso(pAt), media_deleted_at: iso(pAt + 25 * MIN), created_at: iso(pAt),
+  }).select('id').single(), 'too long recording')
+  recorded(pricing, 'Quarterly pricing sync', pAt)
+  event('meeting.recording_failed', pricing, 'Quarterly pricing sync', pAt + 25 * MIN, { reason: tooLong }, null)
+  n++
 
-  // 5. Nobody let it in
-  const bStart = now - 6 * 24 * 60 * MIN
-  const board = must(await db.from('meeting').insert({
-    org_id: orgId, url: 'https://vecinti.zoom.us/j/89900011122', platform: 'zoom', title: 'Board prep', status: 'failed', provider: 'recall', external_id: ref(),
-    status_detail: 'Waiting room timeout', requested_by: owner.user_id, consent_attested_at: iso(bStart), ended_at: iso(bStart + 10 * MIN), created_at: iso(bStart),
-  }).select('id').single(), 'failed meeting') as { id: string }
-  requested(board.id, 'Board prep', bStart, 'zoom')
+  // 5. A recording where nobody could be heard
+  const bAt = now - 6 * 24 * 60 * MIN
+  const board = randomUUID()
+  must(await db.from('meeting').insert({
+    id: board, org_id: orgId, url: null, platform: 'other', title: 'Board prep', status: 'done', provider: 'upload', external_id: `audio/${board}.webm`,
+    status_detail: 'Nobody could be heard in the recording', requested_by: owner.user_id, consent_attested_at: iso(bAt), media_deleted_at: iso(bAt + 3 * MIN), created_at: iso(bAt),
+  }).select('id').single(), 'silent recording')
+  recorded(board, 'Board prep', bAt)
+  n++
 
   must(await db.from('audit_event').insert(audit).select('id'), 'meeting audit')
   return n

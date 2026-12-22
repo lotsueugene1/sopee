@@ -13,7 +13,7 @@ const canRecord = ref(false)
 onMounted(async () => (canRecord.value = await sopee.recordingsAvailable()))
 const { meetings, canEdit, decisions } = sopee
 const { dayLabel, clockTime } = useFormat()
-const { blocked, live, loadSetup } = useNotetaker(canRecord)
+const { offered, blocked, live, loadSetup } = useNotetaker()
 onMounted(() => loadSetup())
 
 const filter = useQueryValue('show', 'all', ['all', 'live', 'transcribed', 'other'])
@@ -31,7 +31,7 @@ const searched = computed(() => {
     .filter((m) => !q || `${meetingName(m)} ${PLATFORM_LABEL[m.platform]} ${m.requestedBy?.name ?? ''} ${m.statusDetail ?? ''}`.toLowerCase().includes(q))
 })
 
-// Filters: which platform, how it went, who sent the notetaker, and whether decisions came of it
+// Filters: which platform, how it went, who added it, and whether decisions came of it
 const withDecisions = computed(() => new Set(decisions.value.map((d) => d.conversationId)))
 const STATES = Object.keys(MEETING_STATE_LABEL) as MeetingState[]
 const filters = useListFilters(searched, () => [
@@ -73,8 +73,8 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
   <div class="flex min-h-full flex-col">
     <UiPageHeader title="Meetings" hidden>
       <template v-if="canEdit" #actions>
-        <UiButton :variant="blocked ? 'primary' : undefined" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> {{ canRecord ? 'Add recording or transcript' : 'Add transcript' }}</UiButton>
-        <UiButton :variant="blocked ? undefined : 'primary'" :disabled="!!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
+        <UiButton :variant="offered && !blocked ? undefined : 'primary'" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> {{ canRecord ? 'Add recording or transcript' : 'Add transcript' }}</UiButton>
+        <UiButton v-if="offered" :variant="blocked ? undefined : 'primary'" :disabled="!!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
       </template>
     </UiPageHeader>
 
@@ -137,11 +137,11 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
     <UiEmpty v-else-if="meetings.length" class="border-t-[0.5px] border-line" title="No meetings match" body="Try another filter or search." >
       <template #icon><PhVideoCamera :size="20" weight="fill" /></template>
     </UiEmpty>
-    <UiEmpty v-else class="border-t-[0.5px] border-line" title="No meetings yet" :body="canEdit ? 'Add a transcript saved from Zoom, Google Meet or Teams, or send the notetaker to a call. Sopee finds the decisions in what was said.' : 'When someone adds a meeting transcript or sends the notetaker to a call, it shows up here.'">
+    <UiEmpty v-else class="border-t-[0.5px] border-line" title="No meetings yet" :body="canEdit ? `${canRecord ? 'Record a meeting or add a recording or transcript' : 'Add a transcript saved from your meeting app'}${offered ? ', or send the notetaker to a call' : ''}. Sopee finds the decisions in what was said.` : 'When someone adds a meeting recording or transcript, it shows up here.'">
       <template #icon><PhVideoCamera :size="20" weight="fill" /></template>
       <div v-if="canEdit" class="flex flex-wrap justify-center gap-2">
         <UiButton variant="primary" @click="adding = true"><PhFileText weight="fill" aria-hidden="true" /> {{ canRecord ? 'Add recording or transcript' : 'Add transcript' }}</UiButton>
-        <UiButton v-if="!blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
+        <UiButton v-if="offered && !blocked" @click="sending = true"><PhPlus weight="bold" aria-hidden="true" /> Send notetaker</UiButton>
       </div>
     </UiEmpty>
 

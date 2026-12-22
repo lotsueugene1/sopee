@@ -22,7 +22,9 @@ async function start(id: IntegrationProvider) {
   else if (id === 'notetaker') notify('Meeting notetaker switched on')
 }
 
-const connectedCount = computed(() => rows.value.filter((r) => r.connection).length)
+// The notetaker is run by this Sopee itself: where it hasn't been set up, it isn't offered at all
+const offered = computed(() => rows.value.filter((r) => r.auth !== 'built_in' || r.setup?.available))
+const connectedCount = computed(() => offered.value.filter((r) => r.connection).length)
 const monitored = computed(() => sopee.channels.value.filter((c) => c.enabled).length)
 
 const GROUP_ICON = { conversations: PhChatsCircle, sops: PhBooks } as const
@@ -33,7 +35,7 @@ const matches = (text: string) => text.toLowerCase().includes(query.value.trim()
 // Uploading needs no connection, so its tile shows under All only
 const showUpload = computed(() => show.value === 'all' && matches('Upload a file Word PDF Markdown text SOP'))
 const groups = computed(() => GROUPS
-  .map((g) => ({ ...g, items: rows.value.filter((r) => r.group === g.id && (show.value === 'all' || r.connection) && matches(`${r.name} ${r.summary}`)) }))
+  .map((g) => ({ ...g, items: offered.value.filter((r) => r.group === g.id && (show.value === 'all' || r.connection) && matches(`${r.name} ${r.summary}`)) }))
   .filter((g) => g.items.length || (g.id === 'sops' && showUpload.value)))
 </script>
 
@@ -43,8 +45,8 @@ const groups = computed(() => GROUPS
 
     <UiToolbar>
       <UiSearch v-model="query" placeholder="Search integrations" :width="260" class="max-sm:w-full!" />
-      <UiFilterPills v-model="show" label="Show" :options="[{ value: 'all', label: 'All', count: rows.length + 1 }, { value: 'connected', label: 'Connected', count: connectedCount }]" />
-      <template #meta>{{ connectedCount }} of {{ rows.length }} connected<template v-if="monitored"> · {{ monitored }} {{ monitored === 1 ? 'channel' : 'channels' }} monitored</template></template>
+      <UiFilterPills v-model="show" label="Show" :options="[{ value: 'all', label: 'All', count: offered.length + 1 }, { value: 'connected', label: 'Connected', count: connectedCount }]" />
+      <template #meta>{{ connectedCount }} of {{ offered.length }} connected<template v-if="monitored"> · {{ monitored }} {{ monitored === 1 ? 'channel' : 'channels' }} monitored</template></template>
     </UiToolbar>
 
     <p v-if="setupError" role="alert" class="mx-5 mb-3 rounded-[10px] bg-bad-soft px-3.5 py-2.5 text-[13px] text-bad">{{ setupError }}</p>

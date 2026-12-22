@@ -1,7 +1,7 @@
 // Builds the "VECINTI" demo workspace in the real database: users, members, SOPs with history,
 // conversations, sample decisions checked against the demo's decision authority rules with the real
-// check, open revisions routed through the real approval rules, notetaker
-// meetings (scripts/seed-demo-meetings.ts), trainings with quizzes and certificates (scripts/seed-demo-trainings.ts),
+// check, open revisions routed through the real approval rules, meeting transcripts and recordings
+// (scripts/seed-demo-meetings.ts), trainings with quizzes and certificates (scripts/seed-demo-trainings.ts),
 // and the audit log.
 //
 //   node scripts/seed-demo.ts            local stack (must be running)

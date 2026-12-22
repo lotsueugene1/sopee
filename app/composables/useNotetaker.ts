@@ -6,20 +6,23 @@ export interface NotetakerBlock {
   action?: { label: string; to: string }
 }
 
-/** Whether this workspace can send the meeting notetaker right now, and why not. */
-/** `recordings`: whether this Sopee can transcribe recordings, so the notice can offer them */
-export function useNotetaker(recordings?: Ref<boolean>) {
+/**
+ * Whether this workspace can send the meeting notetaker right now, and why not. A Sopee that
+ * hasn't been connected to a recording service doesn't offer the notetaker at all, so nothing
+ * about it shows there; recordings and transcripts are added from Meetings either way.
+ */
+export function useNotetaker() {
   const sopee = useSopee()
   const { byId, loadSetup, setupError } = useIntegrations()
   const row = computed(() => byId('notetaker')!)
 
+  /** Whether this Sopee offers the notetaker: false while still checking, too */
+  const offered = computed(() => !!row.value.setup?.available)
+
   const blocked = computed<NotetakerBlock | null>(() => {
     const r = row.value
     const admin = sopee.isAdmin.value
-    if (r.setup && !r.setup.available) {
-      return { title: 'The meeting notetaker isn’t available yet', body: `This Sopee deployment hasn’t been connected to a recording service. You can still add ${recordings?.value ? 'recordings and transcripts' : 'transcripts saved'} from your meeting app.` }
-    }
-    if (!r.setup && !r.connection) return null // still checking
+    if (!offered.value) return null // not offered here, or still checking
     if (r.connection?.status !== 'connected') {
       return {
         title: 'The meeting notetaker is switched off',
@@ -38,5 +41,5 @@ export function useNotetaker(recordings?: Ref<boolean>) {
   })
 
   const live = computed(() => sopee.meetings.value.filter((m) => isLive(m.status)))
-  return { row, blocked, live, loadSetup, setupError }
+  return { row, offered, blocked, live, loadSetup, setupError }
 }

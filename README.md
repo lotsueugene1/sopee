@@ -24,7 +24,7 @@ Sopee is an entry in the [Amplify your Ideas competition](https://builder.aws.co
 
 ## Try it
 
-The live demo needs no sign-up. You land in VECINTI, a made-up company, as the person who looks after its procedures. There are changes waiting for approval, decisions that have not reached a document yet, and a library to read through. Nothing is locked, so open a change request, read the evidence and decide.
+The live demo needs no sign-up. You land in VECINTI, a made-up company, as the person who looks after its procedures. There are changes waiting for approval, decisions that have not reached a document yet, and a library to read through. Open a change request, read the evidence and decide. Home starts with the decisions Sopee is holding because the person who made them wasn't allowed to, such as Michael Osei's new refund rule. Everyone shares this one workspace, so those examples and the team stay as they are for the next visitor; try your own cases in Settings → Decision authority → Try it.
 
 - **Start at the website**: [sopee-landing.amplify.app](https://sopee-landing.amplify.app) has a short tour film and a button into the demo.
 - **Or go straight in**: [sopee.amplify.app](https://sopee.amplify.app) opens the demo workspace.
@@ -164,6 +164,15 @@ aws amplifygen3 deploy -e production
 ```
 
 A new SES account sends only to addresses it has verified until AWS grants it production access. Without these settings a deployed Sopee sends no email, and notifications stay under the bell. Locally, email goes to the local stack's Mailpit, whose inbox address is `mail_url` in `amplify.local.json`; if its SMTP port isn't 1025, set `SMTP_PORT` in `.env`.
+
+A deployment that offers the demo to everyone can keep its showcase the same for each visitor:
+
+```sh
+aws amplifygen3 var set NUXT_DEMO_LOCKED_DECISIONS "DEC-1028,DEC-1043,DEC-1044" --env production   # nobody can confirm or dismiss these
+aws amplifygen3 var set NUXT_DEMO_LOCK_INTEGRATIONS true --env production                         # integrations and channels stay as they are
+aws amplifygen3 deploy -e production
+aws amplifygen3 db query --env production "update public.organization set members_locked = true where name = 'VECINTI'"   # members, their roles, titles and teams stay as they are
+```
 
 Locally, the open app runs the background work itself. To call the job route the way the workflow does, put a `CRON_SECRET` of 32 or more characters in `.env`, restart `aws amplifygen3 local run`, and `curl -X POST http://localhost:3000/api/jobs/run -H "Authorization: Bearer $CRON_SECRET" -H 'Content-Type: application/json' -d '{}'`.
 

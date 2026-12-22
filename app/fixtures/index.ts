@@ -29,7 +29,7 @@ export function fixturesAt(now: number): Fixtures {
 
 function createFixtures(now: number) {
   const ago = (minutes: number) => new Date(now - minutes * 60_000).toISOString()
-  /** The given month and day nearest to now (last, this or next year) as YYYY-MM-DD: "effective December 1" said this week */
+  /** The given month and day nearest to now (last, this or next year) as YYYY-MM-DD: "effective January 15" said this week */
   const nearestDay = (month: number, day: number) => {
     const year = new Date(now).getUTCFullYear()
     return [year - 1, year, year + 1]
@@ -68,7 +68,7 @@ function createFixtures(now: number) {
       occurredAt: ago(130),
       messages: [
         { id: 'm1', author: people.sarah, at: ago(130), text: "We've been having issues with customers requesting refunds after 30 days. I think we should reduce the refund window to 14 days." },
-        { id: 'm2', author: people.michael, at: ago(123), text: "Agreed. Let's make that effective starting December 1." },
+        { id: 'm2', author: people.james, at: ago(123), text: "Agreed. Let's make that effective starting January 15." },
       ],
     },
     {
@@ -242,7 +242,7 @@ function createFixtures(now: number) {
     confirmedBy: null, confirmedAt: null, supersededBy: null, detectedBy: 'sopee', evidence: d.evidenceMessageIds.map((messageId) => ({ messageId, role: 'context' as const })), impact: null,
   })
   const decisions: Decision[] = [
-    detected({ id: 'dec_refund', ref: 'DEC-1042', summary: 'Reduce the refund window to 14 days, effective December 1', quote: 'Reduce the refund window to 14 days, effective December 1.', rationale: 'Late refund requests after 30 days are a recurring support problem.', confidence: 0.91, status: 'pending', source: 'slack', channel: '#operations', conversationId: 'c_refund', evidenceMessageIds: ['m1', 'm2'], impactedTeams: ['Support', 'Finance', 'Legal'], detectedAt: ago(120) }),
+    detected({ id: 'dec_refund', ref: 'DEC-1042', summary: 'Reduce the refund window to 14 days, effective January 15', quote: 'Reduce the refund window to 14 days, effective January 15.', rationale: 'Late refund requests after 30 days are a recurring support problem.', confidence: 0.91, status: 'pending', source: 'slack', channel: '#operations', conversationId: 'c_refund', evidenceMessageIds: ['m1', 'm2'], impactedTeams: ['Support', 'Finance', 'Legal'], detectedAt: ago(120) }),
     detected({ id: 'dec_expense', ref: 'DEC-1041', summary: 'Raise automatic expense approval threshold to $1,000', quote: 'Anything over $1,000 still needs a director, and keep receipts mandatory.', rationale: 'The $500 threshold creates a two-week approval backlog.', confidence: 0.88, status: 'pending', source: 'slack', channel: '#finance', conversationId: 'c_expense', evidenceMessageIds: ['m3', 'm4'], impactedTeams: ['Finance'], detectedAt: ago(290) }),
     detected({ id: 'dec_oncall', ref: 'DEC-1039', summary: 'Escalate unacknowledged Sev-1 pages after 5 minutes', quote: 'Escalate to the secondary after 5 minutes for Sev-1, keep 15 for Sev-2.', rationale: 'Sev-1 pages went unacknowledged for 14 minutes twice this month.', confidence: 0.94, status: 'pending', source: 'meeting', channel: 'Weekly incident review', conversationId: 'c_oncall', evidenceMessageIds: ['m5', 'm6', 'm7'], impactedTeams: ['Engineering'], detectedAt: ago(1430) }),
     detected({ id: 'dec_onboarding', ref: 'DEC-1036', summary: 'Ship new-hire equipment five business days before start', quote: 'Five business days, tracked number sent to the hire and their manager.', rationale: 'New hires are starting without a laptop.', confidence: 0.86, status: 'pending', source: 'slack', channel: '#people-ops', conversationId: 'c_onboarding', evidenceMessageIds: ['m8', 'm9'], impactedTeams: ['People', 'IT'], detectedAt: ago(2870) }),
@@ -260,10 +260,10 @@ function createFixtures(now: number) {
 
   const revisions: FixtureRevision[] = [
     {
-      id: 'rev_refund', ref: 'REV-4287', title: 'Update refund window to 14 days', decisionId: 'dec_refund', documentId: 'd_refund', sectionId: 'd_refund_s1', baseVersion: 7, changeType: 'policy', effectiveOn: nearestDayIso(12, 1),
+      id: 'rev_refund', ref: 'REV-4287', title: 'Update refund window to 14 days', decisionId: 'dec_refund', documentId: 'd_refund', sectionId: 'd_refund_s1', baseVersion: 7, changeType: 'policy', effectiveOn: nearestDayIso(1, 15),
       before: documents[0]!.sections[1]!.body,
-      after: 'Customers are eligible for a refund under the conditions outlined in this policy.\n\nCustomers may request a refund within 14 days, effective December 1.\n\nRefunds are issued to the original method of payment.',
-      summary: 'Update the refund policy to reduce the refund window from 30 days to 14 days, effective December 1, based on a decision made in #operations.',
+      after: 'Customers are eligible for a refund under the conditions outlined in this policy.\n\nCustomers may request a refund within 14 days, effective January 15.\n\nRefunds are issued to the original method of payment.',
+      summary: 'Update the refund policy to reduce the refund window from 30 days to 14 days, effective January 15, based on a decision made in #operations.',
       status: 'pending', approvers: [pending(people.linda), pending(people.james)], createdAt: ago(120),
     },
     {

@@ -157,6 +157,8 @@ const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requeste
                       <template v-else>{{ a.person.role }}</template>
                     </p>
                     <p v-if="a.note && a.action !== 'skipped' && !(a.actedBy && a.actedBy.id !== a.person.id && a.action === 'approved')" class="mt-1 rounded-md bg-surface-well px-2 py-1 text-[12px] text-ink-2">“{{ a.note }}”</p>
+                    <!-- An Admin override signs a step for someone else; the database writes who did it and why on the step -->
+                    <p v-else-if="a.action === 'approved' && a.note?.startsWith('Admin override by ')" class="mt-1 rounded-md bg-surface-well px-2 py-1 text-[12px] text-pretty text-ink-2">{{ a.note }}</p>
                   </div>
                   <UiPill :tone="actionTone[a.action]" class="self-start">{{ a.action === 'approved' && a.meaning === 'review' ? 'Reviewed' : actionLabel[a.action] }}</UiPill>
                 </li>

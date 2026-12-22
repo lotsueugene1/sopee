@@ -168,7 +168,7 @@ export function buildWorkspace(raw: RawWorkspace) {
   const labelOf = (documentId: string, version: number) => labels.get(`${documentId}:${version}`)
   const auditEvents: AuditEvent[] = raw.audit.map((e) => ({
     id: String(e.id), at: e.at, actor: known(e.actor_user_id) ?? (e.actor_label && e.actor_label !== 'Sopee' ? { id: 'label', name: e.actor_label, initials: initials(e.actor_label) } : e.actor_user_id ? UNKNOWN : 'sopee'),
-    action: auditAction(e), code: e.action, subject: e.target_label || e.target_id, detail: auditDetail(e, labelOf),
+    action: auditAction(e), code: e.action, subject: selfAction(e) ? '' : e.target_label || e.target_id, detail: auditDetail(e, labelOf),
   }))
 
   const invitations: Invitation[] = raw.invitations
@@ -204,9 +204,12 @@ export function departmentRenamedMessage(d: { new: string; members: number; deci
   return `Renamed to ${d.new}${list ? `. The team is renamed in ${list} too` : ''}`
 }
 
+/** Someone joining is both who acted and who it's about, so the line names them once ("James Chen joined the workspace") */
+const selfAction = (e: { action: string; actor_user_id: string | null; target_id: string }) => e.action === 'member.joined' && e.actor_user_id === e.target_id
+
 const AUDIT_LABEL: Record<string, string> = {
   'organization.created': 'created the workspace',
-  'member.joined': 'joined',
+  'member.joined': 'joined the workspace',
   'member.invited': 'invited',
   'member.removed': 'removed',
   'member.left': 'left the workspace',

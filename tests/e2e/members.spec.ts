@@ -107,7 +107,7 @@ test('making someone a viewer drops them from a step that someone else on it can
   await expect(approverLine(page, 'Tom Alvarez')).toContainText('Pending')
   // Tom can still approve, so no admin step is added
   await expect(stepHeading(page, 'Admin approval')).toHaveCount(0)
-  await expect(page.getByText('As an admin you can approve for Tom Alvarez. It’s recorded as on their behalf.')).toBeVisible()
+  await expect(page.getByText(/As an admin you can approve for Tom Alvarez with Admin override in the .* menu\. It needs a reason\./)).toBeVisible()
 })
 
 test('a request for changes from someone who left holds the draft until it is edited, then their step goes to the admins', async ({ page }) => {

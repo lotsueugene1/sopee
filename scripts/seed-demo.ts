@@ -1,5 +1,6 @@
 // Builds the "VECINTI" demo workspace in the real database: users, members, SOPs with history,
-// conversations, decisions, open revisions routed through the real approval rules, notetaker
+// conversations, sample decisions checked against the demo's decision authority rules with the real
+// check, open revisions routed through the real approval rules, notetaker
 // meetings (scripts/seed-demo-meetings.ts), trainings with quizzes and certificates (scripts/seed-demo-trainings.ts),
 // and the audit log.
 //
@@ -20,6 +21,7 @@ import { seedCertificates, seedQuizzes, seedTrainings } from './seed-demo-traini
 import { addMonths, suggestCode } from '../shared/library.ts'
 import { sectionize } from '../server/services/documents/sectionize.ts'
 import { db, ensureUser, must, root } from './backend.ts'
+import { checkAuthority, type AuthorityRule } from '../shared/authority.ts'
 
 const RESET = process.argv.includes('--reset')
 // SEED_ORG_NAME seeds a second, throwaway workspace (to try a seed change without touching the demo one)
@@ -132,15 +134,16 @@ function demoPolicy(u: Record<string, string>, incidentDocId: string): ApprovalP
   }
 }
 
-/** Who may decide what in the demo workspace (shared/authority's rule shape) */
-function demoAuthority(u: Record<string, string>) {
+/** Who may decide what in the demo workspace (shared/authority's rule shape). Michael Osei matches none of them. */
+function demoAuthority(u: Record<string, string>): AuthorityRule[] {
   return [
     { id: 'owners', who: { people: [], titles: [], teams: [], roles: ['owner'] }, scope: { teams: [], changeTypes: [] }, note: 'The workspace owner can decide any change.' },
-    { id: 'head-of-ops', who: { people: [u.james!], titles: [], teams: [], roles: [] }, scope: { teams: ['Operations', 'Support'], changeTypes: [] }, note: 'Runs Operations and Customer Support.' },
+    { id: 'head-of-ops', who: { people: [u.james!], titles: [], teams: [], roles: [] }, scope: { teams: [], changeTypes: [] }, note: 'Head of Operations: decides any change, for any team.' },
+    { id: 'operations-manager', who: { people: [u.linda!], titles: [], teams: [], roles: [] }, scope: { teams: ['Operations'], changeTypes: [] }, note: 'Runs day-to-day Operations.' },
     { id: 'support-lead', who: { people: [], titles: ['Support Lead'], teams: [], roles: [] }, scope: { teams: ['Support'], changeTypes: ['procedure', 'contact', 'wording'] }, note: 'Runs the support process; policy changes go to the Head of Operations.' },
     { id: 'finance', who: { people: [u.priya!], titles: [], teams: [], roles: [] }, scope: { teams: ['Finance'], changeTypes: [] } },
     { id: 'legal', who: { people: [u.daniel!], titles: [], teams: [], roles: [] }, scope: { teams: ['Legal'], changeTypes: [] } },
-    { id: 'sre', who: { people: [], titles: ['SRE Lead'], teams: [], roles: [] }, scope: { teams: ['Engineering'], changeTypes: ['procedure', 'contact'] } },
+    { id: 'sre', who: { people: [], titles: ['SRE Lead'], teams: [], roles: [] }, scope: { teams: ['Engineering', 'Security'], changeTypes: [] }, note: 'Runs Engineering and Security.' },
     { id: 'admins-wording', who: { people: [], titles: [], teams: [], roles: ['admin'] }, scope: { teams: [], changeTypes: ['wording'] }, note: 'Admins can fix wording anywhere.' },
   ]
 }
@@ -315,6 +318,7 @@ async function main() {
     ]), 'audit')
   }
 
+  await settleSampleDecisions(orgId, users)
   await seedDocumentControl(orgId, docIds, users, deptIds)
   await seedMeetings(db as any, orgId)
   await seedTrainings(db as any, orgId)
@@ -324,6 +328,78 @@ async function main() {
 
   console.log(`seeded "${ORG_NAME}" (${orgId}): ${fx.documents.length} SOPs, ${HISTORY.length} past changes, ${fx.decisions.length} decisions`)
   console.log(`demo login: ${emailOf('me')} (password in ${process.env.DEMO_PASSWORD ? 'DEMO_PASSWORD' : '.secrets/demo-login.txt'})`)
+}
+
+// Who settled each sample decision: the person whose message made it final. Six sample decisions
+// have no conversation of their own, so each gets one message in a channel of its own, in the words
+// the decision quotes.
+const SETTLED_BY: Record<string, string> = {
+  'DEC-1030': 'Linda Park', 'DEC-1033': 'Daniel Reyes', 'DEC-1036': 'Linda Park', 'DEC-1039': 'James Chen', 'DEC-1041': 'James Chen', 'DEC-1042': 'James Chen',
+  'DEC-900': 'Daniel Reyes', 'DEC-902': 'James Chen', 'DEC-903': 'Tom Alvarez', 'DEC-904': 'James Chen', 'DEC-905': 'Aisha Bello',
+}
+const SETTLED_IN: Record<string, { by: string; channel: string; text: string }> = {
+  'DEC-1011': { by: 'James Chen', channel: '#people-ops', text: 'We are closing on the 31st this year.' },
+  'DEC-1014': { by: 'Priya Nair', channel: '#finance', text: 'Under six hours, economy.' },
+  'DEC-1018': { by: 'Tom Alvarez', channel: '#security', text: 'YubiKeys for anyone with prod access by end of quarter.' },
+  'DEC-1021': { by: 'Sarah Kim', channel: '#support', text: 'Enterprise gets a 2 hour first response.' },
+  'DEC-1025': { by: 'Tom Alvarez', channel: '#engineering', text: 'Retros biweekly from now on.' },
+  'DEC-1028': { by: 'Linda Park', channel: '#general', text: 'Starting January, no more assigned spots.' },
+}
+
+/**
+ * Checks the sample decisions against the demo's decision authority rules with the same check Sopee
+ * runs on every decision it detects (shared/authority), so each one says who made it and whether they
+ * were allowed to. They are sample data: their wording was written for the demo, not detected.
+ *
+ * One that is already drafted or published although its maker wasn't allowed to must have been
+ * confirmed first, so the sample records an admin who confirmed it: Linda Park, or James Chen when
+ * Linda made it. One that is still open stays held, waiting for someone who may confirm it.
+ */
+async function settleSampleDecisions(orgId: string, users: Record<string, string>) {
+  const rules = demoAuthority(users)
+  const members = must(await db.from('org_member').select('user_id, display_name, title, team, role').eq('org_id', orgId), 'members') as { user_id: string; display_name: string; title: string; team: string; role: string }[]
+  const person = (name: string) => members.find((m) => m.display_name === name) ?? (() => { throw new Error(`seed: no member named ${name}`) })()
+  const decisions = must(await db.from('decision').select('id, ref, status, impacted_teams, detected_at').eq('org_id', orgId), 'decisions') as { id: string; ref: string; status: string; impacted_teams: string[]; detected_at: string }[]
+  const revisions = must(await db.from('revision').select('decision_id, change_type, created_at').eq('org_id', orgId).order('created_at'), 'revisions') as { decision_id: string | null; change_type: string | null; created_at: string }[]
+  const held: string[] = []
+  for (const d of decisions) {
+    const fresh = SETTLED_IN[d.ref]
+    const name = fresh?.by ?? SETTLED_BY[d.ref]
+    if (!name) throw new Error(`seed: who settled ${d.ref}?`)
+    const maker = person(name)
+    const detected = new Date(d.detected_at).getTime()
+    let messageId: string
+    const set: Record<string, unknown> = {}
+    if (fresh) {
+      const at = new Date(detected - 5 * 60_000).toISOString()
+      const conv = must(await db.from('conversation').insert({ org_id: orgId, source: 'slack', channel: fresh.channel, started_at: at }).select('id').single(), `conv ${d.ref}`) as { id: string }
+      const msg = must(await db.from('message').insert({ org_id: orgId, conversation_id: conv.id, author_name: maker.display_name, author_title: maker.title, body: fresh.text, sent_at: at }).select('id').single(), `message ${d.ref}`) as { id: string }
+      must(await db.from('decision_evidence').insert({ org_id: orgId, decision_id: d.id, message_id: msg.id, role: 'decided' }), `evidence ${d.ref}`)
+      messageId = msg.id
+      set.conversation_id = conv.id
+    } else {
+      const evidence = must(await db.from('decision_evidence').select('message_id, message(author_name)').eq('decision_id', d.id), `evidence ${d.ref}`) as { message_id: string; message: { author_name: string } | null }[]
+      const theirs = evidence.find((e) => e.message?.author_name === name)
+      if (!theirs) throw new Error(`seed: ${d.ref} has no message from ${name}`)
+      must(await db.from('decision_evidence').update({ role: 'decided' }).eq('decision_id', d.id).eq('message_id', theirs.message_id).select('message_id'), `evidence role ${d.ref}`)
+      messageId = theirs.message_id
+    }
+    const first = revisions.find((r) => r.decision_id === d.id)
+    const changeType = (first?.change_type ?? null) as AuthorityRule['scope']['changeTypes'][number] | null
+    const v = checkAuthority(rules, { userId: maker.user_id, name: maker.display_name, title: maker.title, team: maker.team, role: maker.role as any }, { teams: d.impacted_teams, changeType })
+    const open = d.status === 'detected' || d.status === 'matched'
+    if (v.status !== 'authorized' && !open) {
+      const confirmer = person(name === 'Linda Park' ? 'James Chen' : 'Linda Park')
+      const drafted = first ? new Date(first.created_at).getTime() : detected + 120_000
+      set.confirmed_by = confirmer.user_id
+      set.confirmed_at = new Date(detected + Math.max(30_000, (drafted - detected) / 2)).toISOString()
+    } else if (v.status !== 'authorized') held.push(d.ref)
+    must(await db.from('decision').update({
+      ...set, decided_by_user_id: maker.user_id, decided_by_name: maker.display_name, decided_by_title: maker.title,
+      decided_message_id: messageId, authority: v.status, authority_reason: v.reason, change_type: changeType,
+    }).eq('id', d.id).select('id'), `authority ${d.ref}`)
+  }
+  console.log(`sample decisions checked against the authority rules: ${decisions.length}, held: ${held.join(', ') || 'none'}`)
 }
 
 /**

@@ -119,13 +119,19 @@ test('approving a change request publishes it, and its sections are indexed for 
   test.skip(!LOCAL, 'It changes data, so it runs only in the local test workspaces')
   await page.goto('/review/REV-4286')
   const review = page.getByRole('region', { name: 'Review', exact: true })
-  const approve = review.getByRole('button', { name: /approve for everyone & publish/i })
-  await approve.click()
-  await expect(approve).toHaveCount(0)
+  // The owner isn't on the chain, so it's an Admin override: it needs a reason, and says so on the step it signs
+  await page.getByRole('button', { name: 'More actions' }).click()
+  await page.getByRole('menuitem', { name: 'Admin override' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Admin override' })
+  const publish = dialog.getByRole('button', { name: 'Override and publish' })
+  await expect(publish).toBeDisabled()
+  await dialog.getByLabel('Why can’t this wait for the approvers?').fill('Priya is away and finance needs the new threshold this week.')
+  await publish.click()
+  await expect(dialog).toHaveCount(0)
   // Saved, not only shown: a fresh load still says so
   await page.reload()
   await expect(review.getByText(/Published as version/).first()).toBeVisible()
-  await expect(approve).toHaveCount(0)
+  await expect(review.getByText(/Admin override by .*: Priya is away/).first()).toBeVisible()
 
   // The publish queued its sections for the search index and ran them
   const { db } = await import('../../scripts/backend.ts')

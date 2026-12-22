@@ -53,11 +53,12 @@ if (!replacement || !threshold) throw new Error('The simulated Slack decisions a
 // ── decision authority ────────────────────────────────────────────────────────────────────
 const RULES = [
   { id: 'owners', who: { people: [], titles: [], teams: [], roles: ['owner'] }, scope: { teams: [], changeTypes: [] }, note: 'The workspace owner can decide any change.' },
-  { id: 'head-of-ops', who: { people: [idOf('James')], titles: [], teams: [], roles: [] }, scope: { teams: ['Operations', 'Support'], changeTypes: [] }, note: 'Runs Operations and Customer Support.' },
+  { id: 'head-of-ops', who: { people: [idOf('James')], titles: [], teams: [], roles: [] }, scope: { teams: [], changeTypes: [] }, note: 'Head of Operations: decides any change, for any team.' },
+  { id: 'operations-manager', who: { people: [idOf('Linda')], titles: [], teams: [], roles: [] }, scope: { teams: ['Operations'], changeTypes: [] }, note: 'Runs day-to-day Operations.' },
   { id: 'support-lead', who: { people: [], titles: ['Support Lead'], teams: [], roles: [] }, scope: { teams: ['Support'], changeTypes: ['procedure', 'contact', 'wording'] }, note: 'Runs the support process; policy changes go to the Head of Operations.' },
   { id: 'finance', who: { people: [idOf('Priya')], titles: [], teams: [], roles: [] }, scope: { teams: ['Finance'], changeTypes: [] } },
   { id: 'legal', who: { people: [idOf('Daniel')], titles: [], teams: [], roles: [] }, scope: { teams: ['Legal'], changeTypes: [] } },
-  { id: 'sre', who: { people: [], titles: ['SRE Lead'], teams: [], roles: [] }, scope: { teams: ['Engineering'], changeTypes: ['procedure', 'contact'] } },
+  { id: 'sre', who: { people: [], titles: ['SRE Lead'], teams: [], roles: [] }, scope: { teams: ['Engineering', 'Security'], changeTypes: [] }, note: 'Runs Engineering and Security.' },
   { id: 'admins-wording', who: { people: [], titles: [], teams: [], roles: ['admin'] }, scope: { teams: [], changeTypes: ['wording'] }, note: 'Admins can fix wording anywhere.' },
 ]
 const bad = await call('/api/decisions/authority', { orgId: org.id, rules: [{ id: 'x', who: { people: [], titles: [], teams: [], roles: [] }, scope: { teams: [], changeTypes: [] } }] })
@@ -72,7 +73,7 @@ check('a decision’s authority can’t be set from the browser', !!forged.error
 const after = must(await admin.from('decision').select(DECISIONS).in('id', [replacement.id, threshold.id]), 'rechecked')
 const rep = after.find((d) => d.id === replacement.id)
 const thr = after.find((d) => d.id === threshold.id)
-check('James is authorized by his own rule now, not just as an admin', rep.authority === 'authorized' && /Operations or Support/.test(rep.authority_reason), rep.authority_reason)
+check('James is authorized by his own rule now, not just as an admin', rep.authority === 'authorized' && /can decide any change/.test(rep.authority_reason), rep.authority_reason)
 check('Michael still needs confirming', thr.authority === 'unauthorized' && !thr.confirmed_at, thr)
 
 // ── confirming ────────────────────────────────────────────────────────────────────────────

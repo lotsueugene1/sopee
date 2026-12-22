@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { CHANGE_TYPES, renameTeamIn, type ChangeType } from './workflow'
+import { CHANGE_TYPES, renameTeamIn, type ChangeType } from './workflow/index.ts'
 
 /*
  * Decision authority: who may make which decisions. The AI reads a conversation and says what was

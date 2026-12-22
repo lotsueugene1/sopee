@@ -182,6 +182,22 @@ try {
   check('Members read their workspace’s decision authority rules', !rules.error && readRules.data?.length === 1, JSON.stringify({ rules: rules.error, readRules }))
   const writeRules = await A.client.from('decision_authority').update({ rules: [] }).eq('org_id', orgId).select()
   check('Decision authority rules are saved only through the server, even by owners', !!writeRules.error || writeRules.data?.length === 0, JSON.stringify(writeRules))
+  // The save route refuses in a locked workspace (the shared demo). Needs the local app running.
+  const appUrl = process.env.APP_URL ?? 'http://localhost:3004'
+  const token = (await A.client.auth.getSession()).data?.session?.access_token
+  const saveRules = (body) => fetch(`${appUrl}/api/decisions/authority`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: JSON.stringify(body) })
+  const appUp = await fetch(`${appUrl}/login`).then((r) => r.ok, () => false)
+  if (appUp && token) {
+    const ownerOnly = [{ id: 'owners', who: { people: [], titles: [], teams: [], roles: ['owner'] }, scope: { teams: [], changeTypes: [] }, note: '' }]
+    await service.from('organization').update({ members_locked: true }).eq('id', orgId)
+    const lockedSave = await saveRules({ orgId, rules: [...ownerOnly, { ...ownerOnly[0], id: 'admins', who: { ...ownerOnly[0].who, roles: ['admin'] } }] })
+    const lockedText = await lockedSave.text()
+    const afterLocked = await service.from('decision_authority').select('rules').eq('org_id', orgId).single()
+    check('A locked workspace refuses saving decision authority rules, even for its owner', lockedSave.status === 403 && /shared demo/.test(lockedText) && afterLocked.data?.rules?.length === 1, `${lockedSave.status} ${lockedText.slice(0, 160)}`)
+    await service.from('organization').update({ members_locked: false }).eq('id', orgId)
+    const unlockedSave = await saveRules({ orgId, rules: ownerOnly })
+    check('An unlocked workspace saves decision authority rules through the server', unlockedSave.status === 200, `${unlockedSave.status} ${(await unlockedSave.text()).slice(0, 160)}`)
+  } else console.log(`SKIP  The decision authority save route (no app at ${appUrl})`)
   const outsiderRules = await C.client.from('decision_authority').select('rules').eq('org_id', orgId)
   check('Outsiders cannot read a workspace’s decision authority rules', outsiderRules.data?.length === 0 || !!outsiderRules.error, JSON.stringify(outsiderRules))
   for (const table of ['job', 'webhook_event', 'external_identity']) {

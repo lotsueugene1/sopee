@@ -14,6 +14,8 @@
  * People are locked in the database instead (organization.members_locked, set with SQL): nobody
  * signed in to that workspace can remove a member or change their role, which browsers do
  * directly and the database refuses, or their title, team or name, which these routes refuse.
+ * The same flag keeps the decision authority rules as they are: browsers can't write them, and
+ * the one route that saves them refuses. The Try it panel still tests edits that aren't saved.
  */
 
 /** Whether this workspace is the shared demo one */
@@ -62,6 +64,13 @@ export async function membersLocked(orgIds: string[]): Promise<boolean> {
   if (!orgIds.length) return false
   const { data } = await admin().from('organization').select('id').in('id', orgIds).eq('members_locked', true).limit(1)
   return !!data?.length
+}
+
+/** Refuses saving decision authority rules in a locked workspace, so every visitor gets the same result */
+export async function assertRulesUnlocked(orgId: string) {
+  if (await membersLocked([orgId])) {
+    throw createError({ statusCode: 403, statusMessage: 'Decision authority rules stay as they are in this shared demo, so every visitor gets the same result. Try your own changes in Try it: nothing there is saved.' })
+  }
 }
 
 /** Refuses changing who is in a locked workspace, or their name, title, team or role. */

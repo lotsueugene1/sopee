@@ -14,6 +14,8 @@ const sopee = useSopee()
 const { notify } = useToast()
 const { timeAgo } = useFormat()
 const readonly = computed(() => !sopee.isAdmin.value)
+// The shared demo keeps its rules for the next visitor; edits here can still be tried in Try it
+const locked = computed(() => sopee.org.value.locked)
 
 const clone = (rules: AuthorityRule[]) => JSON.parse(JSON.stringify(rules)) as AuthorityRule[]
 const rules = ref<AuthorityRule[]>(clone(sopee.authorityRules.value))
@@ -91,10 +93,11 @@ const waiting = computed(() => sopee.decisions.value.filter((d) => d.kind === 'd
         {{ sopee.authorityCustomized.value ? `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'} · last saved ${sopee.authorityUpdatedAt.value ? timeAgo(sopee.authorityUpdatedAt.value) : ''}` : 'Using the default: owners and admins can decide anything.' }}
         <template v-if="waiting"> · <NuxtLink to="/decisions?filter=confirm" class="text-ink-2 hover:underline">{{ waiting }} {{ waiting === 1 ? 'decision needs' : 'decisions need' }} confirming</NuxtLink></template>
         <template v-if="readonly"> · Only owners and admins can change these.</template>
+        <template v-else-if="locked"> · In this shared demo the rules stay as they are for the next visitor. Change them here to see the effect in Try it; nothing is saved.</template>
       </p>
       <div v-if="!readonly" class="flex items-center gap-2">
         <UiButton v-if="dirty" variant="ghost" @click="rules = clone(sopee.authorityRules.value)">Discard changes</UiButton>
-        <UiButton variant="primary" :disabled="!dirty || saving || !!issues.length" @click="save">{{ saving ? 'Saving…' : 'Save rules' }}</UiButton>
+        <UiButton v-if="!locked" variant="primary" :disabled="!dirty || saving || !!issues.length" @click="save">{{ saving ? 'Saving…' : 'Save rules' }}</UiButton>
       </div>
     </div>
 

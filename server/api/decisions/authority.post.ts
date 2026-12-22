@@ -8,11 +8,13 @@ const Body = z.object({ orgId: z.string().uuid(), rules: z.array(z.unknown()).ma
  * Saves the workspace's decision authority rules (owners and admins), then checks every decision
  * still waiting on someone against them again, so the list reflects the rules in force.
  * Confirmed and dismissed decisions, and ones already drafted, keep what they have.
+ * A locked workspace (the shared demo) keeps its rules: this refuses to save them.
  */
 export default defineEventHandler(async (event) => {
   const parsed = Body.safeParse(await readBody(event))
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: 'Invalid request' })
   const who = await member(event, parsed.data.orgId, 'admin')
+  await assertRulesUnlocked(parsed.data.orgId)
   const rules = AuthorityRulesSchema.safeParse(parsed.data.rules)
   if (!rules.success) throw createError({ statusCode: 400, statusMessage: rules.error.issues[0]?.message ?? 'The rules are not valid' })
   const issues = validateAuthority(rules.data as AuthorityRule[])

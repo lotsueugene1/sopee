@@ -1,6 +1,6 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { changeSources, impactFrom, needsConfirmation, readyToDraft, sourceMessages } from '#shared/decisions'
+import { changeSources, heldBecause, impactFrom, needsConfirmation, notReadyReason, readyToDraft, sourceMessages } from '#shared/decisions'
 import { slackChange, slackConversationKey, slackMentions, slackText, slackTime, threadTitle } from '#shared/slack'
 import type { ChangeSet, Member, Revision, SopDocument } from '#shared/types/sopee'
 import { verifySlackRequest } from '~~/server/services/conversations/slack'
@@ -27,6 +27,18 @@ describe('decisions that need someone to settle them', () => {
     expect(readyToDraft({ kind: 'decision', authority: 'unauthorized', confirmedAt: '2026-12-09T10:00:00Z' })).toBe(true)
     expect(readyToDraft({ kind: 'proposal', authority: 'authorized', confirmedAt: null })).toBe(false)
     expect(readyToDraft({ kind: 'suggestion', authority: 'unchecked', confirmedAt: null })).toBe(false)
+  })
+  it('says why a decision is held: not allowed, or nobody to check', () => {
+    expect(heldBecause('unauthorized')).toBe('The person who made it isn’t allowed to.')
+    expect(heldBecause('unclear')).toBe('Sopee couldn’t tell who made it, so it can’t check their authority.')
+  })
+  it('refuses drafting with the reason that fits', () => {
+    const base = { ref: 'DEC-1', kind: 'decision' as const, confirmedAt: null }
+    expect(notReadyReason({ ...base, authority: 'unauthorized' })).toBe('DEC-1 needs confirming first. The person who made it isn’t allowed to.')
+    expect(notReadyReason({ ...base, authority: 'unclear' })).toBe('DEC-1 needs confirming first. Sopee couldn’t tell who made it, so it can’t check their authority.')
+    expect(notReadyReason({ ...base, authority: 'unclear', confirmedAt: '2026-12-09T10:00:00Z' })).toBeNull()
+    expect(notReadyReason({ ...base, authority: 'authorized' })).toBeNull()
+    expect(notReadyReason({ ...base, kind: 'proposal', authority: 'authorized' })).toBe('DEC-1 is a proposal, not a decision yet. Nothing changes until someone decides it.')
   })
   it('a change rests on the messages its analysis named, or on all of the decision’s, the deciding one among them', () => {
     const section = { sectionId: 's1', documentId: 'd', documentNumber: 'SUP-001', documentTitle: 'Refunds', number: '1', heading: 'h', reason: 'r', change: 'c', confidence: 0.9 }

@@ -91,3 +91,20 @@ export function needsConfirmation(d: { kind: DecisionKind; authority: AuthorityS
 export function readyToDraft(d: { kind: DecisionKind; authority: AuthorityStatus; confirmedAt: string | null }): boolean {
   return d.kind === 'decision' && (!!d.confirmedAt || (d.authority !== 'unauthorized' && d.authority !== 'unclear'))
 }
+
+/**
+ * Why a decision waits for someone to confirm it, in one sentence: the rules say the person who made
+ * it isn't allowed to, or Sopee couldn't match them to a member, so it has nothing to check.
+ */
+export function heldBecause(authority: AuthorityStatus): string {
+  return authority === 'unclear'
+    ? 'Sopee couldn’t tell who made it, so it can’t check their authority.'
+    : 'The person who made it isn’t allowed to.'
+}
+
+/** Why changes can't be drafted from it yet, for refusing the request; null when they can */
+export function notReadyReason(d: { ref: string; kind: DecisionKind; authority: AuthorityStatus; confirmedAt: string | null }): string | null {
+  if (readyToDraft(d)) return null
+  if (d.kind !== 'decision') return `${d.ref} is a ${d.kind}, not a decision yet. Nothing changes until someone decides it.`
+  return `${d.ref} needs confirming first. ${heldBecause(d.authority)}`
+}

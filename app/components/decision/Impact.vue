@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { PhArrowsClockwise, PhCheckCircle, PhFileMagnifyingGlass, PhPencilSimple, PhWarningCircle } from '@phosphor-icons/vue'
 import type { ChangeType } from '#shared/workflow'
-import { changeSources, needsConfirmation, readyToDraft, type ImpactSection } from '#shared/decisions'
+import { changeSources, heldBecause, needsConfirmation, readyToDraft, type ImpactSection } from '#shared/decisions'
 import type { Decision, Revision } from '#shared/types/sopee'
 
 /**
@@ -34,7 +34,7 @@ const existing = computed(() => sopee.revisions.value.filter((r) => r.decisionId
 const existingSet = computed(() => sopee.changeSets.value.find((c) => c.decisionId === decision.id && c.status !== 'rejected' && c.status !== 'stale') ?? null)
 const blocked = computed(() => {
   if (decision.kind !== 'decision') return `${decision.kind === 'proposal' ? 'A proposal' : 'A suggestion'} doesn’t change the SOPs yet. Once someone decides it, Sopee finds what it changes.`
-  if (needsConfirmation(decision)) return 'Confirm the decision first: the person who made it isn’t allowed to under the decision authority rules.'
+  if (needsConfirmation(decision)) return `Confirm the decision first. ${heldBecause(decision.authority)}`
   if (decision.status === 'dismissed') return 'This decision was dismissed.'
   if (!readyToDraft(decision)) return 'This decision can’t be drafted from yet.'
   return null

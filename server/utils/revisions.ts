@@ -1,4 +1,4 @@
-import { readyToDraft, type AuthorityStatus, type DecisionKind } from '#shared/decisions'
+import { notReadyReason, type AuthorityStatus, type DecisionKind } from '#shared/decisions'
 import { DEFAULT_SETTINGS, changeSource, effectivePolicy, route, validate, type ChangeType, type RoutingContext } from '#shared/workflow'
 
 /*
@@ -98,9 +98,8 @@ export async function decisionForChange(db: MemberDb, orgId: string, decisionId:
   const { data } = await db.from('decision').select('id, ref, summary, confidence, impacted_teams, status, org_id, kind, authority, confirmed_at, conversation(source)').eq('id', decisionId).maybeSingle()
   if (!data || data.org_id !== orgId) throw createError({ statusCode: 404, statusMessage: 'That decision no longer exists' })
   if (data.status === 'dismissed') throw createError({ statusCode: 409, statusMessage: `${data.ref} was dismissed. Restore it before drafting from it.` })
-  if (!readyToDraft({ kind: data.kind as DecisionKind, authority: data.authority as AuthorityStatus, confirmedAt: data.confirmed_at })) {
-    throw createError({ statusCode: 409, statusMessage: data.kind === 'decision' ? `${data.ref} needs confirming first: the person who made it isn’t allowed to under the decision authority rules.` : `${data.ref} is a ${data.kind}, not a decision yet.` })
-  }
+  const why = notReadyReason({ ref: data.ref, kind: data.kind as DecisionKind, authority: data.authority as AuthorityStatus, confirmedAt: data.confirmed_at })
+  if (why) throw createError({ statusCode: 409, statusMessage: why })
   return { id: data.id, summary: data.summary, confidence: Number(data.confidence), impacted_teams: data.impacted_teams ?? [], source: (data as any).conversation?.source ?? null }
 }
 

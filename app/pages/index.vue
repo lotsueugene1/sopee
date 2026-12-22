@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import type { Figure } from '~/components/ui/Figures.vue'
-import { PhBooks, PhChatCenteredText, PhClock, PhHouse, PhPulse, PhSealCheck, PhGitPullRequest } from '@phosphor-icons/vue'
+import { PhBooks, PhChatCenteredText, PhClock, PhHandPalm, PhHouse, PhPulse, PhSealCheck, PhGitPullRequest } from '@phosphor-icons/vue'
 import { BookCheck, CalendarClock } from 'lucide-vue-next'
 import { reviewState } from '#shared/library'
+import { heldBecause, needsConfirmation } from '#shared/decisions'
 
 const { timeAgo, hour, calendarDay, today } = useFormat()
 
 definePageMeta({ crumbs: [{ label: 'Home' }] })
 useHead({ title: 'Home · Sopee' })
 
-const { reviewQueue, openDecisions, documents, auditEvents, decisionById, documentById, timeToApproval, revisions, me } = useSopee()
+const { decisions, reviewQueue, openDecisions, documents, auditEvents, decisionById, documentById, timeToApproval, revisions, me } = useSopee()
 const { user } = useAuth()
 
 const greeting = computed(() => {
@@ -40,6 +41,10 @@ const attention = computed(() =>
     .sort((a, b) => (a.status === 'changes_requested' ? -1 : 0) - (b.status === 'changes_requested' ? -1 : 0) || +new Date(b.createdAt) - +new Date(a.createdAt))
     .slice(0, 5),
 )
+
+// Decisions Sopee holds until someone with the authority confirms them, newest first
+const held = computed(() => decisions.value.filter(needsConfirmation).sort((a, b) => +new Date(b.detectedAt) - +new Date(a.detectedAt)))
+const heldMeta = computed(() => `${held.value.length} ${held.value.length === 1 ? 'decision' : 'decisions'} waiting for someone who may confirm ${held.value.length === 1 ? 'it' : 'them'}`)
 
 const changesAsked = computed(() => reviewQueue.value.filter((r) => r.status === 'changes_requested').length)
 const ttaTrend = computed(() => {
@@ -77,6 +82,21 @@ const row = 'flex items-center gap-3 border-b-[0.5px] border-line-soft px-4 py-3
     <UiPageHeader :title="`${greeting}, ${firstName}`" :description="standing" />
 
     <div class="flex min-w-0 flex-col gap-3">
+      <UiTray v-if="held.length" :icon="PhHandPalm" title="Held: needs someone with authority" :meta="heldMeta" data-testid="held-decisions">
+        <template #actions><NuxtLink to="/decisions?authority=needs" :class="trayLink">View all</NuxtLink></template>
+        <NuxtLink v-for="d in held.slice(0, 5)" :key="d.id" :to="`/decisions/${d.ref}`" :class="[row, 'items-start']">
+          <BrandSource :kind="d.source" :size="18" class="mt-0.5" />
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-[13px]/5 font-medium text-ink-1">{{ d.summary }}</p>
+            <p class="truncate text-[12px]/4 text-ink-4">
+              <span class="font-mono">{{ d.ref }}</span> · {{ d.decidedBy ? (d.decidedBy.title ? `${d.decidedBy.name}, ${d.decidedBy.title}` : d.decidedBy.name) : 'Someone Sopee couldn’t identify' }} · {{ d.channel }} · {{ timeAgo(d.detectedAt) }}
+            </p>
+            <p class="mt-1 text-[12.5px]/5 text-ink-2">{{ d.authorityReason || heldBecause(d.authority) }}</p>
+          </div>
+          <UiPill tone="warn" dot class="shrink-0">{{ d.authority === 'unclear' ? 'Couldn’t tell who' : 'Not allowed' }}</UiPill>
+        </NuxtLink>
+      </UiTray>
+
       <UiTray :icon="PhHouse" title="Overview" meta="right now">
         <UiFigures :figures="tiles" />
       </UiTray>

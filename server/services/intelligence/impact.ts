@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
-import { readyToDraft, type AuthorityStatus, type DecisionImpact, type DecisionKind, type ImpactSection } from '#shared/decisions'
+import { notReadyReason, readyToDraft, type AuthorityStatus, type DecisionImpact, type DecisionKind, type ImpactSection } from '#shared/decisions'
 import { CHANGE_TYPES } from '#shared/workflow'
 import { searchSections, syncIndex } from '../retrieval'
 
@@ -94,6 +94,8 @@ export interface DecisionContext {
   saidIds: string[]
   /** Changes can be drafted from it: a decision nobody has to confirm, or one that was confirmed */
   ready: boolean
+  authority: AuthorityStatus
+  confirmedAt: string | null
   status: string
 }
 
@@ -101,7 +103,8 @@ export interface DecisionContext {
 export function assertReady(c: DecisionContext) {
   if (c.status === 'dismissed') throw createError({ statusCode: 409, statusMessage: `${c.ref} was dismissed. Restore it first.` })
   if (c.ready) return
-  throw createError({ statusCode: 409, statusMessage: c.kind === 'decision' ? `${c.ref} needs confirming first: the person who made it isn’t allowed to under the decision authority rules.` : `${c.ref} is a ${c.kind}, not a decision yet. Nothing changes until someone decides it.` })
+  const why = notReadyReason({ ref: c.ref, kind: c.kind as DecisionKind, authority: c.authority, confirmedAt: c.confirmedAt })
+  if (why) throw createError({ statusCode: 409, statusMessage: why })
 }
 
 /** The decision and what was said, read through the caller's session (RLS checks they can see it) */
@@ -118,6 +121,7 @@ export async function decisionContext(db: Db, orgId: string, decisionId: string)
     id: d.id, ref: d.ref, orgId, kind: d.kind, summary: d.summary, detail: d.detail ?? '', scopeNote: d.scope_note ?? '',
     effectiveOn: d.effective_on, changeType: d.change_type, teams: d.impacted_teams ?? [], said, saidIds: evidence.map((e) => e.message!.id),
     ready: readyToDraft({ kind: d.kind as DecisionKind, authority: d.authority as AuthorityStatus, confirmedAt: d.confirmed_at }), status: d.status,
+    authority: d.authority as AuthorityStatus, confirmedAt: d.confirmed_at,
   }
 }
 

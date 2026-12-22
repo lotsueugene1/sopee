@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
   const provider = providerParam(event)
   const { orgId } = await readBody<{ orgId?: string }>(event)
   const who = await member(event, orgId, 'admin')
+  await assertIntegrationsUnlocked(orgId!)
   const missing = missingVars(provider)
   if (missing.length) {
     console.info(`[integrations] ${provider} unavailable: set ${missing.join(', ')}`)

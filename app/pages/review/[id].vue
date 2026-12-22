@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { PhBooks, PhChatsCircle, PhPencilSimple } from '@phosphor-icons/vue'
-import { FileText, Link2, MoreHorizontal, XCircle } from 'lucide-vue-next'
+import { FileText, Link2, MoreHorizontal, ShieldAlert, XCircle } from 'lucide-vue-next'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui'
 import { changeSources, sourceMessages } from '#shared/decisions'
 
@@ -68,8 +68,8 @@ async function perform(fn: () => Promise<{ error: string | null; status?: string
   busy.value = false
   notify(r.error ?? ok(r.status))
 }
-const approve = (mode: 'approve' | 'approve_all') =>
-  perform(() => sopee.act(revision.value!.id, mode), (s) =>
+const approve = (mode: 'approve' | 'approve_all', note?: string) =>
+  perform(() => sopee.act(revision.value!.id, mode, note), (s) =>
     s === 'published' ? (partOf.value ? `Published all ${partOf.value.revisionIds.length} documents in ${partOf.value.ref} together` : `Published ${document.value.title} as version ${document.value.versionLabel ?? 'today'}`)
     : s === 'stale' ? `Not published: the ${wholeDocument.value ? 'document' : 'section'} changed since this draft was written`
     : s === 'approved' && partOf.value ? `Approved. Publishes with the rest of ${partOf.value.ref} once they’re approved`
@@ -80,6 +80,13 @@ async function copyLink() {
   await navigator.clipboard.writeText(window.location.href)
   notify('Link copied')
 }
+
+// Admin override: an admin approves every remaining step for its approvers, giving a reason (the database insists on one)
+const overriding = ref(false)
+const waitingOn = computed(() => [...new Set((revision.value?.approvers ?? []).filter((a) => a.action === 'pending' && a.person.id !== viewerId.value).map((a) => a.person.name))])
+const canOverride = computed(() => !!revision.value && sopee.isAdmin.value && (revision.value.status === 'pending' || revision.value.status === 'changes_requested')
+  && waitingOn.value.length > 0 && !(revision.value.proposedBy?.id === viewerId.value && !revision.value.selfApproval))
+const override = (reason: string) => approve('approve_all', reason)
 
 const canReject = computed(() => !!revision.value && (revision.value.status === 'pending' || revision.value!.status === 'changes_requested') && (sopee.isAdmin.value || revision.value!.approvers.some((a) => a.person.id === viewerId.value)))
 
@@ -99,8 +106,11 @@ const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 tex
             <DropdownMenuContent align="end" :side-offset="6" class="z-50 w-52 rounded-[10px] bg-surface-card p-1 shadow-pop ring-[0.5px] ring-line-card">
               <DropdownMenuItem :class="menuItem" @select="copyLink"><Link2 class="size-4" aria-hidden="true" /> Copy link</DropdownMenuItem>
               <DropdownMenuItem v-if="decision" :class="menuItem" @select="navigateTo(`/decisions/${decision.ref}`)"><FileText class="size-4" aria-hidden="true" /> View decision {{ decision.ref }}</DropdownMenuItem>
-              <template v-if="canReject">
+              <template v-if="canOverride || canReject">
                 <DropdownMenuSeparator class="my-1 h-px bg-line-soft" />
+              </template>
+              <DropdownMenuItem v-if="canOverride" :class="menuItem" @select="overriding = true"><ShieldAlert class="size-4" aria-hidden="true" /> Admin override</DropdownMenuItem>
+              <template v-if="canReject">
                 <DropdownMenuItem :class="[menuItem, '!text-bad']" @select="reject"><XCircle class="size-4" aria-hidden="true" /> Reject revision</DropdownMenuItem>
               </template>
             </DropdownMenuContent>
@@ -162,5 +172,6 @@ const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 tex
     </div>
 
     <ReviewRequestChangesDialog v-model:open="requesting" @submit="requestChanges" />
+    <ReviewOverrideDialog v-model:open="overriding" :waiting-on="waitingOn" @submit="override" />
   </div>
 </template>

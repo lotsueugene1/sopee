@@ -224,6 +224,9 @@ const AUDIT_LABEL: Record<string, string> = {
   'change_set.published': 'published change request',
   'revision.drafted': 'drafted revision',
   'revision.approved': 'approved',
+  'revision.override': 'used Admin override to approve',
+  'channel.enabled': 'started reading',
+  'channel.disabled': 'stopped reading',
   'revision.request_changes': 'requested changes',
   'revision.reject': 'rejected',
   'revision.published': 'published',
@@ -305,6 +308,9 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'revision.discarded': 'Draft discarded',
   'revision.proposed': 'Change proposed',
   'revision.approved': 'Change approved',
+  'revision.override': 'Admin override',
+  'channel.enabled': 'Channel turned on',
+  'channel.disabled': 'Channel turned off',
   'revision.request_changes': 'Changes requested',
   'revision.reject': 'Change rejected',
   'revision.published': 'Change published',
@@ -385,6 +391,7 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if (e.action === 'change_set.published' && typeof d.documents === 'number') return `${d.documents} ${d.documents === 1 ? 'document' : 'documents'} published together`
   if (e.action === 'decision_authority.updated' && typeof d.rules === 'number') return `${d.rules} ${d.rules === 1 ? 'rule' : 'rules'}${typeof d.changed === 'number' && d.changed ? ` · ${d.changed} open ${d.changed === 1 ? 'decision' : 'decisions'} re-checked with a new result` : ''}`
   if (e.action === 'decision.superseded' && typeof d.by === 'string') return `Overturned by ${d.by}`
+  if (e.action === 'revision.override' && typeof d.reason === 'string') return `${d.all_steps ? 'Every remaining step' : 'The current step'}, on behalf of its approvers. Reason: ${d.reason}`
   // Someone could no longer approve: "Aisha Bello is now a viewer. “SOP owner” goes to the owners and admins"
   if (e.action === 'revision.approvers_changed' && typeof d.reason === 'string') {
     const step = typeof d.step === 'string' && d.step ? `“${d.step}”` : 'The step'

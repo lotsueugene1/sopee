@@ -97,6 +97,20 @@ try {
   check('Nobody is promoted to owner', !!toOwner.error || toOwner.data?.length === 0, JSON.stringify(toOwner))
   await A.client.from('org_member').update({ role: 'approver' }).eq('org_id', orgId).eq('user_id', B.id)
 
+  // A shared demo workspace keeps its people: even its owner can't change roles or remove anyone
+  const unlock = await A.client.from('organization').update({ members_locked: false }).eq('id', orgId).select()
+  check('Browsers cannot change the members lock', !!unlock.error, JSON.stringify(unlock))
+  await service.from('organization').update({ members_locked: true }).eq('id', orgId)
+  const lockedRole = await A.client.from('org_member').update({ role: 'viewer' }).eq('org_id', orgId).eq('user_id', B.id).select()
+  check('A locked workspace refuses role changes', lockedRole.error?.code === '42501' && /shared demo/.test(lockedRole.error?.message ?? ''), JSON.stringify(lockedRole))
+  const lockedRemove = await A.client.from('org_member').delete().eq('org_id', orgId).eq('user_id', B.id).select()
+  check('A locked workspace refuses removing members', lockedRemove.error?.code === '42501', JSON.stringify(lockedRemove))
+  const stillThere = await A.client.from('org_member').select('role').eq('org_id', orgId).eq('user_id', B.id).single()
+  check('…and nothing changed', stillThere.data?.role === 'approver', JSON.stringify(stillThere))
+  await service.from('organization').update({ members_locked: false }).eq('id', orgId)
+  const unlockedRole = await A.client.from('org_member').update({ title: 'Checker' }).eq('org_id', orgId).eq('user_id', B.id).select()
+  check('An unlocked workspace still allows member changes', unlockedRole.data?.length === 1, JSON.stringify(unlockedRole))
+
   // Assistant conversations and ratings belong to the person who had them, owners included
   const convo = await B.client.from('assistant_conversation').insert({ org_id: orgId, title: 'B private', turns: [], history: [], notes: [] }).select('id, user_id').single()
   check('A member saves an assistant conversation, as themselves', !convo.error && convo.data.user_id === B.id, JSON.stringify(convo))
@@ -244,8 +258,22 @@ try {
   const bRow = reasked.data?.approval.find((x) => x.approver_user_id === B.id)
   check('Editing the title also sends it back to whoever asked, with their note kept', reasked.data?.status === 'pending' && bRow?.action === 'pending' && bRow?.note === 'Too long', JSON.stringify(reasked))
   await B.client.rpc('act_on_revision', { p_revision: held.data.id, p_action: 'request_changes', p_note: 'Still too long' })
-  const pastRequest = await A.client.rpc('act_on_revision', { p_revision: held.data.id, p_action: 'approve' })
+  const pastRequest = await A.client.rpc('act_on_revision', { p_revision: held.data.id, p_action: 'approve', p_note: 'Covering for B' })
   check('A request for changes is not skipped: approving the last step does not publish past it', pastRequest.data === 'pending', JSON.stringify(pastRequest))
+
+  // Admin override: approving for other approvers needs a reason, written on each step and in the audit log
+  const over = await service.from('revision').insert({ org_id: orgId, ref: 'REV-OVR', title: 'override', document_id: doc.data.id, section_id: sec.data.id, base_version: 3, before: 'Refunds within 21 business days.', after: 'Refunds within 10 business days.' }).select('id').single()
+  await service.from('approval').insert({ org_id: orgId, revision_id: over.data.id, stage: 1, stage_label: 'Ops', mode: 'all', approver_user_id: B.id })
+  const noReason = await A.client.rpc('act_on_revision', { p_revision: over.data.id, p_action: 'approve_all', p_note: '   ' })
+  check('An admin override without a reason is refused', noReason.error?.code === '22023', JSON.stringify(noReason))
+  const notTurnNoReason = await A.client.rpc('act_on_revision', { p_revision: over.data.id, p_action: 'approve' })
+  check('So is approving someone else’s step without one', notTurnNoReason.error?.code === '22023', JSON.stringify(notTurnNoReason))
+  const withReason = await A.client.rpc('act_on_revision', { p_revision: over.data.id, p_action: 'approve_all', p_note: 'B is on leave' })
+  const overRows = await A.client.from('approval').select('action, note').eq('revision_id', over.data.id)
+  const overAudit = await service.from('audit_event').select('action, detail').eq('org_id', orgId).eq('target_id', 'REV-OVR')
+  check('With a reason it publishes, signs each step with it and logs it', withReason.data === 'published'
+    && overRows.data?.every((x) => x.action === 'approved' && /^Admin override by .+: B is on leave$/.test(x.note))
+    && overAudit.data?.some((x) => x.action === 'revision.override' && x.detail?.reason === 'B is on leave'), JSON.stringify({ withReason, overRows, overAudit }))
 
   // ── Library document control ───────────────────────────────────────────────────────────
   const editTitle = await A.client.from('document').update({ title: 'Renamed' }).eq('id', doc.data.id).select('id')
@@ -378,6 +406,10 @@ try {
   check('Audit history cannot be edited', !!editAudit.error || editAudit.data?.length === 0, JSON.stringify(editAudit))
   const secrets = await A.client.from('integration_credential').select('*')
   check('OAuth credentials are unreachable from the browser, even for owners', secrets.error?.code === '42501', JSON.stringify(secrets))
+  const addIntegration = await A.client.from('integration').insert({ org_id: orgId, provider: 'slack', status: 'connected' }).select('id')
+  check('Browsers cannot connect an integration directly, even as owner', !!addIntegration.error, JSON.stringify(addIntegration))
+  const editChannels = await A.client.from('monitored_channel').update({ enabled: true }).eq('org_id', orgId).select('id')
+  check('Nor turn channels on or off directly', !!editChannels.error || (editChannels.data?.length ?? 0) === 0, JSON.stringify(editChannels))
 } catch (e) {
   failures++
   console.error('ERROR', e)

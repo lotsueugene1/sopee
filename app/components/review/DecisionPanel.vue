@@ -21,7 +21,7 @@ const { revision, decision, conversation, viewerId = '', isAdmin = false, canEdi
   /** The label of the version this change became, once published */
   publishedLabel?: string | null
 }>()
-const emit = defineEmits<{ approve: [mode: 'approve' | 'approve_all']; edit: []; requestChanges: [] }>()
+const emit = defineEmits<{ approve: [mode: 'approve']; edit: []; requestChanges: [] }>()
 
 const open = computed(() => revision.status === 'pending' || revision.status === 'changes_requested')
 const pending = computed(() => revision.approvers.filter((a) => a.action === 'pending'))
@@ -182,13 +182,12 @@ const actionLabel = { pending: 'Pending', approved: 'Approved', changes_requeste
       <div v-else class="flex flex-col gap-2">
         <p v-if="ownChange" class="text-right text-[12px]/4 text-ink-4">You proposed this change, so someone else has to approve it.</p>
         <p v-else-if="myTurn" class="text-right text-[12px]/4 text-ink-4">Signed as <strong class="font-medium text-ink-2">{{ myName }}</strong>, meaning {{ myMeaning === 'approval' ? 'you approve it for use' : 'you reviewed it' }}.</p>
-        <p v-else-if="!myTurn && isAdmin && othersPending.length" class="text-right text-[12px]/4 text-ink-4">As an admin you can approve for {{ list(othersPending) }}. It’s recorded as on their behalf.</p>
+        <p v-else-if="!myTurn && isAdmin && othersPending.length" class="text-right text-[12px]/4 text-ink-4">As an admin you can approve for {{ list(othersPending) }} with Admin override in the <span aria-label="more actions">⋯</span> menu. It needs a reason.</p>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <UiButton v-if="canRequestChanges" :disabled="busy" @click="emit('requestChanges')">Request changes</UiButton>
           <UiButton v-if="canEdit" :disabled="busy" @click="emit('edit')"><PencilLine aria-hidden="true" /> Edit draft</UiButton>
           <UiButton v-if="ownChange" variant="primary" disabled>Waiting for {{ list(waitingFor) }}</UiButton>
           <UiButton v-else-if="myTurn" variant="primary" :disabled="busy" @click="emit('approve', 'approve')"><Check aria-hidden="true" /> {{ remainingAfterMine.length ? 'Approve' : 'Approve & publish' }}</UiButton>
-          <UiButton v-else-if="isAdmin" variant="primary" :disabled="busy" @click="emit('approve', 'approve_all')"><Check aria-hidden="true" /> Approve for everyone &amp; publish</UiButton>
           <UiButton v-else variant="primary" disabled>Waiting for {{ list(waitingFor) }}</UiButton>
         </div>
       </div>

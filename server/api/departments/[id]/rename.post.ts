@@ -15,6 +15,8 @@ export default defineEventHandler(async (event) => {
   const parsed = Body.safeParse(await readBody(event))
   if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues[0]?.message ?? 'Invalid request' })
   const who = await member(event, parsed.data.orgId, 'admin')
+  // Renaming a department renames the team of everyone in it
+  await assertMembersUnlocked(parsed.data.orgId)
   if (!isUuid(id)) throw createError({ statusCode: 400, statusMessage: 'Missing department' })
 
   const db = admin()

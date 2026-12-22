@@ -26,6 +26,7 @@ export default defineEventHandler(async (event) => {
   const db = admin()
   const { data: d } = await db.from('decision').select('id, ref, org_id, kind, status, impacted_teams, change_type, confirmed_at, authority').eq('id', id).maybeSingle()
   if (!d || d.org_id !== b.orgId) throw createError({ statusCode: 404, statusMessage: 'That decision no longer exists' })
+  if (b.action !== 'restore') await assertDecisionUnlocked(b.orgId, d.ref)
 
   const dir = await loadDirectory(b.orgId)
   const me = makerFor(dir, { userId: who.userId, name: who.name })

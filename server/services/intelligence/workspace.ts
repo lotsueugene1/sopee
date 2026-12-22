@@ -81,10 +81,12 @@ export async function recheckOpenDecisions(orgId: string): Promise<{ rechecked: 
   const db = admin()
   const dir = await loadDirectory(orgId)
   const { data: open } = await db.from('decision')
-    .select('id, kind, impacted_teams, change_type, decided_by_user_id, decided_by_name, decided_by_title, authority, authority_reason')
+    .select('id, ref, kind, impacted_teams, change_type, decided_by_user_id, decided_by_name, decided_by_title, authority, authority_reason')
     .eq('org_id', orgId).in('status', ['detected', 'matched']).is('confirmed_at', null).neq('kind', 'suggestion').neq('authority', 'unchecked')
+  // The shared demo's examples keep their result, whatever a visitor does to the rules or members
+  const locked = await demoLockedRefs(orgId)
   let changed = 0
-  for (const d of open ?? []) {
+  for (const d of (open ?? []).filter((x) => !locked.has(x.ref.toUpperCase()))) {
     const maker = makerFor(dir, { userId: d.decided_by_user_id, name: d.decided_by_name, title: d.decided_by_title })
     const v = checkAuthority(dir.rules, maker, { teams: d.impacted_teams ?? [], changeType: (d.change_type ?? null) as ChangeType | null })
     // Whoever can confirm it now hears about it, once each

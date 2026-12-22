@@ -31,7 +31,7 @@ const REVISION_COLUMNS = 'id, org_id, ref, title, decision_id, document_id, sect
 function friendlyError(error: { code?: string; message?: string } | null | undefined, fallback = 'Something went wrong. Try again.'): string {
   if (!error) return fallback
   const m = error.message ?? ''
-  if (error.code === '42501' || /permission|not allowed|cannot/i.test(m)) return /your turn|on behalf|outsider|only/i.test(m) ? m.charAt(0).toUpperCase() + m.slice(1) + '.' : 'You don’t have permission to do that.'
+  if (error.code === '42501' || /permission|not allowed|cannot/i.test(m)) return /your turn|on behalf|outsider|only|shared demo/i.test(m) ? m.charAt(0).toUpperCase() + m.slice(1) + '.' : 'You don’t have permission to do that.'
   if (error.code === 'WRITE_CONFLICT') return 'That conflicts with something that already exists, or you don’t have permission.'
   if (error.code === 'P0002' || error.code === '55000' || error.code === '22023') return m.charAt(0).toUpperCase() + m.slice(1) + '.'
   return fallback
@@ -488,7 +488,7 @@ export function useSopee() {
 
   // ── channels ───────────────────────────────────────────────────────────────────────────
   const setChannelEnabled = (id: string, enabled: boolean) =>
-    run((db) => db.from('monitored_channel').update({ enabled }).eq('id', id).select('id').single(), 'Could not update the channel.')
+    viaApi(`/api/integrations/${channels.value.find((c) => c.id === id)?.provider ?? 'slack'}/channels/${id}`, { enabled }, 'Could not update the channel.')
 
   return {
     status, loadError, memberships, orgId, ensureLoaded, refresh, switchOrg, reset,

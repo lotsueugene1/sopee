@@ -25,6 +25,7 @@ onMounted(() => loadSetup(true))
 const FLASH: Record<string, string> = {
   denied: 'Connection cancelled. Nothing was connected.',
   expired: 'That connection attempt expired. Try again.',
+  locked: 'Integrations stay as they are in this shared demo, so every visitor sees the same connected channels.',
   forbidden: 'Only owners and admins can connect integrations.',
   failed: 'The provider didn’t complete the connection. Try again; if it keeps failing, check the app’s client ID, secret and redirect URL.',
 }

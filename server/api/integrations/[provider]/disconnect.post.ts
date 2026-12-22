@@ -5,6 +5,7 @@ export default defineEventHandler(async (event) => {
   const provider = providerParam(event)
   const { orgId } = await readBody<{ orgId?: string }>(event)
   const who = await member(event, orgId, 'admin')
+  await assertIntegrationsUnlocked(orgId!)
   const db = admin()
   const { data: integ } = await db.from('integration').select('id, integration_credential(access_token)').eq('org_id', orgId!).eq('provider', provider).maybeSingle()
   if (!integ) {

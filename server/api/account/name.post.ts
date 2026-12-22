@@ -16,6 +16,9 @@ export default defineEventHandler(async (event) => {
   const who = await member(event, parsed.data.orgId)
   const name = parsed.data.name.replace(/\s+/g, ' ')
 
+  const { data: mine } = await admin().from('org_member').select('org_id').eq('user_id', who.userId)
+  await assertMembersUnlocked((mine ?? []).map((m) => m.org_id))
+
   const { error: authError } = await authAdmin().updateUser({ userId: who.userId, data: { name } })
   if (authError) {
     console.warn('[account] rename failed', authError.code, authError.message)

@@ -7,6 +7,7 @@ export default defineEventHandler(async (event) => {
   if (provider !== 'slack') throw createError({ statusCode: 400, statusMessage: 'Only Slack has channels' })
   const { orgId } = await readBody<{ orgId?: string }>(event)
   await member(event, orgId, 'admin')
+  await assertIntegrationsUnlocked(orgId!)
   const { integrationId, token } = await accessToken(orgId!, provider)
 
   const found: { external_id: string; name: string }[] = []

@@ -40,6 +40,9 @@ export default defineNuxtConfig({
     demoEmail: 'lotsueugene@gmail.com',
     demoPassword: '',
     demoOrg: 'VECINTI',
+    // Parts of the shared demo nobody can change (server/utils/demo.ts)
+    demoLockedDecisions: '',
+    demoLockIntegrations: false,
     public: {
       amplifyBackendUrl: process.env.AMPLIFY_BACKEND_URL ?? '',
       amplifyBackendPublishableKey: process.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY ?? '',

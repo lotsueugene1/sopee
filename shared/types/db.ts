@@ -1741,6 +1741,7 @@ export type Database = {
           handles_phi: boolean
           id: string
           meeting_retention_days: number | null
+          members_locked: boolean
           name: string
           reminded_on: string | null
           reminder_days: number
@@ -1755,6 +1756,7 @@ export type Database = {
           handles_phi?: boolean
           id?: string
           meeting_retention_days?: number | null
+          members_locked?: boolean
           name: string
           reminded_on?: string | null
           reminder_days?: number
@@ -1769,6 +1771,7 @@ export type Database = {
           handles_phi?: boolean
           id?: string
           meeting_retention_days?: number | null
+          members_locked?: boolean
           name?: string
           reminded_on?: string | null
           reminder_days?: number

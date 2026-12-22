@@ -23,6 +23,11 @@ export default defineEventHandler(async (event) => {
   // The person who started must still be an admin of that workspace
   const { data: m } = await db.from('org_member').select('role, display_name').eq('org_id', state.o).eq('user_id', state.u).maybeSingle()
   if (!m || (m.role !== 'owner' && m.role !== 'admin')) return back({ error: 'forbidden' })
+  try {
+    await assertIntegrationsUnlocked(state.o)
+  } catch {
+    return back({ error: 'locked' })
+  }
 
   try {
     const tokens = await exchangeCode(event, provider, q.code)

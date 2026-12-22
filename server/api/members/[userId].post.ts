@@ -25,6 +25,7 @@ export default defineEventHandler(async (event) => {
   const b = parsed.data
   const who = await member(event, b.orgId, 'admin')
   if (!userId || userId.length > 128) throw createError({ statusCode: 400, statusMessage: 'Missing member' })
+  await assertMembersUnlocked(b.orgId)
 
   const db = admin()
   const { data: target } = await db.from('org_member').select('user_id, display_name, email, title, team').eq('org_id', b.orgId).eq('user_id', userId).maybeSingle()

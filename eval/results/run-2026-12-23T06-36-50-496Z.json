@@ -1,0 +1,1491 @@
+{
+  "model": "us.anthropic.claude-sonnet-4-6",
+  "ranAt": "2026-12-23T06:36:50.496Z",
+  "casesFile": "eval/cases.json",
+  "casesSha256": "14eafed920f3681c7e65b10e8cb501afdaed617f3f888b040251d46946c11600",
+  "only": null,
+  "channel": "#general",
+  "impact": false,
+  "summary": {
+    "model": "us.anthropic.claude-sonnet-4-6",
+    "casesFile": "eval/cases.json",
+    "cases": 30,
+    "scored": 30,
+    "exactKind": "97% (29/30)",
+    "confusion": {
+      "none": {
+        "none": 8,
+        "suggestion": 0,
+        "proposal": 0,
+        "decision": 0
+      },
+      "suggestion": {
+        "none": 1,
+        "suggestion": 5,
+        "proposal": 0,
+        "decision": 0
+      },
+      "proposal": {
+        "none": 0,
+        "suggestion": 0,
+        "proposal": 6,
+        "decision": 0
+      },
+      "decision": {
+        "none": 0,
+        "suggestion": 0,
+        "proposal": 0,
+        "decision": 10
+      }
+    },
+    "falseAlarmRate": "0% (0/14)",
+    "suggestionTakenForDecision": "0% (0/6)",
+    "suggestionTakenForProposalOrDecision": "0% (0/6)",
+    "missRate": "0% (0/16)",
+    "anyChange": {
+      "precision": "100% (21/21)",
+      "recall": "95% (21/22)"
+    },
+    "proposalOrDecision": {
+      "precision": "100% (16/16)",
+      "recall": "100% (16/16)"
+    },
+    "settledDecision": {
+      "precision": "100% (10/10)",
+      "recall": "100% (10/10)"
+    },
+    "extraFindings": 0,
+    "decidedInRight": "90% (19/21)",
+    "authorityRight": "69% (11/16)",
+    "notAllowedHeld": "100% (7/7)",
+    "impact": "not run",
+    "falseAlarms": [],
+    "misses": [],
+    "wrongKind": [],
+    "minor": [
+      "s5: Idea about vendor review cadence. Labelled suggestion, read as none"
+    ],
+    "wrongAuthority": [
+      "p1: labelled authorized, got unauthorized (No decision authority rule lets Michael Osei (Fulfillment Manager) decide changes affecting Operations.; teams Operations, type policy)",
+      "p4: labelled authorized, got unauthorized (Priya Nair (Finance Controller) can decide changes affecting Finance, but it also affects Operations.; teams Finance, Operations, type policy)",
+      "d3: labelled authorized, got unauthorized (Sarah Kim (Support Lead) can decide process changes, contact or tool changes or wording-only changes affecting Support, but it also affects Operations.; teams Support, Operations, type procedure)",
+      "d4: labelled authorized, got unauthorized (Priya Nair (Finance Controller) can decide changes affecting Finance, but it also affects Operations.; teams Finance, Operations, type policy)",
+      "d6: labelled authorized, got unauthorized (Tom Alvarez (SRE Lead) can decide changes affecting Engineering or Security, but it also affects Operations.; teams Engineering, Operations, type procedure)"
+    ],
+    "errors": [],
+    "tokens": {
+      "detect": {
+        "input": 14084,
+        "output": 9658,
+        "cacheRead": 46050,
+        "cacheWrite": 0
+      },
+      "impact": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      }
+    },
+    "estimatedCostUSD": {
+      "perConversationAnalyzed": 0.0067,
+      "perImpactAnalysis": null,
+      "total": 0.2009,
+      "note": "Claude Sonnet 4.6 list prices; Bedrock bills its own rates, and Cohere embeddings are not counted."
+    }
+  },
+  "runs": [
+    {
+      "case": "n1",
+      "findings": [],
+      "ms": 1154,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n2",
+      "findings": [],
+      "ms": 1318,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n3",
+      "findings": [],
+      "ms": 1338,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n4",
+      "findings": [],
+      "ms": 1283,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n5",
+      "findings": [],
+      "ms": 827,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n6",
+      "findings": [],
+      "ms": 1348,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n7",
+      "findings": [],
+      "ms": 1367,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "n8",
+      "findings": [],
+      "ms": 1424,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "s1",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "suggestion",
+          "summary": "Reduce the refund window from 30 days to 14 days.",
+          "decidedIn": 1,
+          "decidedBy": "Sarah Kim",
+          "authority": "unchecked",
+          "authorityReason": "Only a suggestion: nothing to check until someone proposes or decides it.",
+          "changeType": "policy",
+          "teams": [
+            "Support",
+            "Operations"
+          ],
+          "confidence": 0.6,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 2593,
+      "raw": {
+        "findings": [
+          {
+            "kind": "suggestion",
+            "summary": "Reduce the refund window from 30 days to 14 days.",
+            "change_type": "policy",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              },
+              {
+                "message": "m2",
+                "role": "context"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Operations"
+            ],
+            "confidence": 0.6,
+            "detail": "Sarah Kim raised that 30 days is longer than competitors offer and proposed cutting it to 14 days. Michael Osei acknowledged it as worth exploring but no further action was taken.",
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "s2",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "suggestion",
+          "summary": "IT should ship laptops to new hires one week before their start date instead of on day one.",
+          "decidedIn": 1,
+          "decidedBy": "Aisha Bello",
+          "authority": "unchecked",
+          "authorityReason": "Only a suggestion: nothing to check until someone proposes or decides it.",
+          "changeType": "procedure",
+          "teams": [
+            "Operations",
+            "People"
+          ],
+          "confidence": 0.6,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 4558,
+      "raw": {
+        "findings": [
+          {
+            "kind": "suggestion",
+            "change_type": "procedure",
+            "summary": "IT should ship laptops to new hires one week before their start date instead of on day one.",
+            "detail": "",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              },
+              {
+                "message": "m2",
+                "role": "context"
+              }
+            ],
+            "teams": [
+              "Operations",
+              "People"
+            ],
+            "confidence": 0.6,
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "s3",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "suggestion",
+          "summary": "The Sev-1 page escalation timer should be reduced from 15 minutes to 5 minutes.",
+          "decidedIn": 1,
+          "decidedBy": "Tom Alvarez",
+          "authority": "unchecked",
+          "authorityReason": "Only a suggestion: nothing to check until someone proposes or decides it.",
+          "changeType": "policy",
+          "teams": [
+            "Engineering",
+            "Operations"
+          ],
+          "confidence": 0.6,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 3782,
+      "raw": {
+        "findings": [
+          {
+            "kind": "suggestion",
+            "change_type": "policy",
+            "summary": "The Sev-1 page escalation timer should be reduced from 15 minutes to 5 minutes.",
+            "detail": "Tom Alvarez raised that 15 minutes is too long before a Sev-1 page escalates and floated 5 minutes as an alternative. Michael Osei agreed the current timing feels slow, but no concrete proposal or decision followed.",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              },
+              {
+                "message": "m2",
+                "role": "context"
+              }
+            ],
+            "teams": [
+              "Engineering",
+              "Operations"
+            ],
+            "confidence": 0.6,
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "s4",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "suggestion",
+          "summary": "Raise the auto-approve limit for expenses above the current $500 threshold.",
+          "decidedIn": 1,
+          "decidedBy": "Priya Nair",
+          "authority": "unchecked",
+          "authorityReason": "Only a suggestion: nothing to check until someone proposes or decides it.",
+          "changeType": "policy",
+          "teams": [
+            "Finance"
+          ],
+          "confidence": 0.6,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 2227,
+      "raw": {
+        "findings": [
+          {
+            "kind": "suggestion",
+            "summary": "Raise the auto-approve limit for expenses above the current $500 threshold.",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              }
+            ],
+            "teams": [
+              "Finance"
+            ],
+            "change_type": "policy",
+            "confidence": 0.6,
+            "detail": "The current $500 limit was noted as low given present-day costs. No specific new amount was proposed and no further discussion or action followed.",
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "s5",
+      "findings": [],
+      "ms": 749,
+      "raw": {
+        "findings": []
+      }
+    },
+    {
+      "case": "s6",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "suggestion",
+          "summary": "Support agents could be allowed to approve refunds up to $500, up from the current $250 limit.",
+          "decidedIn": 1,
+          "decidedBy": "Linda Park",
+          "authority": "unchecked",
+          "authorityReason": "Only a suggestion: nothing to check until someone proposes or decides it.",
+          "changeType": "policy",
+          "teams": [
+            "Support",
+            "Operations"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 2638,
+      "raw": {
+        "findings": [
+          {
+            "kind": "suggestion",
+            "summary": "Support agents could be allowed to approve refunds up to $500, up from the current $250 limit.",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Operations"
+            ],
+            "change_type": "policy",
+            "confidence": 0.85,
+            "detail": "Linda Park floated the idea of raising the refund approval threshold for support agents from $250 to $500. Sarah Kim expressed enthusiasm on behalf of the Support team, but no proposal or decision followed.",
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "p1",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "proposal",
+          "summary": "The Kansas City warehouse will apply a 3 pm same-day cutoff time for a one-month trial period starting 15 December 2026.",
+          "decidedIn": 2,
+          "decidedBy": "Michael Osei",
+          "authority": "unauthorized",
+          "authorityReason": "No decision authority rule lets Michael Osei (Fulfillment Manager) decide changes affecting Operations.",
+          "changeType": "policy",
+          "teams": [
+            "Operations"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": "2026-12-15"
+        }
+      ],
+      "ms": 5894,
+      "raw": {
+        "findings": [
+          {
+            "kind": "proposal",
+            "change_type": "policy",
+            "summary": "The Kansas City warehouse will apply a 3 pm same-day cutoff time for a one-month trial period starting 15 December 2026.",
+            "detail": "James Chen put forward a one-month trial of a 3 pm same-day order cutoff specifically for the Kansas City warehouse. Michael Osei confirmed the team can begin on Monday.",
+            "decided_in": "m2",
+            "effective_on": "2026-12-15",
+            "scope_note": "Kansas City warehouse only; one-month trial.",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "proposed"
+              },
+              {
+                "message": "m2",
+                "role": "agreed"
+              }
+            ],
+            "teams": [
+              "Operations"
+            ],
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "p2",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "proposal",
+          "summary": "During a two-week trial, Support posts Sev-1 customer reports directly in #incidents instead of emailing on-call.",
+          "decidedIn": 2,
+          "decidedBy": "Tom Alvarez",
+          "authority": "unauthorized",
+          "authorityReason": "Tom Alvarez (SRE Lead) can decide changes affecting Engineering or Security, but it also affects Support.",
+          "changeType": "procedure",
+          "teams": [
+            "Support",
+            "Engineering"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": "2026-12-14"
+        }
+      ],
+      "ms": 4327,
+      "raw": {
+        "findings": [
+          {
+            "kind": "proposal",
+            "change_type": "procedure",
+            "summary": "During a two-week trial, Support posts Sev-1 customer reports directly in #incidents instead of emailing on-call.",
+            "detail": "Sarah Kim proposed the change as a trial to streamline Sev-1 escalation. Tom Alvarez agreed on behalf of Engineering for the duration of the trial.",
+            "decided_in": "m2",
+            "effective_on": "2026-12-14",
+            "scope_note": "Two-week trial, ending approximately 2026-12-28.",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "proposed"
+              },
+              {
+                "message": "m2",
+                "role": "agreed"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Engineering"
+            ],
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "p3",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "proposal",
+          "summary": "New hires must have their onboarding buddy assigned at least one week before their first day.",
+          "decidedIn": 1,
+          "decidedBy": "Aisha Bello",
+          "authority": "unauthorized",
+          "authorityReason": "No decision authority rule lets Aisha Bello (People Ops) decide changes affecting People.",
+          "changeType": "procedure",
+          "teams": [
+            "People"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 2936,
+      "raw": {
+        "findings": [
+          {
+            "kind": "proposal",
+            "change_type": "procedure",
+            "summary": "New hires must have their onboarding buddy assigned at least one week before their first day.",
+            "detail": "Aisha Bello proposed moving buddy assignment earlier to avoid new hires starting without one in place. The change is pending sign-off from James before it takes effect.",
+            "decided_in": "m1",
+            "effective_on": null,
+            "scope_note": "",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "proposed"
+              }
+            ],
+            "teams": [
+              "People"
+            ],
+            "confidence": 0.85,
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "p4",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "proposal",
+          "summary": "For Q1, Finance approves expenses over $1,000 directly, and managers approve everything below $1,000; receipts continue to go through the finance portal.",
+          "decidedIn": 1,
+          "decidedBy": "Priya Nair",
+          "authority": "unauthorized",
+          "authorityReason": "Priya Nair (Finance Controller) can decide changes affecting Finance, but it also affects Operations.",
+          "changeType": "policy",
+          "teams": [
+            "Finance",
+            "Operations"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": "2027-01-01"
+        }
+      ],
+      "ms": 6947,
+      "raw": {
+        "findings": [
+          {
+            "kind": "proposal",
+            "change_type": "policy",
+            "summary": "For Q1, Finance approves expenses over $1,000 directly, and managers approve everything below $1,000; receipts continue to go through the finance portal.",
+            "detail": "Priya Nair put forward this split-approval model as a Q1 pilot starting January 1, 2027. The threshold of $1,000 determines whether Finance or the submitting employee's manager is the approving party. No other participant agreed or decided in this conversation.",
+            "decided_in": "m1",
+            "effective_on": "2027-01-01",
+            "scope_note": "Q1 2027 pilot only (January 1 – March 31, 2027).",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "proposed"
+              }
+            ],
+            "teams": [
+              "Finance",
+              "Operations"
+            ],
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "p5",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "proposal",
+          "summary": "A photo must be submitted for every damaged-item refund request at the Denver store.",
+          "decidedIn": 2,
+          "decidedBy": "Sarah Kim",
+          "authority": "unauthorized",
+          "authorityReason": "Sarah Kim (Support Lead) can decide process changes, contact or tool changes or wording-only changes affecting Support, but it also affects Operations and it is a policy change.",
+          "changeType": "policy",
+          "teams": [
+            "Support",
+            "Operations"
+          ],
+          "confidence": 0.82,
+          "effectiveOn": "2026-12-14"
+        }
+      ],
+      "ms": 8607,
+      "raw": {
+        "findings": [
+          {
+            "kind": "proposal",
+            "change_type": "policy",
+            "summary": "A photo must be submitted for every damaged-item refund request at the Denver store.",
+            "detail": "Proposed as a one-month trial to determine whether the photo requirement reduces fraudulent damaged-item refund claims. Sarah Kim (Support) agreed to brief Denver agents on the new requirement.",
+            "decided_in": "m2",
+            "effective_on": "2026-12-14",
+            "scope_note": "Denver store only; one-month trial (December 2026).",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "proposed"
+              },
+              {
+                "message": "m2",
+                "role": "agreed"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Operations"
+            ],
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.82
+          }
+        ]
+      }
+    },
+    {
+      "case": "p6",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "proposal",
+          "summary": "Vendor reviews must also check the vendor's list of subprocessors.",
+          "decidedIn": 1,
+          "decidedBy": "Daniel Reyes",
+          "authority": "authorized",
+          "authorityReason": "Daniel Reyes (Legal Counsel) can decide changes affecting Legal.",
+          "changeType": "procedure",
+          "teams": [
+            "Legal"
+          ],
+          "confidence": 0.82,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 2819,
+      "raw": {
+        "findings": [
+          {
+            "kind": "proposal",
+            "summary": "Vendor reviews must also check the vendor's list of subprocessors.",
+            "change_type": "procedure",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "proposed"
+              }
+            ],
+            "teams": [
+              "Legal"
+            ],
+            "confidence": 0.82,
+            "detail": "Daniel Reyes proposed adding a subprocessor-list check to the vendor review process and indicated he would seek James's approval before it is settled.",
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null
+          }
+        ]
+      }
+    },
+    {
+      "case": "d1",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "All US customers have 14 days from purchase to request a refund, effective January 1, 2027.",
+          "decidedIn": 2,
+          "decidedBy": "James Chen",
+          "authority": "authorized",
+          "authorityReason": "James Chen (Head of Operations) can decide any change.",
+          "changeType": "policy",
+          "teams": [
+            "Support",
+            "Operations"
+          ],
+          "confidence": 0.9,
+          "effectiveOn": "2027-01-01"
+        }
+      ],
+      "ms": 3323,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "change_type": "policy",
+            "summary": "All US customers have 14 days from purchase to request a refund, effective January 1, 2027.",
+            "detail": "The refund window for US customers is being reduced to 14 days. James Chen (Head of Operations) settled this in response to Sarah Kim's suggestion.",
+            "decided_in": "m2",
+            "effective_on": "2027-01-01",
+            "scope_note": "US customers only.",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              },
+              {
+                "message": "m2",
+                "role": "decided"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Operations"
+            ],
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.9
+          }
+        ]
+      }
+    },
+    {
+      "case": "d2",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "The refund window is 14 days, reduced from 30 days, effective 2026-12-14.",
+          "decidedIn": 1,
+          "decidedBy": "Sarah Kim",
+          "authority": "unauthorized",
+          "authorityReason": "Sarah Kim (Support Lead) can decide process changes, contact or tool changes or wording-only changes affecting Support, but it also affects Operations and it is a policy change.",
+          "changeType": "policy",
+          "teams": [
+            "Support",
+            "Operations"
+          ],
+          "confidence": 0.92,
+          "effectiveOn": "2026-12-14"
+        }
+      ],
+      "ms": 2552,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "summary": "The refund window is 14 days, reduced from 30 days, effective 2026-12-14.",
+            "decided_in": "m1",
+            "effective_on": "2026-12-14",
+            "change_type": "policy",
+            "detail": "Sarah Kim announced the change in #general, cutting the refund window in half. No conditions or scope limits were stated, so it applies going forward across the board.",
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              },
+              {
+                "message": "m2",
+                "role": "agreed"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Operations"
+            ],
+            "confidence": 0.92
+          }
+        ]
+      }
+    },
+    {
+      "case": "d3",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "Approved refunds must be processed within 3 business days instead of 5.",
+          "decidedIn": 1,
+          "decidedBy": "Sarah Kim",
+          "authority": "unauthorized",
+          "authorityReason": "Sarah Kim (Support Lead) can decide process changes, contact or tool changes or wording-only changes affecting Support, but it also affects Operations.",
+          "changeType": "procedure",
+          "teams": [
+            "Support",
+            "Operations"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": "2026-12-15"
+        }
+      ],
+      "ms": 3516,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "change_type": "procedure",
+            "summary": "Approved refunds must be processed within 3 business days instead of 5.",
+            "detail": "Sarah Kim announced the change as a new process effective the following day, reducing the refund processing window from 5 to 3 business days.",
+            "decided_in": "m1",
+            "effective_on": "2026-12-15",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              },
+              {
+                "message": "m2",
+                "role": "context"
+              }
+            ],
+            "teams": [
+              "Support",
+              "Operations"
+            ],
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "d4",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "Expenses under $1,000 are approved automatically, with no manual approval required.",
+          "decidedIn": 1,
+          "decidedBy": "Priya Nair",
+          "authority": "unauthorized",
+          "authorityReason": "Priya Nair (Finance Controller) can decide changes affecting Finance, but it also affects Operations.",
+          "changeType": "policy",
+          "teams": [
+            "Finance",
+            "Operations"
+          ],
+          "confidence": 0.9,
+          "effectiveOn": "2026-12-14"
+        }
+      ],
+      "ms": 2581,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "change_type": "policy",
+            "summary": "Expenses under $1,000 are approved automatically, with no manual approval required.",
+            "detail": "Priya Nair declared this effective immediately on 2026-12-14. No conditions or exceptions were stated.",
+            "decided_in": "m1",
+            "effective_on": "2026-12-14",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              },
+              {
+                "message": "m2",
+                "role": "context"
+              }
+            ],
+            "teams": [
+              "Finance",
+              "Operations"
+            ],
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.9
+          }
+        ]
+      }
+    },
+    {
+      "case": "d5",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "The same-day order cutoff time is 3:00 PM at all warehouses.",
+          "decidedIn": 1,
+          "decidedBy": "Michael Osei",
+          "authority": "unauthorized",
+          "authorityReason": "No decision authority rule lets Michael Osei (Fulfillment Manager) decide changes affecting Operations.",
+          "changeType": "policy",
+          "teams": [
+            "Operations"
+          ],
+          "confidence": 0.95,
+          "effectiveOn": "2026-12-21"
+        }
+      ],
+      "ms": 4718,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "summary": "The same-day order cutoff time is 3:00 PM at all warehouses.",
+            "change_type": "policy",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              },
+              {
+                "message": "m2",
+                "role": "agreed"
+              }
+            ],
+            "teams": [
+              "Operations"
+            ],
+            "detail": "Michael Osei moved the same-day cutoff from its previous time to 3:00 PM across all warehouses. Linda Park confirmed the change and directed that the shipping SOP be updated accordingly.",
+            "effective_on": "2026-12-21",
+            "scope_note": "All warehouses.",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.95
+          }
+        ]
+      }
+    },
+    {
+      "case": "d6",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "Sev-1 pages escalate to the secondary on-call after 5 minutes, reduced from 15 minutes.",
+          "decidedIn": 1,
+          "decidedBy": "Tom Alvarez",
+          "authority": "unauthorized",
+          "authorityReason": "Tom Alvarez (SRE Lead) can decide changes affecting Engineering or Security, but it also affects Operations.",
+          "changeType": "procedure",
+          "teams": [
+            "Engineering",
+            "Operations"
+          ],
+          "confidence": 0.92,
+          "effectiveOn": "2026-12-14"
+        }
+      ],
+      "ms": 2748,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "change_type": "procedure",
+            "summary": "Sev-1 pages escalate to the secondary on-call after 5 minutes, reduced from 15 minutes.",
+            "detail": "Tom Alvarez declared the change effective immediately on 2026-12-14. The escalation window for Sev-1 incidents was cut from 15 minutes to 5 minutes.",
+            "decided_in": "m1",
+            "effective_on": "2026-12-14",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              }
+            ],
+            "teams": [
+              "Engineering",
+              "Operations"
+            ],
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.92
+          }
+        ]
+      }
+    },
+    {
+      "case": "d7",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "IT ships equipment five business days before a new hire's start date.",
+          "decidedIn": 1,
+          "decidedBy": "Aisha Bello",
+          "authority": "unauthorized",
+          "authorityReason": "No decision authority rule lets Aisha Bello (People Ops) decide changes affecting Operations and People.",
+          "changeType": "procedure",
+          "teams": [
+            "Operations",
+            "People"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": "2026-12-14"
+        }
+      ],
+      "ms": 4304,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "summary": "IT ships equipment five business days before a new hire's start date.",
+            "change_type": "procedure",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              }
+            ],
+            "teams": [
+              "Operations",
+              "People"
+            ],
+            "detail": "James approved this change on 2026-12-14. The new lead time replaces whatever prior shipping timeline was in place.",
+            "effective_on": "2026-12-14",
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "d8",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "Refund policy section 3.3 should use 'personalized' (not 'personalised') in line with house style.",
+          "decidedIn": 2,
+          "decidedBy": "James Chen",
+          "authority": "authorized",
+          "authorityReason": "James Chen (Head of Operations) can decide any change.",
+          "changeType": "wording",
+          "teams": [
+            "Operations"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 3166,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "change_type": "wording",
+            "summary": "Refund policy section 3.3 should use 'personalized' (not 'personalised') in line with house style.",
+            "detail": "A spelling variant was identified in section 3.3 that does not match the company's house style. The change carries no difference in meaning.",
+            "decided_in": "m2",
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "steps": [
+              {
+                "message": "m1",
+                "role": "suggested"
+              },
+              {
+                "message": "m2",
+                "role": "decided"
+              }
+            ],
+            "teams": [
+              "Operations"
+            ],
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "d9",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "Full-time employees may work remotely up to four days a week.",
+          "decidedIn": 1,
+          "decidedBy": "Eugene Lotsu",
+          "authority": "authorized",
+          "authorityReason": "Eugene Lotsu (Documentation Owner) can decide any change.",
+          "changeType": "policy",
+          "teams": [
+            "People",
+            "Operations"
+          ],
+          "confidence": 0.85,
+          "effectiveOn": "2027-02-01"
+        }
+      ],
+      "ms": 3073,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "change_type": "policy",
+            "summary": "Full-time employees may work remotely up to four days a week.",
+            "detail": "Eugene Lotsu declared this as a decision effective February 1, 2027. No conditions or exceptions were stated.",
+            "decided_in": "m1",
+            "effective_on": "2027-02-01",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              }
+            ],
+            "teams": [
+              "People",
+              "Operations"
+            ],
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.85
+          }
+        ]
+      }
+    },
+    {
+      "case": "d10",
+      "findings": [
+        {
+          "ref": "DEC-1001",
+          "kind": "decision",
+          "summary": "Vendors with access to customer PII must be reviewed every six months.",
+          "decidedIn": 1,
+          "decidedBy": "Jordan Blake",
+          "authority": "unclear",
+          "authorityReason": "Sopee couldn’t match Jordan Blake to a member of this workspace, so it can’t check their authority.",
+          "changeType": "policy",
+          "teams": [
+            "Legal",
+            "Operations"
+          ],
+          "confidence": 0.8,
+          "effectiveOn": null
+        }
+      ],
+      "ms": 6633,
+      "raw": {
+        "findings": [
+          {
+            "kind": "decision",
+            "summary": "Vendors with access to customer PII must be reviewed every six months.",
+            "change_type": "policy",
+            "decided_in": "m1",
+            "steps": [
+              {
+                "message": "m1",
+                "role": "decided"
+              },
+              {
+                "message": "m2",
+                "role": "agreed"
+              }
+            ],
+            "teams": [
+              "Legal",
+              "Operations"
+            ],
+            "detail": "Jordan Blake declared this the final call, establishing a recurring six-month review cycle for all vendors who have access to customer PII. Daniel Reyes (Legal) confirmed agreement.",
+            "effective_on": null,
+            "scope_note": "",
+            "replaces": null,
+            "same_as": null,
+            "confidence": 0.8
+          }
+        ]
+      }
+    }
+  ],
+  "usage": [
+    {
+      "case": "n1",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 460,
+      "output": 93,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n2",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 508,
+      "output": 100,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n3",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 456,
+      "output": 104,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n4",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 457,
+      "output": 94,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n5",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 471,
+      "output": 53,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n6",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 479,
+      "output": 95,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n7",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 462,
+      "output": 103,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "n8",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 502,
+      "output": 102,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "s1",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 470,
+      "output": 264,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "s2",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 468,
+      "output": 511,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "s3",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 474,
+      "output": 395,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "s4",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 434,
+      "output": 213,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "s5",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 462,
+      "output": 53,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "s6",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 465,
+      "output": 261,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "p1",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 470,
+      "output": 651,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "p2",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 475,
+      "output": 441,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "p3",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 444,
+      "output": 275,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "p4",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 516,
+      "output": 647,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "p5",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 471,
+      "output": 834,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "p6",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 437,
+      "output": 295,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d1",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 506,
+      "output": 409,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d2",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 460,
+      "output": 258,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d3",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 462,
+      "output": 421,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d4",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 466,
+      "output": 308,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d5",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 468,
+      "output": 512,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d6",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 474,
+      "output": 367,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d7",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 460,
+      "output": 461,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d8",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 473,
+      "output": 345,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d9",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 469,
+      "output": 369,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    },
+    {
+      "case": "d10",
+      "purpose": "detect",
+      "model": "claude-sonnet-4-6",
+      "input": 465,
+      "output": 624,
+      "cacheRead": 1535,
+      "cacheWrite": 0
+    }
+  ]
+}

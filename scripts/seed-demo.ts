@@ -22,6 +22,7 @@ import { addMonths, suggestCode } from '../shared/library.ts'
 import { sectionize } from '../server/services/documents/sectionize.ts'
 import { db, ensureUser, must, root } from './backend.ts'
 import { checkAuthority, type AuthorityRule } from '../shared/authority.ts'
+import { demoAuthority, demoPeople, demoTeams } from './demo-workspace.ts'
 
 const RESET = process.argv.includes('--reset')
 // SEED_ORG_NAME seeds a second, throwaway workspace (to try a seed change without touching the demo one)
@@ -44,17 +45,7 @@ function demoPassword(): string {
 const fx = fixturesAt(Math.floor(Date.now() / 600_000) * 600_000)
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 
-const PEOPLE: Record<string, { name: string; title: string; team: string; role: 'owner' | 'admin' | 'approver' | 'viewer' }> = {
-  me: { name: fx.currentUser.name, title: fx.currentUser.role!, team: 'Operations', role: 'owner' },
-  linda: { name: fx.people.linda.name, title: fx.people.linda.role!, team: 'Operations', role: 'admin' },
-  james: { name: fx.people.james.name, title: fx.people.james.role!, team: 'Operations', role: 'admin' },
-  sarah: { name: fx.people.sarah.name, title: fx.people.sarah.role!, team: 'Support', role: 'approver' },
-  michael: { name: fx.people.michael.name, title: fx.people.michael.role!, team: 'Operations', role: 'approver' },
-  priya: { name: fx.people.priya.name, title: fx.people.priya.role!, team: 'Finance', role: 'approver' },
-  daniel: { name: fx.people.daniel.name, title: fx.people.daniel.role!, team: 'Legal', role: 'approver' },
-  aisha: { name: fx.people.aisha.name, title: fx.people.aisha.role!, team: 'People', role: 'approver' },
-  tom: { name: fx.people.tom.name, title: fx.people.tom.role!, team: 'Engineering', role: 'approver' },
-}
+const PEOPLE = demoPeople(fx)
 const emailOf = (key: string) => (key === 'me' ? DEMO_EMAIL : `${PEOPLE[key]!.name.toLowerCase().replace(/[^a-z]+/g, '.')}@${DOMAIN}`)
 const keyOfPerson = (personId: string) => (personId === 'u_me' ? 'me' : personId.replace(/^u_/, ''))
 
@@ -134,20 +125,6 @@ function demoPolicy(u: Record<string, string>, incidentDocId: string): ApprovalP
   }
 }
 
-/** Who may decide what in the demo workspace (shared/authority's rule shape). Michael Osei matches none of them. */
-function demoAuthority(u: Record<string, string>): AuthorityRule[] {
-  return [
-    { id: 'owners', who: { people: [], titles: [], teams: [], roles: ['owner'] }, scope: { teams: [], changeTypes: [] }, note: 'The workspace owner can decide any change.' },
-    { id: 'head-of-ops', who: { people: [u.james!], titles: [], teams: [], roles: [] }, scope: { teams: [], changeTypes: [] }, note: 'Head of Operations: decides any change, for any team.' },
-    { id: 'operations-manager', who: { people: [u.linda!], titles: [], teams: [], roles: [] }, scope: { teams: ['Operations'], changeTypes: [] }, note: 'Runs day-to-day Operations.' },
-    { id: 'support-lead', who: { people: [], titles: ['Support Lead'], teams: [], roles: [] }, scope: { teams: ['Support'], changeTypes: ['procedure', 'contact', 'wording'] }, note: 'Runs the support process; policy changes go to the Head of Operations.' },
-    { id: 'finance', who: { people: [u.priya!], titles: [], teams: [], roles: [] }, scope: { teams: ['Finance'], changeTypes: [] } },
-    { id: 'legal', who: { people: [u.daniel!], titles: [], teams: [], roles: [] }, scope: { teams: ['Legal'], changeTypes: [] } },
-    { id: 'sre', who: { people: [], titles: ['SRE Lead'], teams: [], roles: [] }, scope: { teams: ['Engineering', 'Security'], changeTypes: [] }, note: 'Runs Engineering and Security.' },
-    { id: 'admins-wording', who: { people: [], titles: [], teams: [], roles: ['admin'] }, scope: { teams: [], changeTypes: ['wording'] }, note: 'Admins can fix wording anywhere.' },
-  ]
-}
-
 const DECISION_STATUS: Record<string, string> = { pending: 'drafted', detected: 'detected', matched: 'matched', approved: 'approved', rejected: 'rejected' }
 
 async function main() {
@@ -176,7 +153,7 @@ async function main() {
   // Departments: one per team the SOPs belong to. Their codes start each document's number (SUP-001).
   const DEPT_CODES: Record<string, string> = { Support: 'SUP', People: 'PPL', Finance: 'FIN', Legal: 'LEG', Engineering: 'ENG', Operations: 'OPS', Security: 'SEC' }
   const deptIds: Record<string, string> = {}
-  for (const name of [...new Set([...fx.documents.map((d) => d.tags[0] || 'Operations'), 'Operations'])]) {
+  for (const name of demoTeams(fx)) {
     const row = must(await db.from('department').insert({ org_id: orgId, name, code: DEPT_CODES[name] ?? suggestCode(name), created_by: users.me! }).select('id').single(), `department ${name}`) as { id: string }
     deptIds[name] = row.id
   }

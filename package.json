@@ -10,7 +10,8 @@
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "eval": "vitest run --config eval/vitest.config.ts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.2.1",

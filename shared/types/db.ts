@@ -1736,6 +1736,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           default_review_months: number
+          demo_copy: boolean
+          demo_expires_at: string | null
           document_retention_years: number
           draft_threshold: number
           handles_phi: boolean
@@ -1745,12 +1747,15 @@ export type Database = {
           name: string
           reminded_on: string | null
           reminder_days: number
+          sample_before: string | null
           time_zone: string
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           default_review_months?: number
+          demo_copy?: boolean
+          demo_expires_at?: string | null
           document_retention_years?: number
           draft_threshold?: number
           handles_phi?: boolean
@@ -1760,12 +1765,15 @@ export type Database = {
           name: string
           reminded_on?: string | null
           reminder_days?: number
+          sample_before?: string | null
           time_zone?: string
         }
         Update: {
           created_at?: string
           created_by?: string | null
           default_review_months?: number
+          demo_copy?: boolean
+          demo_expires_at?: string | null
           document_retention_years?: number
           draft_threshold?: number
           handles_phi?: boolean
@@ -1775,6 +1783,7 @@ export type Database = {
           name?: string
           reminded_on?: string | null
           reminder_days?: number
+          sample_before?: string | null
           time_zone?: string
         }
         Relationships: []
@@ -2521,6 +2530,15 @@ export type Database = {
         }
       }
       clear_old_notifications: { Args: never; Returns: number }
+      copy_demo_workspace: {
+        Args: {
+          p_expires_at: string
+          p_owner: string
+          p_owner_email: string
+          p_source: string
+        }
+        Returns: string
+      }
       create_organization: { Args: { org_name: string }; Returns: string }
       delete_provider_messages: {
         Args: {

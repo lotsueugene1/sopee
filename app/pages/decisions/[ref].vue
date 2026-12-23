@@ -39,6 +39,7 @@ const effective = computed(() => {
         <h1 class="min-w-0 text-[20px]/7 font-medium tracking-[-0.015em] text-pretty text-ink-1">{{ decision.summary }}</h1>
         <UiPill :tone="KIND_TONE[decision.kind]" :title="KIND_HINT[decision.kind]">{{ KIND_LABEL[decision.kind] }}</UiPill>
         <UiStatusPill :status="decision.status" />
+        <UiSamplePill :at="decision.detectedAt" />
       </div>
       <p class="flex flex-wrap items-center gap-x-1.5 text-[13px]/5 tracking-[-0.005em] text-ink-3">
         <span class="font-mono text-[12px] text-ink-4">{{ decision.ref }}</span>

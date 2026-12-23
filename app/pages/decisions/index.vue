@@ -113,7 +113,7 @@ async function checkNow() {
               <NuxtLink :to="`/decisions/${d.ref}`" class="block truncate font-medium text-ink-1 hover:underline" @click.stop>{{ d.summary }}</NuxtLink>
               <p class="truncate text-[12px]/4 text-ink-4"><span class="font-mono text-[11px]">{{ d.ref }}</span><template v-if="d.decidedBy"> · {{ d.decidedBy.name }}</template> · “{{ d.quote }}”</p>
             </td>
-            <td><UiPill :tone="KIND_TONE[d.kind]" :title="KIND_HINT[d.kind]">{{ KIND_LABEL[d.kind] }}</UiPill></td>
+            <td><span class="flex gap-1"><UiPill :tone="KIND_TONE[d.kind]" :title="KIND_HINT[d.kind]">{{ KIND_LABEL[d.kind] }}</UiPill><UiSamplePill :at="d.detectedAt" /></span></td>
             <td><span class="flex items-center gap-2 whitespace-nowrap"><BrandSource :kind="d.source" :size="15" /> {{ d.channel }}</span></td>
             <td><span class="flex gap-1"><UiPill v-for="t in d.impactedTeams.slice(0, 2)" :key="t">{{ t }}</UiPill><UiPill v-if="d.impactedTeams.length > 2">+{{ d.impactedTeams.length - 2 }}</UiPill></span></td>
             <td class="whitespace-nowrap">

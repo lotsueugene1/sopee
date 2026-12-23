@@ -2,13 +2,16 @@
 import { FileAudio, FileUp, LoaderCircle } from 'lucide-vue-next'
 import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui'
 import { AUDIO_ACCEPT, AUDIO_MAX_BYTES, PLATFORM_LABEL, audioFormat, durationLabel, parseTranscript, transcriptToMessages, transcriptTooLong } from '#shared/meetings'
+import { DEMO_SAMPLE_TRANSCRIPT } from '#shared/demo'
 
 /**
  * Adds a meeting someone has: a transcript saved from their meeting app (a file or pasted text),
  * or, where this Sopee is set up for it, the recording itself, which Amazon Transcribe turns into
- * text. Either way: a name, when it was, and consent.
+ * text. Either way: a name, when it was, and consent. In the demo, a sample transcript is one click
+ * away; `sample` opens with it filled in.
  */
 const open = defineModel<boolean>('open', { default: false })
+const { sample = false } = defineProps<{ sample?: boolean }>()
 const emit = defineEmits<{ added: [id: string] }>()
 const sopee = useSopee()
 
@@ -49,7 +52,18 @@ watch(open, (v) => {
   consent.value = false
   fileName.value = null
   error.value = null
+  if (sample && demo.value) useSample()
 })
+
+/** The demo workspace, where a sample transcript is offered */
+const demo = computed(() => !!sopee.org.value.sampleBefore)
+function useSample() {
+  source.value = 'transcript'
+  text.value = DEMO_SAMPLE_TRANSCRIPT.text
+  title.value = DEMO_SAMPLE_TRANSCRIPT.title
+  fileName.value = null
+  error.value = null
+}
 
 const SOURCES = [
   { value: 'transcript', label: 'Transcript', hint: 'Paste it, or choose a caption, text or Word file' },
@@ -228,6 +242,8 @@ const nowLocal = () => {
             <div v-else>
               <div class="mb-1.5 flex items-center justify-between gap-2">
                 <label for="tr-text" class="text-[12px] font-medium text-ink-2">Transcript</label>
+                <span class="flex-1" />
+                <button v-if="demo" type="button" class="sp-btn sp-btn-sm" data-testid="use-sample" @click="useSample">Use a sample</button>
                 <label class="sp-btn sp-btn-sm cursor-pointer" :class="reading && 'pointer-events-none opacity-60'">
                   <LoaderCircle v-if="reading" class="animate-spin" aria-hidden="true" /><FileUp v-else aria-hidden="true" /> {{ fileName ? 'Choose another file' : 'Choose a file' }}
                   <input type="file" :accept="TRANSCRIPT_ACCEPT" class="sr-only" :disabled="reading" @change="read(($event.target as HTMLInputElement).files?.[0]); ($event.target as HTMLInputElement).value = ''">

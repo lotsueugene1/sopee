@@ -176,6 +176,7 @@ const DD = 'min-w-0 text-ink-2'
         <BrandSource :kind="meeting.platform === 'other' ? 'meeting' : meeting.platform" :size="18" />
         <h1 class="min-w-0 text-[20px]/7 font-medium tracking-[-0.015em] text-pretty text-ink-1">{{ name }}</h1>
         <MeetingsStatusPill :meeting="meeting" />
+        <UiSamplePill :at="meeting.requestedAt" />
       </div>
       <p class="flex flex-wrap items-center gap-x-1.5 text-[13px]/5 tracking-[-0.005em] text-ink-3">
         <span>{{ dayLabel(meeting.startedAt ?? meeting.requestedAt) }} at {{ clockTime(meeting.startedAt ?? meeting.requestedAt) }}</span>

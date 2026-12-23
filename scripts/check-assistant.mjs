@@ -35,7 +35,7 @@ const json = async (path, body) => {
   return data
 }
 
-const { data: orgs } = await client.from('organization').select('id, name').eq('name', 'VECINTI')
+const { data: orgs } = await client.from('organization').select('id, name').eq('name', 'VECINTI').eq('demo_copy', false)
 const orgId = orgs?.[0]?.id
 if (!orgId) throw new Error('The VECINTI demo workspace is missing: run node scripts/seed-demo.ts')
 

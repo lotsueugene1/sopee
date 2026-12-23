@@ -65,6 +65,19 @@ onBeforeUnmount(() => clearInterval(timer))
 
 const sending = ref(false)
 const adding = ref(false)
+// The demo's "Try it yourself" links here with ?add=sample: the dialog opens with the sample transcript
+const route = useRoute()
+const withSample = ref(false)
+onMounted(() => {
+  if (route.query.add !== 'sample') return
+  if (canEdit.value) {
+    withSample.value = true
+    adding.value = true
+  }
+  const { add: _, ...query } = route.query
+  void navigateTo({ query }, { replace: true })
+})
+watch(adding, (v) => !v && (withSample.value = false))
 const removing = ref<Meeting | null>(null)
 const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (removing.value = null) })
 </script>
@@ -120,7 +133,7 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
                 </span>
               </span>
             </td>
-            <td><MeetingsStatusPill :meeting="m" /></td>
+            <td><span class="flex gap-1"><MeetingsStatusPill :meeting="m" /><UiSamplePill :at="m.requestedAt" /></span></td>
             <td>
               <span v-if="m.requestedBy" class="flex items-center gap-2 whitespace-nowrap"><UiAvatar :initials="m.requestedBy.initials" :size="20" /> {{ m.requestedBy.name }}</span>
               <span v-else class="text-ink-4">—</span>
@@ -146,7 +159,7 @@ const removeOpen = computed({ get: () => !!removing.value, set: (v) => !v && (re
     </UiEmpty>
 
     <MeetingsSendDialog v-if="canEdit" v-model:open="sending" @sent="(id) => navigateTo(`/meetings/${id}`)" />
-    <MeetingsTranscriptDialog v-if="canEdit" v-model:open="adding" @added="(id) => navigateTo(`/meetings/${id}`)" />
+    <MeetingsTranscriptDialog v-if="canEdit" v-model:open="adding" :sample="withSample" @added="(id) => navigateTo(`/meetings/${id}`)" />
     <MeetingsRemoveDialog v-model:open="removeOpen" :meeting="removing" />
   </div>
 </template>

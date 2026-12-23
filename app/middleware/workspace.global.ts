@@ -1,10 +1,11 @@
 import { SIGN_IN_PATHS } from '~/config/theme'
+import { isDemoGuestEmail } from '#shared/demo'
 
 /*
  * Every page except sign-in, password reset, unsubscribe and invitations needs a signed-in user
- * with a workspace (with the demo entrance on, a visitor who isn't signed in is signed in as the
- * demo account). Runs in the browser only (the app is client-rendered), before the page's setup,
- * so pages can assume the workspace is loaded.
+ * with a workspace (with the demo entrance on, a visitor who isn't signed in gets a guest account
+ * and a private copy of the demo). Runs in the browser only (the app is client-rendered), before
+ * the page's setup, so pages can assume the workspace is loaded.
  */
 const PUBLIC = new Set(['/login', '/forgot-password'])
 
@@ -23,15 +24,25 @@ export default defineNuxtRouteMiddleware(async (to) => {
     return
   }
   if (!auth.user.value) {
-    // The demo entrance: visitors use the shared demo account instead of signing in. A link from an
-    // email (?workspace=) is for one person, who signs in instead.
+    // The demo entrance: a visitor gets a guest account and a private copy of the demo instead of
+    // signing in. A link from an email (?workspace=) is for one person, who signs in instead.
     const failed = useRuntimeConfig().public.demo && !to.query.workspace ? await auth.enterDemo() : 'signed out'
     if (failed) return navigateTo({ path: '/login', query: to.fullPath === '/' ? {} : { next: to.fullPath } })
   }
 
   const ws = useSopee()
+  const failed = () => ws.status.value === 'error' // the layout shows the error with a retry
   await ws.ensureLoaded()
-  if (ws.status.value === 'error') return // the layout shows the error with a retry
+  if (failed()) return
+  // A demo visitor whose private copy has expired gets a fresh one, as on their first visit
+  if (!ws.memberships.value?.length && isDemoGuestEmail(auth.user.value?.email) && useRuntimeConfig().public.demo) {
+    await (await backend()).auth.signOut().catch(() => {})
+    ws.reset()
+    auth.user.value = null
+    if (await auth.enterDemo()) return navigateTo({ path: '/login', query: to.fullPath === '/' ? {} : { next: to.fullPath } })
+    await ws.ensureLoaded()
+    if (failed()) return
+  }
   const hasWorkspace = !!ws.memberships.value?.length
   if (!hasWorkspace && to.path !== '/onboarding') return navigateTo('/onboarding')
   if (hasWorkspace && to.path === '/onboarding' && to.query.new !== '1') return navigateTo('/')

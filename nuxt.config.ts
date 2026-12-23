@@ -40,6 +40,10 @@ export default defineNuxtConfig({
     demoEmail: 'lotsueugene@gmail.com',
     demoPassword: '',
     demoOrg: 'VECINTI',
+    // Each visitor gets a private copy of the demo workspace (server/utils/demo-copies.ts), deleted
+    // after demoCopyDays. NUXT_DEMO_COPIES=false makes visitors share the demo workspace again.
+    demoCopies: true,
+    demoCopyDays: 14,
     // Parts of the shared demo nobody can change (server/utils/demo.ts)
     demoLockedDecisions: '',
     demoLockIntegrations: false,

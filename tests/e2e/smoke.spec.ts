@@ -69,7 +69,7 @@ test('a meeting opens from the meetings list', async ({ page }) => {
 test.describe('signed out', () => {
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  /** With the demo entrance on, a visitor who isn't signed in is signed in as the demo account */
+  /** With the demo entrance on, a visitor who isn't signed in gets a private copy of the demo (demo-copies.spec.ts) */
   const demoOn = async (page: Page) => {
     await page.goto('/login')
     return page.evaluate(() => !!(window as any).__NUXT__?.config?.public?.demo)

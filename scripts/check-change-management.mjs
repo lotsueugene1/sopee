@@ -41,7 +41,7 @@ const call = async (path, body, auth = `Bearer ${token}`) => {
   return { status: res.status, data: await res.json().catch(() => null) }
 }
 
-const org = must(await admin.from('organization').select('id').eq('name', 'VECINTI').single(), 'workspace')
+const org = must(await admin.from('organization').select('id').eq('name', 'VECINTI').eq('demo_copy', false).single(), 'workspace')
 const members = must(await admin.from('org_member').select('user_id, display_name, email').eq('org_id', org.id), 'members')
 const idOf = (first) => members.find((m) => m.display_name.startsWith(first)).user_id
 const DECISIONS = 'id, ref, kind, status, authority, authority_reason, confirmed_at, summary'

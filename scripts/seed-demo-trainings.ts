@@ -259,7 +259,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   if (!/^http:\/\/(localhost|127\.0\.0\.1)/.test(url)) throw new Error(`Refusing to run against a non-local backend: ${url}`)
   const db = createClient(url, { awsCredentialsProvider: async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) })
   const name = process.env.SEED_ORG_NAME?.trim() || 'VECINTI'
-  const orgs = must(await db.from('organization').select('id').eq('name', name), 'find org') as { id: string }[]
+  const orgs = must(await db.from('organization').select('id').eq('name', name).eq('demo_copy', false), 'find org') as { id: string }[]
   if (orgs.length !== 1) throw new Error(`Expected one workspace named "${name}", found ${orgs.length}`)
   const existing = must(await db.from('training').select('id').eq('org_id', orgs[0]!.id).in('title', DEMO_TRAININGS.map((t) => t.title)).limit(1), 'existing trainings') as unknown[]
   if (existing.length) {

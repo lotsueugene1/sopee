@@ -51,7 +51,7 @@ const must = (res, what) => {
 }
 
 const db = createClient(url, { awsCredentialsProvider: async () => ({ accessKeyId: 'local', secretAccessKey: 'local' }) })
-const org = must(await db.from('organization').select('id, name').eq('name', process.env.SEED_ORG_NAME ?? 'VECINTI').single(), 'workspace')
+const org = must(await db.from('organization').select('id, name').eq('name', process.env.SEED_ORG_NAME ?? 'VECINTI').eq('demo_copy', false).single(), 'workspace')
 const members = must(await db.from('org_member').select('user_id, display_name, title, email, role').eq('org_id', org.id), 'members')
 const byEmail = (e) => members.find((m) => m.email === e)
 const owner = members.find((m) => m.role === 'owner')

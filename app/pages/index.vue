@@ -10,7 +10,7 @@ const { timeAgo, hour, calendarDay, today } = useFormat()
 definePageMeta({ crumbs: [{ label: 'Home' }] })
 useHead({ title: 'Home · Sopee' })
 
-const { decisions, reviewQueue, openDecisions, documents, auditEvents, decisionById, documentById, timeToApproval, revisions, me } = useSopee()
+const { decisions, reviewQueue, openDecisions, documents, auditEvents, decisionById, documentById, timeToApproval, revisions, me, org } = useSopee()
 const { user } = useAuth()
 
 const greeting = computed(() => {
@@ -82,6 +82,7 @@ const row = 'flex items-center gap-3 border-b-[0.5px] border-line-soft px-4 py-3
     <UiPageHeader :title="`${greeting}, ${firstName}`" :description="standing" />
 
     <div class="flex min-w-0 flex-col gap-3">
+      <HomeTryIt v-if="org.demoCopy" />
       <UiTray v-if="held.length" :icon="PhHandPalm" title="Held: needs someone with authority" :meta="heldMeta" data-testid="held-decisions">
         <template #actions><NuxtLink to="/decisions?authority=needs" :class="trayLink">View all</NuxtLink></template>
         <NuxtLink v-for="d in held.slice(0, 5)" :key="d.id" :to="`/decisions/${d.ref}`" :class="[row, 'items-start']">
@@ -93,7 +94,7 @@ const row = 'flex items-center gap-3 border-b-[0.5px] border-line-soft px-4 py-3
             </p>
             <p class="mt-1 text-[12.5px]/5 text-ink-2">{{ d.authorityReason || heldBecause(d.authority) }}</p>
           </div>
-          <UiPill tone="warn" dot class="shrink-0">{{ d.authority === 'unclear' ? 'Couldn’t tell who' : 'Not allowed' }}</UiPill>
+          <span class="flex shrink-0 gap-1"><UiSamplePill :at="d.detectedAt" /><UiPill tone="warn" dot>{{ d.authority === 'unclear' ? 'Couldn’t tell who' : 'Not allowed' }}</UiPill></span>
         </NuxtLink>
       </UiTray>
 

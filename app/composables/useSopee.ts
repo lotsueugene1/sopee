@@ -59,7 +59,14 @@ export function useSopee() {
     reminderDays: raw.value?.org.reminder_days ?? DEFAULT_REMINDER_DAYS,
     /** The shared demo: its people, decision authority rules and approval rules stay as they are */
     locked: raw.value?.org.members_locked ?? false,
+    /** A visitor's private copy of the demo (server/utils/demo-copies.ts), deleted at demoExpiresAt */
+    demoCopy: raw.value?.org.demo_copy ?? false,
+    demoExpiresAt: raw.value?.org.demo_expires_at ?? null,
+    /** What is older than this was written for the demo */
+    sampleBefore: raw.value?.org.sample_before ?? null,
   }))
+  /** Whether something dated `at` is sample data written for the demo, not something someone added */
+  const isSample = (at: string | null | undefined) => !!org.value.sampleBefore && !!at && at < org.value.sampleBefore
   const members = computed(() => ws.value.members)
   const me = computed(() => members.value.find((m) => m.id === user.value?.id) ?? null)
   const myAccess = computed<MemberRole>(() => me.value?.access ?? 'viewer')
@@ -488,12 +495,25 @@ export function useSopee() {
     }
   }
 
+  /** Start over: a fresh private copy of the demo in place of this one (server/api/demo/restart.post.ts) */
+  async function restartDemo(): Promise<ActionResult> {
+    try {
+      const r = await api<{ orgId: string }>('/api/demo/restart', { orgId: orgId.value })
+      localStorage.setItem(ORG_KEY, r.orgId)
+      reset()
+      await ensureLoaded()
+      return { error: null }
+    } catch (e) {
+      return { error: apiError(e, 'Could not start over. Try again in a moment.') }
+    }
+  }
+
   // ── channels ───────────────────────────────────────────────────────────────────────────
   const setChannelEnabled = (id: string, enabled: boolean) =>
     viaApi(`/api/integrations/${channels.value.find((c) => c.id === id)?.provider ?? 'slack'}/channels/${id}`, { enabled }, 'Could not update the channel.')
 
   return {
-    status, loadError, memberships, orgId, ensureLoaded, refresh, switchOrg, reset,
+    status, loadError, memberships, orgId, ensureLoaded, refresh, switchOrg, reset, restartDemo, isSample,
     org, members, me, myAccess, isAdmin, canEdit, currentUser, documents, conversations, decisions, revisions, auditEvents, invitations, policy, policyUpdatedAt,
     integrations, channels, meetings, meetingById, addTranscript, recordingsAvailable, addRecording, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
     documentById, decisionById, conversationById, revisionById, revisionByRef, sectionById, memberById,

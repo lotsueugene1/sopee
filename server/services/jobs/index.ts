@@ -9,7 +9,7 @@ import { syncIndex } from '../retrieval'
  * decisions, index published sections for search, and email notifications nobody has read. Jobs
  * are claimed atomically (claim_jobs), retried with backoff, and given up after a few attempts.
  * Errors are kept as short codes, never content. Each run also tells owners of reviews coming due
- * and reminds people of what still waits on them.
+ * and reminds people of what still waits on them; the scheduled run deletes expired demo copies.
  */
 
 type Handler = (job: { id: number; org_id: string | null; payload: any }, signal: AbortSignal) => Promise<unknown>
@@ -42,8 +42,8 @@ const MAX_ATTEMPTS = 5
 /** Don't start another job when less than this is left of the budget */
 const MIN_LEFT_MS = 15_000
 
-/** `reminded`: how many things people were reminded of */
-export interface RunResult { done: number; failed: number; retrying: number; remaining: number; reminded: number; ms: number }
+/** `reminded`: how many things people were reminded of; `expiredCopies`: demo copies deleted */
+export interface RunResult { done: number; failed: number; retrying: number; remaining: number; reminded: number; expiredCopies?: number; ms: number }
 
 export async function runJobs(opts: { orgId?: string; budgetMs: number }): Promise<RunResult> {
   const db = admin()
@@ -62,6 +62,11 @@ export async function runJobs(opts: { orgId?: string; budgetMs: number }): Promi
   // Notifications are kept 30 days
   const { error: clearError } = await db.rpc('clear_old_notifications')
   if (clearError) console.warn('[jobs] clearing old notifications failed', clearError.code, clearError.message)
+  // The scheduled run, for every workspace, also deletes visitors' demo copies that have expired
+  if (!opts.orgId) out.expiredCopies = await deleteExpiredDemoCopies().catch((e) => {
+    console.warn('[jobs] expired demo copies not deleted', e instanceof Error ? e.message : e)
+    return 0
+  })
 
   while (opts.budgetMs - (Date.now() - started) > MIN_LEFT_MS) {
     const { data: claimed, error } = await db.rpc('claim_jobs', { p_kinds: JOB_KINDS, p_org: opts.orgId ?? undefined, p_limit: 1 })

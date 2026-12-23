@@ -5,19 +5,33 @@ import { z } from 'zod'
 const Body = z.object({ repair: z.boolean().optional() }).optional()
 
 /*
- * The demo entrance: anyone can use Sopee as the demo account without signing in. The account and
- * its workspace are shared by everyone who visits, so this answers with the account's sign-in and
- * the workspace to open, after making sure both still work: a visitor may have left the workspace
- * or changed the account's password, and the next visitor should still get in.
+ * The demo entrance: anyone can use Sopee without signing in. Each visitor gets a guest account and
+ * a private copy of the demo workspace (server/utils/demo-copies.ts), and this answers with that
+ * account's sign-in and the copy to open.
  *
- * Off when NUXT_PUBLIC_DEMO is false. The sign-in comes from NUXT_DEMO_EMAIL and NUXT_DEMO_PASSWORD
- * (a secret); in local development, from .secrets/demo-login.txt, which the seed script writes.
+ * If a copy can't be made (an error, too many copies made lately, or NUXT_DEMO_COPIES is false),
+ * visitors share the demo account and its workspace instead, so the demo still opens: this answers
+ * with that account's sign-in after making sure it still works, since a visitor may have left the
+ * workspace or changed the password.
+ *
+ * Off when NUXT_PUBLIC_DEMO is false. The shared sign-in comes from NUXT_DEMO_EMAIL and
+ * NUXT_DEMO_PASSWORD (a secret); in local development, from .secrets/demo-login.txt, which the seed
+ * script writes.
  */
 export default defineEventHandler(async (event) => {
   const config = useRuntimeConfig(event)
   if (!config.public.demo) throw createError({ statusCode: 404, statusMessage: 'The demo is turned off' })
   const parsed = Body.safeParse(await readBody(event).catch(() => undefined))
   const repair = parsed.success && parsed.data?.repair === true
+
+  if (demoCopiesOn() && !repair) {
+    try {
+      return { ...(await makeDemoCopy(event)), copy: true }
+    } catch (e) {
+      // Past the limits on copies too: the shared demo still opens
+      console.error('[demo] no private copy; opening the shared demo instead', e instanceof Error ? e.message : e)
+    }
+  }
 
   const login = demoLogin(config.demoEmail, config.demoPassword)
   if (!login) throw createError({ statusCode: 503, statusMessage: 'The demo isn’t set up yet' })
@@ -38,8 +52,7 @@ export default defineEventHandler(async (event) => {
 
   // Keep the account an owner of the demo workspace, so it always opens there
   const db = admin()
-  const { data: orgs } = await db.from('organization').select('id, created_at').eq('name', config.demoOrg).order('created_at', { ascending: true }).limit(1)
-  const orgId = orgs?.[0]?.id ?? null
+  const orgId = (await demoTemplate())?.id ?? null
   if (orgId) {
     const { data: membership } = await db.from('org_member').select('role').eq('org_id', orgId).eq('user_id', user.id).maybeSingle()
     if (!membership) {
@@ -54,7 +67,7 @@ export default defineEventHandler(async (event) => {
     console.warn('[demo] no workspace named', config.demoOrg)
   }
 
-  return { email: login.email, password: login.password, orgId }
+  return { email: login.email, password: login.password, orgId, copy: false }
 })
 
 function demoLogin(email: string, password: string): { email: string; password: string } | null {

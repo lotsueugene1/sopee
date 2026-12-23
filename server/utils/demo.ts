@@ -1,7 +1,9 @@
 /*
- * The shared demo workspace (server/api/demo/enter.post.ts): everyone who opens Sopee without
- * signing in uses one account in one workspace, so a visitor's clicks change what the next visitor
- * sees. These keep the parts of it that show what Sopee is for as they are.
+ * The shared demo workspace. Visitors who open Sopee without signing in each get a private copy of
+ * it (server/utils/demo-copies.ts), so it is mostly the template those copies are made from. If a
+ * copy can't be made, or copies are turned off, visitors share it: one account in one workspace,
+ * where a visitor's clicks change what the next visitor sees. These keep the parts of it that show
+ * what Sopee is for as they are. None of them apply to a visitor's copy.
  *
  *   NUXT_DEMO_LOCKED_DECISIONS  comma-separated decision numbers (DEC-1043,DEC-1044) that nobody
  *                               in the demo workspace can confirm or dismiss, and that keep their
@@ -20,12 +22,12 @@
  * Test a change still runs on edits that aren't saved.
  */
 
-/** Whether this workspace is the shared demo one */
+/** Whether this workspace is the shared demo one. A visitor's private copy of it is not. */
 export async function isDemoWorkspace(orgId: string): Promise<boolean> {
   const config = useRuntimeConfig()
   if (!config.public.demo || !config.demoOrg) return false
-  const { data } = await admin().from('organization').select('name').eq('id', orgId).maybeSingle()
-  return !!data && data.name === config.demoOrg
+  const { data } = await admin().from('organization').select('name, demo_copy').eq('id', orgId).maybeSingle()
+  return !!data && !data.demo_copy && data.name === config.demoOrg
 }
 
 /** The demo's decision numbers that stay as they are, upper-cased */

@@ -156,7 +156,7 @@ async function main() {
   for (const key of Object.keys(PEOPLE)) users[key] = await ensureUser(emailOf(key), PEOPLE[key]!.name, key === 'me' ? password : undefined)
   console.log(`users ready: ${Object.keys(users).length}`)
 
-  const existing = must(await db.from('organization').select('id').eq('name', ORG_NAME).eq('created_by', users.me!), 'find org') as { id: string }[]
+  const existing = must(await db.from('organization').select('id').eq('name', ORG_NAME).eq('created_by', users.me!).eq('demo_copy', false), 'find org') as { id: string }[]
   if (existing.length && !RESET) {
     console.log(`"${ORG_NAME}" already exists. Run with --reset to rebuild it.`)
     return
@@ -325,6 +325,8 @@ async function main() {
   await seedQuizzes(db as any, orgId)
   await seedCertificates(db as any, orgId)
   await dateNotifications(orgId)
+  // Everything the seed wrote is sample data: the app labels it Sample, and visitors' copies too
+  must(await db.from('organization').update({ sample_before: new Date().toISOString() }).eq('id', orgId).select('id'), 'sample date')
 
   console.log(`seeded "${ORG_NAME}" (${orgId}): ${fx.documents.length} SOPs, ${HISTORY.length} past changes, ${fx.decisions.length} decisions`)
   console.log(`demo login: ${emailOf('me')} (password in ${process.env.DEMO_PASSWORD ? 'DEMO_PASSWORD' : '.secrets/demo-login.txt'})`)

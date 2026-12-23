@@ -42,6 +42,7 @@ useBackgroundWork()
     </DialogRoot>
 
     <div class="flex min-w-0 flex-1 flex-col bg-surface-app">
+      <ShellDemoCopyBanner />
       <ShellAppHeader @menu="mobileOpen = true" />
       <main id="main" class="sp-scroll relative min-h-0 flex-1">
         <ShellWorkspaceNotice v-if="closed" />

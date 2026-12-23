@@ -11,6 +11,7 @@ const { isAdmin } = sopee
 const { rows, setupError, loadSetup, connect } = useIntegrations()
 const { notify } = useToast()
 const { timeAgo } = useFormat()
+const demo = useRuntimeConfig().public.demo
 onMounted(() => loadSetup(true))
 
 const connecting = ref<IntegrationProvider | null>(null)
@@ -61,6 +62,9 @@ const groups = computed(() => GROUPS
             </div>
             <NuxtLink :to="`/integrations/${r.id}`" class="mt-3 text-[13.5px]/5 font-medium text-ink-1 hover:underline">{{ r.name }}</NuxtLink>
             <p class="mt-1 flex-1 text-[12.5px]/[18px] text-ink-3">{{ r.summary }}</p>
+            <p v-if="demo && r.state === 'unavailable' && r.group === 'conversations'" class="mt-3 text-[12px]/[17px] text-ink-4">
+              Not connected in this demo. <NuxtLink to="/meetings?add=sample" class="text-ink-2 underline underline-offset-2 hover:text-ink-1">Add a meeting transcript</NuxtLink> to see the same flow.
+            </p>
             <p v-if="r.connection" class="mt-3 truncate text-[12px] text-ink-4">
               {{ r.connection.account_label }}<template v-if="r.channels.length"> · {{ r.channels.filter((c) => c.enabled).length }} of {{ r.channels.length }} channels on</template><template v-else-if="r.connection.last_synced_at"> · synced {{ timeAgo(r.connection.last_synced_at) }}</template>
             </p>

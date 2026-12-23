@@ -78,6 +78,7 @@ const STEPS: Record<IntegrationProvider, string[]> = {
   notetaker: ['Click Connect to switch on the notetaker for this workspace.', 'In Meetings, paste a Zoom, Google Meet or Teams link and confirm everyone in the meeting knows it will be recorded.', 'It joins as “Sopee Notetaker (recording)”, says so in the chat and on its video, and leaves without keeping anything if someone types “stop recording”. The transcript is saved with the meeting.'],
 }
 const connectSteps = computed(() => STEPS[provider])
+const demo = useRuntimeConfig().public.demo
 const importsDocuments = isDocumentSource(provider)
 const disconnectText = hasChannels
   ? 'Sopee stops reading every channel, forgets the channel list and deletes the messages it kept from them. Decisions it already found stay.'
@@ -129,7 +130,11 @@ const SAFEGUARDS = [
               <p>{{ step }}</p>
             </li>
           </ol>
-          <p v-if="!isAdmin" class="sp-card-foot text-[12px] text-ink-4">Only owners and admins can connect integrations.</p>
+          <p v-if="demo && row.state === 'unavailable' && row.group === 'conversations'" class="sp-card-foot flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] text-ink-3" data-testid="demo-not-connected">
+            This demo doesn’t connect to {{ row.name }}. Sopee reads a meeting transcript the same way: try one in Meetings.
+            <UiButton size="sm" to="/meetings?add=sample">Add a meeting transcript</UiButton>
+          </p>
+          <p v-else-if="!isAdmin" class="sp-card-foot text-[12px] text-ink-4">Only owners and admins can connect integrations.</p>
         </UiTray>
 
         <!-- Channels -->

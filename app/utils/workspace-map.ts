@@ -283,6 +283,7 @@ const AUDIT_LABEL: Record<string, string> = {
   'training.reminded': 'sent a reminder about',
   'training.report_exported': 'exported the',
   'meeting.transcript_deleted': 'deleted the transcript of',
+  'meeting.speaker_named': 'named a speaker in',
   'meeting.deleted': 'deleted the meeting',
   'transcript.expired': 'deleted expired transcript lines from',
 }
@@ -364,6 +365,7 @@ const AUDIT_EVENT_NAME: Record<string, string> = {
   'training.reminded': 'Training reminder sent',
   'training.report_exported': 'Training report exported',
   'meeting.transcript_deleted': 'Transcript deleted',
+  'meeting.speaker_named': 'Speaker named',
   'meeting.deleted': 'Meeting deleted',
   'transcript.expired': 'Expired transcript lines deleted',
 }
@@ -419,6 +421,10 @@ function auditDetail(e: Row<'audit_event'>, labelOf: (documentId: string, versio
   if ((e.action === 'meeting.transcribed' || e.action === 'transcript.expired') && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'line' : 'lines'}`
   if (e.action === 'meeting.recording_added' && typeof d.format === 'string') return `${d.format.toUpperCase()}${typeof d.bytes === 'number' ? `, ${fileSize(d.bytes)}` : ''}. Confirmed everyone knew it was being recorded`
   if (e.action === 'meeting.recording_failed' && typeof d.reason === 'string') return d.reason
+  if (e.action === 'meeting.speaker_named' && typeof d.speaker === 'string') {
+    const checked = Array.isArray(d.rechecked) ? (d.rechecked as { ref: string }[]).map((r) => r.ref) : []
+    return `${d.speaker} is ${d.as}${checked.length ? `. Checked again: ${checked.join(', ')}` : ''}`
+  }
   if (e.action === 'meeting.transcript_added' && typeof d.lines === 'number') return `${d.lines} ${d.lines === 1 ? 'turn' : 'turns'} from ${d.speakers} ${d.speakers === 1 ? 'speaker' : 'speakers'}. Confirmed everyone knew it was being recorded`
   if ('handles_phi' in d) return d.handles_phi ? 'Handles protected health information' : 'Doesn’t handle protected health information'
   if (e.action === 'training.assigned' && Array.isArray(d.to)) return `${(d.to as string[]).join(', ')}${d.required === false ? ' · Optional' : ''}`

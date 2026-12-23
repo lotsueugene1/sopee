@@ -165,4 +165,39 @@ test.describe('a private copy of the demo for each visitor', () => {
     await page.getByRole('link', { name: 'Home' }).first().click()
     await expect(tray).toContainText('Done: the procedure changed')
   })
+
+  test('naming a voice in a recording credits its lines and checks its decisions again', async ({ browser }) => {
+    const { page, orgId } = await visit(browser)
+    const { db } = await backend()
+    const meeting = (await db.from('meeting').select('id, conversation_id').eq('org_id', orgId).eq('title', 'Vendor onboarding sync').single()).data!
+    const line = (await db.from('message').select('id').eq('conversation_id', meeting.conversation_id!).eq('author_name', 'Speaker 5').single()).data!
+    // A decision the unnamed voice made: no rule can clear "Speaker 5", so it waits for someone to confirm it
+    const { id: _id, ref: _ref, ...like } = (await db.from('decision').select('*').eq('org_id', orgId).limit(1).single()).data!
+    const made = (await db.from('decision').insert({
+      ...like, ref: 'DEC-1999', conversation_id: meeting.conversation_id!, decided_message_id: line.id, kind: 'decision', status: 'detected',
+      summary: 'Speaker 5 updates the vendor intake form once the procurement change is approved.', detail: '', superseded_by: null,
+      decided_by_user_id: null, decided_by_name: 'Speaker 5', decided_by_title: '', confirmed_at: null, confirmed_by: null,
+      authority: 'unclear', authority_reason: 'Speaker 5 isn’t a member of this workspace.', impacted_teams: ['Operations'], change_type: 'procedure',
+    }).select('id').single()).data!
+
+    await page.goto(`/meetings/${meeting.id}`)
+    await page.getByTestId('speaker').filter({ hasText: 'Speaker 5' }).getByTestId('name-speaker').click()
+    const dialog = page.getByRole('alertdialog', { name: 'Who is Speaker 5?' })
+    await dialog.getByText('Nothing chosen').click()
+    await page.keyboard.type('Linda')
+    await page.getByRole('option', { name: /Linda Park/ }).click()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(page.getByTestId('speaker').filter({ hasText: 'Speaker 5' })).toHaveCount(0)
+
+    const after = (await db.from('decision').select('decided_by_name, decided_by_user_id, authority, summary').eq('id', made.id).single()).data!
+    expect(after).toMatchObject({ decided_by_name: 'Linda Park', authority: 'authorized' })
+    expect(after.decided_by_user_id).toBeTruthy()
+    expect(after.summary).toMatch(/^Linda Park updates/)
+    expect((await db.from('message').select('author_name, author_user_id').eq('id', line.id).single()).data).toMatchObject({ author_name: 'Linda Park', author_user_id: after.decided_by_user_id })
+    // The template keeps its unnamed voice for the next visitor
+    const source = await template()
+    const kept = (await db.from('meeting').select('conversation_id').eq('org_id', source).eq('title', 'Vendor onboarding sync').single()).data!
+    expect((await db.from('message').select('id').eq('conversation_id', kept.conversation_id!).eq('author_name', 'Speaker 5')).data).toHaveLength(1)
+  })
 })

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { PhChatCenteredText, PhInfo, PhShieldCheck, PhTextAlignLeft, PhUsersThree } from '@phosphor-icons/vue'
-import { Copy, Download, Link2, LogOut, MoreHorizontal, Trash2 } from 'lucide-vue-next'
+import { Copy, Download, Link2, LogOut, MoreHorizontal, Pencil, Trash2 } from 'lucide-vue-next'
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger, TabsContent, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 import { PLATFORM_LABEL, clockOffset, durationLabel, isLive, meetingName, retentionLabel, speakerShares } from '#shared/meetings'
 
 const route = useRoute()
 const sopee = useSopee()
-const { canEdit, isAdmin, org } = sopee
+const { canEdit, isAdmin, org, members } = sopee
 const { notify } = useToast()
 const { shortDate, clockTime, timeAgo, dayLabel } = useFormat()
 
@@ -24,6 +24,44 @@ const speakers = computed(() => speakerShares(messages.value.map((m) => ({ autho
 const initialsOf = computed(() => new Map(messages.value.map((m) => [m.author.name, m.author.initials])))
 const decisions = computed(() => sopee.decisions.value.filter((d) => d.conversationId && d.conversationId === meeting.value?.conversationId))
 const revisionFor = (id: string) => sopee.revisions.value.find((r) => r.decisionId === id)
+
+// Naming a voice: a recording only knows "Speaker 2", and no authority rule can clear what an unknown voice decides
+const norm = (s: string) => s.normalize('NFKC').trim().toLowerCase().replace(/\s+/g, ' ')
+const isMember = (name: string) => members.value.some((p) => norm(p.name) === norm(name))
+const canName = computed(() => canEdit.value && !org.value.locked && !!messages.value.length)
+const memberOptions = computed(() => members.value.map((p) => ({ value: p.id, label: p.name, hint: p.role || p.team || undefined, initials: p.initials })))
+const naming = ref<string | null>(null)
+const namingOpen = computed({ get: () => !!naming.value, set: (v) => { if (!v) naming.value = null } })
+const namedAs = ref<string[]>([])
+const namingBusy = ref(false)
+const namingError = ref<string | null>(null)
+const turnsOf = (name: string) => messages.value.filter((m) => m.author.name === name).length
+function startNaming(name: string) {
+  naming.value = name
+  namedAs.value = []
+  namingError.value = null
+}
+async function saveSpeaker() {
+  const speaker = naming.value
+  const choice = namedAs.value[0]?.trim()
+  if (!speaker || namingBusy.value) return
+  if (!choice) {
+    namingError.value = 'Choose a member, or type the name of someone who isn’t one.'
+    return
+  }
+  const person = members.value.find((p) => p.id === choice)
+  namingBusy.value = true
+  namingError.value = null
+  const r = await sopee.nameSpeaker(meeting.value!.id, speaker, person ? { userId: person.id } : { name: choice })
+  namingBusy.value = false
+  if (r.error) {
+    namingError.value = r.error
+    return
+  }
+  naming.value = null
+  const refs = r.data?.rechecked.map((x) => x.ref) ?? []
+  notify(`${speaker} is now ${person?.name ?? choice}${refs.length ? `. ${refs.join(', ')} checked again against the authority rules` : ''}`)
+}
 
 const lengthLabel = computed(() => {
   const m = meeting.value
@@ -239,7 +277,7 @@ const DD = 'min-w-0 text-ink-2'
       <aside class="flex min-w-0 flex-col gap-3">
         <UiTray v-if="speakers.length" :icon="PhUsersThree" title="Speakers" meta="Share of words spoken">
           <ul class="flex flex-col gap-3 px-4 py-3.5">
-            <li v-for="s in speakers" :key="s.name" class="flex items-center gap-2.5">
+            <li v-for="s in speakers" :key="s.name" class="group flex items-start gap-2.5" data-testid="speaker">
               <UiAvatar :initials="initialsOf.get(s.name) ?? '?'" :size="22" />
               <div class="min-w-0 flex-1">
                 <div class="flex items-baseline justify-between gap-2 text-[12.5px]/[18px]">
@@ -247,7 +285,15 @@ const DD = 'min-w-0 text-ink-2'
                   <span class="font-mono text-[11.5px] text-ink-3 tabular-nums">{{ Math.round(s.share * 100) }}%</span>
                 </div>
                 <UiMeter :value="s.share" class="mt-1" />
+                <p v-if="canName && !isMember(s.name)" class="mt-1.5 text-[12px]/[17px] text-ink-4">
+                  Not matched to a member, so the authority rules can’t clear what they decide.
+                  <button type="button" class="font-medium text-ink-2 underline decoration-line underline-offset-2 hover:text-ink-1" data-testid="name-speaker" @click="startNaming(s.name)">Who is this?</button>
+                </p>
               </div>
+              <UiButton
+                v-if="canName && isMember(s.name)" size="sm" variant="ghost" icon class="-my-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                :aria-label="`Change who ${s.name} is`" @click="startNaming(s.name)"
+              ><Pencil aria-hidden="true" /></UiButton>
             </li>
           </ul>
         </UiTray>
@@ -305,6 +351,15 @@ const DD = 'min-w-0 text-ink-2'
       description="Sopee deletes every line of it, and anything the recording service still holds. The meeting stays in the list as where its decisions came from, and those decisions and the SOP changes made from them stay too. This can’t be undone."
       @confirm="deleteTranscript"
     />
+    <UiConfirmDialog
+      v-model:open="namingOpen" :title="`Who is ${naming}?`" confirm-label="Save" :busy="namingBusy" busy-label="Saving" :error="namingError"
+      :description="`Sopee credits ${naming ? turnsOf(naming) : 0} ${naming && turnsOf(naming) === 1 ? 'line' : 'lines'} in this transcript to them, and checks the decisions they made again against the decision authority rules.`"
+      @confirm="saveSpeaker"
+    >
+      <template #fields>
+        <UiPicker v-model="namedAs" :options="memberOptions" single custom variant="field" label="Who it is" placeholder="Find a member, or type a name" no-match-label="No member by that name" />
+      </template>
+    </UiConfirmDialog>
     <UiConfirmDialog
       v-model:open="confirmDeleteMeeting" danger confirm-label="Delete meeting"
       title="Delete this meeting?"

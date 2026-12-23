@@ -420,6 +420,9 @@ export function useSopee() {
   const deleteMeetingTranscript = (id: string) => viaApi(`/api/meetings/${id}/delete-transcript`, {}, 'Could not delete the transcript.')
   /** Deletes a meeting no decision came from, so it leaves the list */
   const deleteMeeting = (id: string) => viaApi(`/api/meetings/${id}/delete`, {}, 'Could not delete the meeting.', { reload: false })
+  /** Says who a voice in a meeting's transcript is: a member, or the name of someone who isn't one */
+  const nameSpeaker = (id: string, speaker: string, as: { userId: string } | { name: string }) =>
+    viaApi<{ lines: number; rechecked: { ref: string; authority: string }[] }>(`/api/meetings/${id}/speakers`, { speaker, ...as }, 'Could not name the speaker.')
 
   // ── library (server routes: they check the caller, number documents and route approvals) ──
   const createDocument = (input: { title: string; docType: string; departmentId?: string; ownerId?: string; reviewIntervalMonths?: number; requiresAcknowledgment?: boolean; markdown: string; origin: string }) =>
@@ -518,7 +521,7 @@ export function useSopee() {
     integrations, channels, meetings, meetingById, addTranscript, recordingsAvailable, addRecording, weeklyDecisions, timeToApproval, reviewQueue, myQueue, openDecisions,
     documentById, decisionById, conversationById, revisionById, revisionByRef, sectionById, memberById,
     createOrganization, updateOrganization, invite, revokeInvite, changeRole, updateMember, renameMe, removeMember, leaveWorkspace,
-    act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript, deleteMeeting,
+    act, approveAndPublish, updateDraft, savePolicy, setChannelEnabled, sendNotetaker, removeNotetaker, deleteMeetingTranscript, deleteMeeting, nameSpeaker,
     departments, createDocument, versionMarkdown, openDocumentDraft, saveDocumentDraft, submitDocumentDraft, discardDocumentDraft, updateDocument, reviewDocument,
     acknowledgeDocument, archiveDocument, restoreDocument, deleteDocument, createDepartment, renameDepartment, deleteDepartment, teamRenamed: readonly(teamRenamed),
     changeSets, changeSetById, changeSetByRef, decisionByRef, authorityRules, authorityCustomized, authorityUpdatedAt,

@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { tokenOf } from './requests.ts'
 import { LOCAL, localSetting } from './target.ts'
 
 /*
@@ -164,6 +165,35 @@ test.describe('a private copy of the demo for each visitor', () => {
 
     await page.getByRole('link', { name: 'Home' }).first().click()
     await expect(tray).toContainText('Done: the procedure changed')
+  })
+
+  test('a change across documents publishes together after one Admin override', async ({ browser, request }) => {
+    const { page, orgId } = await visit(browser)
+    const { db } = await backend()
+    // One section from each of two documents with nothing waiting for approval
+    const waiting = new Set((await db.from('revision').select('document_id').eq('org_id', orgId).in('status', ['pending', 'changes_requested'])).data!.map((r) => r.document_id))
+    const docs = (await db.from('document').select('id, document_section(id, body)').eq('org_id', orgId).eq('status', 'published').order('number')).data!
+      .filter((d) => !waiting.has(d.id) && d.document_section.length).slice(0, 2)
+    expect(docs).toHaveLength(2)
+    const made = await request.post('/api/change-sets', {
+      headers: { authorization: `Bearer ${await tokenOf(page)}` },
+      data: {
+        orgId, title: 'Shipping damage photos', changeType: 'procedure', effectiveOn: null,
+        items: docs.map((d) => ({ sectionId: d.document_section[0]!.id, after: `${d.document_section[0]!.body}\n\nShipping-damage claims up to $100 need no customer photo.` })),
+      },
+    })
+    expect(made.ok(), await made.text()).toBe(true)
+    const { ref } = await made.json() as { ref: string }
+
+    await page.goto(`/review/${ref}`)
+    await page.getByRole('button', { name: 'More actions' }).click()
+    await page.getByRole('menuitem', { name: 'Admin override' }).click()
+    const override = page.getByRole('dialog', { name: 'Admin override' })
+    await expect(override).toContainText('all 2 changes together')
+    await override.getByLabel(/Why can/).fill('Trying Sopee on my own: the approvers are sample people.')
+    await override.getByRole('button', { name: /Override/ }).last().click()
+    await expect(page.getByText('Published 2 documents together')).toBeVisible({ timeout: 30_000 })
+    expect((await db.from('change_set').select('status').eq('org_id', orgId).eq('ref', ref).single()).data!.status).toBe('published')
   })
 
   test('naming a voice in a recording credits its lines and checks its decisions again', async ({ browser }) => {

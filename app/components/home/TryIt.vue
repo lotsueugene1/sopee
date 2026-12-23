@@ -9,7 +9,7 @@ import { needsConfirmation } from '#shared/decisions'
  * the procedure change.
  */
 const sopee = useSopee()
-const { org, meetings, decisions, revisions, documentById } = sopee
+const { org, meetings, decisions, revisions, documentById, changeSetById } = sopee
 
 const since = computed(() => org.value.sampleBefore ?? '')
 const mine = <T,>(list: T[], at: (x: T) => string) => list.filter((x) => since.value && at(x) >= since.value)
@@ -52,6 +52,8 @@ const steps = computed(() => {
   const d = decision.value
   const r = revision.value
   const doc = r ? documentById(r.documentId) : undefined
+  // A change across documents is approved as one change request (CR-…)
+  const ref = (r && changeSetById(r.changeSetId)?.ref) ?? r?.ref
   return [
     {
       title: 'Add a meeting transcript',
@@ -81,7 +83,7 @@ const steps = computed(() => {
       body: 'Create the change request. It follows your approval rules, whose approvers here are sample people, so use Admin override (in the ⋯ menu) with a reason. In your copy you may approve your own change. The new version is published.',
       done: r?.status === 'published',
       action: r
-        ? (r.status === 'published' && doc ? { label: `Open ${doc.title}`, to: `/library/${doc.id}` } : { label: `Open ${r.ref}`, to: `/review/${r.ref}` })
+        ? (r.status === 'published' && doc ? { label: `Open ${doc.title}`, to: `/library/${doc.id}` } : { label: `Open ${ref}`, to: `/review/${ref}` })
         : d?.confirmedAt ? { label: `Find affected SOPs`, to: `/decisions/${d.ref}` } : null,
     },
   ]

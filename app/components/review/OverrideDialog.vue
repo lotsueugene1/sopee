@@ -3,7 +3,7 @@ import { DialogClose, DialogContent, DialogDescription, DialogOverlay, DialogPor
 
 /** Admin override: approves every remaining step on behalf of its approvers, with a reason */
 const open = defineModel<boolean>('open', { default: false })
-const { waitingOn = [] } = defineProps<{ waitingOn?: string[] }>()
+const { waitingOn = [], changes = 1 } = defineProps<{ waitingOn?: string[]; changes?: number }>()
 const emit = defineEmits<{ submit: [reason: string] }>()
 const reason = ref('')
 watch(open, (v) => v && (reason.value = ''))
@@ -25,7 +25,7 @@ function submit() {
           <div class="sp-card-row">
             <DialogTitle class="text-[15px] font-semibold text-ink-1">Admin override</DialogTitle>
             <DialogDescription class="mt-0.5 text-[12px]/4 text-ink-4">
-              Approves every remaining step<template v-if="waitingOn.length"> on behalf of {{ list(waitingOn) }}</template> and publishes the change. Your reason is written on each step you sign and kept in the audit log.
+              Approves every remaining step<template v-if="waitingOn.length"> on behalf of {{ list(waitingOn) }}</template> and publishes {{ changes > 1 ? `all ${changes} changes together` : 'the change' }}. Your reason is written on each step you sign and kept in the audit log.
             </DialogDescription>
           </div>
           <div class="p-4">

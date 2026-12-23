@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { PhChatsCircle, PhCheckCircle, PhStack } from '@phosphor-icons/vue'
+import { FileText, Link2, MoreHorizontal, ShieldAlert } from 'lucide-vue-next'
+import { DropdownMenuContent, DropdownMenuItem, DropdownMenuPortal, DropdownMenuRoot, DropdownMenuSeparator, DropdownMenuTrigger } from 'reka-ui'
 import type { ChangeSet, Revision } from '#shared/types/sopee'
 
 /**
@@ -35,6 +37,32 @@ async function approve(list: Revision[]) {
     : last.status === 'stale' ? 'Not published: a document changed since these drafts were written'
     : list.length > 1 ? `Approved ${list.length} changes. Waiting on the other approvers` : 'Approved. Waiting on the other approvers')
 }
+
+// Admin override: an admin approves every change still waiting, for its approvers, with one reason; then they publish together
+const overriding = ref(false)
+const waiting = computed(() => changes.value.map((c) => c.r).filter((r) => r.status === 'pending' || r.status === 'changes_requested'))
+const waitingOn = computed(() => [...new Set(waiting.value.flatMap((r) => r.approvers.filter((a) => a.action === 'pending' && a.person.id !== viewerId.value).map((a) => a.person.name)))])
+const canOverride = computed(() => set.status === 'open' && sopee.isAdmin.value && waiting.value.length > 0 && waitingOn.value.length > 0
+  && waiting.value.every((r) => !(r.proposedBy?.id === viewerId.value && !r.selfApproval)))
+async function override(reason: string) {
+  busy.value = true
+  let last: { error: string | null; status?: string } = { error: null }
+  for (const r of waiting.value) {
+    last = await sopee.act(r.id, 'approve_all', reason)
+    if (last.error) break
+  }
+  busy.value = false
+  if (last.error) return notify(last.error)
+  notify(last.status === 'published' ? `Published ${changes.value.length} documents together`
+    : last.status === 'stale' ? 'Not published: a document changed since these drafts were written'
+    : 'Approved. Waiting on the other approvers')
+}
+async function copyLink() {
+  await navigator.clipboard.writeText(window.location.href)
+  notify('Link copied')
+}
+const menuItem = 'flex h-8 cursor-default items-center gap-2 rounded-md px-2 text-[13px] text-ink-2 outline-none data-[highlighted]:bg-surface-hover data-[highlighted]:text-ink-1'
+
 const effective = computed(() => set.effectiveOn ? (set.effectiveOn > today() ? `takes effect ${calendarDay(set.effectiveOn)}` : `in force from ${calendarDay(set.effectiveOn)}`) : null)
 </script>
 
@@ -44,6 +72,19 @@ const effective = computed(() => set.effectiveOn ? (set.effectiveOn > today() ? 
       <template #actions>
         <UiButton v-if="decision" :to="`/decisions/${decision.ref}`">From {{ decision.ref }}</UiButton>
         <UiButton :to="`/agent?about=change_request:${changes[0]?.r.ref ?? set.ref}`" title="Ask Sopee Agent"><PhChatsCircle weight="fill" aria-hidden="true" /> <span class="max-sm:hidden">Ask</span></UiButton>
+        <DropdownMenuRoot>
+          <DropdownMenuTrigger class="sp-btn sp-btn-icon" aria-label="More actions"><MoreHorizontal aria-hidden="true" /></DropdownMenuTrigger>
+          <DropdownMenuPortal>
+            <DropdownMenuContent align="end" :side-offset="6" class="z-50 w-52 rounded-[10px] bg-surface-card p-1 shadow-pop ring-[0.5px] ring-line-card">
+              <DropdownMenuItem :class="menuItem" @select="copyLink"><Link2 class="size-4" aria-hidden="true" /> Copy link</DropdownMenuItem>
+              <DropdownMenuItem v-if="decision" :class="menuItem" @select="navigateTo(`/decisions/${decision.ref}`)"><FileText class="size-4" aria-hidden="true" /> View decision {{ decision.ref }}</DropdownMenuItem>
+              <template v-if="canOverride">
+                <DropdownMenuSeparator class="my-1 h-px bg-line-soft" />
+                <DropdownMenuItem :class="menuItem" :disabled="busy" @select="overriding = true"><ShieldAlert class="size-4" aria-hidden="true" /> Admin override</DropdownMenuItem>
+              </template>
+            </DropdownMenuContent>
+          </DropdownMenuPortal>
+        </DropdownMenuRoot>
       </template>
     </UiPageHeader>
 
@@ -89,5 +130,6 @@ const effective = computed(() => set.effectiveOn ? (set.effectiveOn > today() ? 
         <ReviewChangeCard :revision="r" :busy="busy" @approve="approve([$event])" />
       </li>
     </ol>
+    <ReviewOverrideDialog v-model:open="overriding" :waiting-on="waitingOn" :changes="changes.length" @submit="override" />
   </div>
 </template>
